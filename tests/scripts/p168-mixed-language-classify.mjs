@@ -11,6 +11,10 @@
 //     （检测函数全部复用 p168-card-text.mjs ⇒ 与 p168-mixed-language-recount.mjs 同一份实现）
 //   · 行 ↔ 引擎原文（raw）的对齐：**raw 去掉空行后与 card 逐行 1:1**
 //     ⚠️ 实测 100/100 个引擎对齐校验通过
+//     ⚠️ **加厚后**（2026-11-27 复审 I4）：不只比**长度**，还逐行核对**内容**
+//       (a) raw[i] 的 token code 的 zh 模板**字面片段**必须出现在 card[i]
+//       (b) 该模板**引用到的** params 的**数值**必须出现在 card[i]
+//     ⇒ 能发现「行数不变但内容错位」（如两行对调）⇒ 该情形 **exit 1 且不输出任何数字**
 //
 // ⭐⭐ 四分类（判据 = 「英文落在哪一层 + 改 locale 够不够」）
 //   VAR             —— 变量型：英文全部落在**保留词表**里
@@ -31,6 +35,16 @@
 //   初版把「有 token ⇒ 只改 locale」当判据 ⇒ 实测 13 行 TERM_LOCALE **全部**要改引擎
 //   （英文都在 params 的枚举值里）⇒ 判据必须是「英文是否全部来自 locale 模板字面部分」。
 //
+// ⭐⭐⭐ 口径告警（2026-11-27 复审 I1）—— **TERM_LOCALE = 0 不等于「locale 是干净的」**
+//   保留词表规则①（zh locale 的 calc_out.* 值里的英文词一律算「站内保留」）
+//   ⇒ **模板字面部分的英文永远进不了 translatable** ⇒ fromTmpl 恒 0
+//   ⇒ **TERM_LOCALE 分支在当前规则下不可达** ⇒ TERM_LOCALE = 0 是**结构性的**，不是巧合。
+//   ⇒ 所以结论要降级表述：**本工具结构上测不出 locale 侧债务**；
+//     「需改 src/engines/** = 102 行 / 36 引擎」是**下限**，不是上限。
+//   ⇒ locale 侧残留英文（例：brrrr 的「Rental Yield 计算器」· activation_rate 的「aha 时刻」
+//     · content_marketing_roi 的「first-touch/last-touch/linear」· ai_image_cost 的「logo」）
+//     **只登记不修**（超出本批授权的 83 行）⇒ 清单见 LOCALE_DEBT 常量与人读汇总输出。
+//
 // 用法（**必须从仓库根运行**；纯 .mjs ⇒ **不要**加 --import tsx）：
 //      node tests/scripts/p168-mixed-language-classify.mjs
 //      node tests/scripts/p168-mixed-language-classify.mjs --json
@@ -47,17 +61,49 @@
 //
 // ⚠️ 数据源是 dist/（SSR 产物）⇒ 没构建就量不到任何东西（显式 exit 1，不会给假数字）。
 // ⚠️ 本文件**不是** test（文件名不带 .test.ts）⇒ 不进 walkTestSuites 的套件计数。
+// ⚠️ **对齐异常时不输出任何数字**（2026-11-27 复审 C1）—— 只打印问题清单 ⇒ exit 1。
+//
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 
-import { countCJK, countEnglishWords, staticCard } from './p168-card-text.mjs';
+import { countCJK, countEnglishWords, staticCard, rawLines as rawLinesOf, cardTemplates } from './p168-card-text.mjs';
 import { TOKENIZED } from './p168-tokenized-engines.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
+// ── 覆盖入口（**给变异台子用**：让它改影子副本，不碰仓库）─────────────────
+//
+// ⭐ 为什么要有（2026-11-27 复审 ⚠️6）
+//   变异台子必须在**影子沙箱**里改 locale / dist ⇒ 才不会写坏仓库（且还原可校验 sha256）。
+//   ⇒ 本工具支持把数据源指到影子副本：
+//      node tests/scripts/p168-mixed-language-classify.mjs --dist-root=tmp/xxx/dist --locale-dir=tmp/xxx/locale
+//   ⚠️ **只影响数据源**（dist 产物 + locale 文件）⇒ 判据本身（保留词表 / 归因规则）**不变**。
+const ARGV = process.argv.slice(2);
+function opt(name, envName) {
+  const hit = ARGV.find((a) => a.startsWith('--' + name + '='));
+  if (hit) return hit.slice(name.length + 3);
+  return process.env[envName] || null;
+}
+const DIST_ROOT = resolve(ROOT, opt('dist-root', 'P168_DIST_ROOT') || 'dist');
+const LOCALE_DIR = resolve(ROOT, opt('locale-dir', 'P168_LOCALE_DIR') || 'src/i18n/locales');
+
+/** locale 读取（**缺文件 / 坏 JSON 给可读报错**，不抛栈 —— M1） */
+function readLocale(file) {
+  const p = resolve(LOCALE_DIR, file);
+  if (!existsSync(p)) {
+    console.error('⚠️ 找不到 locale 文件：' + p + ' ⇒ 无法判定混排（退出码 1）');
+    process.exit(1);
+  }
+  try {
+    return JSON.parse(readFileSync(p, 'utf8'));
+  } catch (e) {
+    console.error('⚠️ locale 文件不是合法 JSON：' + p + ' ⇒ ' + e.message + '（退出码 1）');
+    process.exit(1);
+  }
+}
+const LOCALES = { en: readLocale('en.json'), zh: readLocale('zh.json') };
+
 const NL = String.fromCharCode(10);
-const Q = String.fromCharCode(34);
-const AMP = String.fromCharCode(38);
 
 function englishWords(s) {
   const out = [];
@@ -72,26 +118,6 @@ function englishWords(s) {
   return out;
 }
 const stripParams = (s) => String(s).replace(/\{[^}]*\}/g, ' ');
-
-/** 从 zh 页 HTML 里取 data-calc-output-raw 的值（引擎原文 · token 形态） */
-function rawAttr(html) {
-  const key = 'data-calc-output-raw=';
-  const i = html.indexOf(key);
-  if (i < 0) return null;
-  const start = i + key.length + 1;
-  let out = '';
-  let k = start;
-  while (k < html.length) {
-    const c = html[k];
-    if (c === AMP && html.startsWith('&quot;', k)) { out += Q; k += 6; continue; }
-    if (c === Q) break;
-    out += c;
-    k++;
-  }
-  return out
-    .replace(/&#0?39;/g, "'").replace(/&#34;/g, Q)
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-}
 
 // ── 保留词表（**站内既有口径** + 机械规则）──────────────────────────────
 //
@@ -131,7 +157,8 @@ function buildKeepList() {
   const add = (w, why) => { const k = String(w).toLowerCase(); if (k && k.length >= 2 && !keep.has(k)) keep.set(k, why); };
 
   // ① 站内既有口径 + ② 占位符名
-  const zh = JSON.parse(readFileSync(resolve(ROOT, 'src/i18n/locales/zh.json'), 'utf8'));
+  //   ⚠️ 读的是 **LOCALE_DIR**（影子沙箱时是影子副本）⇒ 与下面 LOCALES.zh 同一份 ⇒ 台子的 locale 变异才有效
+  const zh = LOCALES.zh;
   for (const k of Object.keys(zh)) {
     if (!k.startsWith('calc_out.')) continue;
     const v = String(zh[k]);
@@ -209,30 +236,102 @@ function parseToken(raw) {
 }
 
 // ── 主流程 ───────────────────────────────────────────────────────────────
-if (!existsSync(resolve(ROOT, 'dist', 'zh'))) {
-  console.error('⚠️ dist/zh 不存在 ⇒ 先跑 pnpm build:full（本工具测 SSR 产物；没构建就量不到任何东西）');
+if (!existsSync(resolve(DIST_ROOT, 'zh'))) {
+  console.error('⚠️ ' + resolve(DIST_ROOT, 'zh') + ' 不存在 ⇒ 先跑 pnpm build:full（本工具测 SSR 产物；没构建就量不到任何东西）');
   process.exit(1);
 }
 
-const LOCALES = {
-  en: JSON.parse(readFileSync(resolve(ROOT, 'src/i18n/locales/en.json'), 'utf8')),
-  zh: JSON.parse(readFileSync(resolve(ROOT, 'src/i18n/locales/zh.json'), 'utf8')),
-};
+// ── 对齐核对（**逐行内容**，不只数长度）────────────────────────────────
+//
+// ⭐ 为什么要加厚（2026-11-27 复审 I4）
+//   旧判据**只比长度** ⇒ 把一页 raw 的两行**对调**（行数不变）也照样 exit 0
+//   ⇒ 「逐行 1:1」根本没被验证 ⇒ 而 Task 4 的台账正是按 (slug + 行号 + kind) 比对
+//   ⇒ 行号漂了不会红。
+//
+// ⭐ 判据（两项在基线语料上都是 **0 误报** —— 实测 3360 行 / 3080 个被校验参数）：
+//   (a) raw[i] 里 token code 的模板**字面片段**必须出现在 card[i]
+//       （⇔「raw[i] 的 token 渲染后应出现在 card[i]」）
+//   (b) 该模板**引用到的** params 的**数值**必须出现在 card[i] 里
+//       （枚举型 params 没有数值 ⇒ 不做约束 ⇒ 改枚举值不会误报对齐异常）
+//   ⭐ 模板取**页面自带的那一份**（data-calc-output-templates = 构建时注入的那份）
+//     ⇒ 与渲染同源；也不会把「locale 改了但没重新构建」误报成对齐异常。
+const normWs = (s) => String(s).replace(/\s+/g, ' ').trim();
+/** raw 行里的 token（code + **它自己的** params，按出现顺序配对） */
+function tokensWithParams(raw) {
+  const out = [];
+  const re = /\$([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+)(\{([^{}]*)\})?/g;
+  let m;
+  while ((m = re.exec(raw))) {
+    let params = {};
+    if (m[2]) { try { params = JSON.parse('{' + m[3] + '}'); } catch { params = {}; } }
+    out.push({ code: m[1], params });
+  }
+  return out;
+}
+/** 模板里的字面片段（去掉占位符；只留**含中文**且 ≥2 字符的 ⇒ 避免标点级弱匹配） */
+function templateLiterals(tpl) {
+  return tpl.split(/\{[^}]*\}/).map(normWs).filter((s) => s.length >= 2 && /[\u3400-\u9fff]/.test(s));
+}
+/** 模板引用到的占位符名 */
+function templatePlaceholders(tpl) {
+  return new Set([...tpl.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1].split(':')[0].trim()));
+}
+/** 字符串里的数值（归一化成数字） */
+function numberValues(s) {
+  return [...String(s).matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => parseFloat(m[0].replace(/,/g, '')));
+}
+/** card[i] 与 raw[i] 内容对不对得上（对不上 ⇒ 返回原因） */
+function rowMismatch(cardLine, rawLine, tplTable) {
+  const c = normWs(cardLine);
+  const cardNums = new Set(numberValues(cardLine));
+  for (const t of tokensWithParams(rawLine)) {
+    const tpl = tplTable[t.code];
+    if (typeof tpl !== 'string') continue;
+    for (const lit of templateLiterals(tpl)) {
+      if (!c.includes(lit)) return { reason: '模板 ' + t.code + ' 的字面片段「' + lit + '」不在 card 行里' };
+    }
+    const phs = templatePlaceholders(tpl);
+    for (const [k, v] of Object.entries(t.params)) {
+      if (!phs.has(k)) continue;
+      for (const n of numberValues(v)) {
+        if (!cardNums.has(n)) return { reason: '模板 ' + t.code + ' 的 params.' + k + ' 数值 ' + n + ' 不在 card 行里' };
+      }
+    }
+  }
+  return null;
+}
+/** 第一个对不上的行（{ i, reason } 或 null） */
+function firstMismatch(card, rawLines, tplTable) {
+  for (let i = 0; i < card.length; i++) {
+    const mm = rowMismatch(card[i], rawLines[i], tplTable);
+    if (mm) return { i, reason: mm.reason };
+  }
+  return null;
+}
 
 const rows = [];
 const alignProblems = [];
+const ALL_CODES = new Set();
 for (const it of TOKENIZED) {
-  const p = resolve(ROOT, 'dist', 'zh', it.slug, 'index.html');
-  if (!existsSync(p)) { alignProblems.push(it.slug + '（缺页）'); continue; }
+  const p = resolve(DIST_ROOT, 'zh', it.slug, 'index.html');
+  if (!existsSync(p)) { alignProblems.push(it.slug + '（缺页：' + p + '）'); continue; }
   const html = readFileSync(p, 'utf8');
   const card = staticCard(html);
-  const rawRaw = (rawAttr(html) || '').split(NL);
-  const rawLines = rawRaw.filter((x) => x.trim());
-  // 对齐不变式：raw（去空行）与 card **等长且 1:1**
+  const rawLines = rawLinesOf(html);
+  // 对齐不变式 ①：raw（去空行）与 card **等长**
   if (rawLines.length !== card.length) {
-    alignProblems.push(it.slug + '（raw ' + rawLines.length + ' vs card ' + card.length + '）');
+    alignProblems.push(it.slug + '（raw ' + rawLines.length + ' 行 vs card ' + card.length + ' 行）');
     continue;
   }
+  // 对齐不变式 ②（**加厚**：逐行核对**内容** ⇒ 能发现「行内容错位」）
+  //   模板取**页面自带的那一份**（构建时注入 ⇒ 与渲染同源）
+  const tplTable = cardTemplates(html) || LOCALES.zh;
+  const mm = firstMismatch(card, rawLines, tplTable);
+  if (mm) {
+    alignProblems.push(it.slug + ' 第 ' + (mm.i + 1) + ' 行**内容**与 raw 对不上（' + mm.reason + '）');
+    continue;
+  }
+  for (const r of rawLines) for (const t of tokensWithParams(r)) ALL_CODES.add(t.code);
   card.forEach((line, i) => {
     if (!(countCJK(line) > 0 && countEnglishWords(line) >= 1)) return;
     const raw = rawLines[i];
@@ -308,7 +407,7 @@ const build = (() => {
   const h = createHash('sha256');
   let maxMtime = 0, files = 0;
   for (const it of TOKENIZED) {
-    const p = resolve(ROOT, 'dist', 'zh', it.slug, 'index.html');
+    const p = resolve(DIST_ROOT, 'zh', it.slug, 'index.html');
     if (!existsSync(p)) continue;
     h.update(it.slug + '|' + createHash('sha256').update(new Uint8Array(readFileSync(p))).digest('hex') + NL);
     files++;
@@ -317,6 +416,28 @@ const build = (() => {
   }
   return { stamp: maxMtime ? new Date(maxMtime).toISOString() : '未知', hash: h.digest('hex').slice(0, 12), files };
 })();
+
+// ── I1：locale 侧英文债务（本工具**不可见**）—— 只登记，不修 ─────────────
+//
+// ⭐⭐ 为什么必须显式登记（2026-11-27 复审 I1）
+//   保留词表规则①（zh locale 的 calc_out.* 值里的英文词一律算「站内保留」）
+//   ⇒ **模板字面部分的英文永远进不了 translatable** ⇒ fromTmpl 恒 0
+//   ⇒ **TERM_LOCALE 分支在当前规则下不可达** ⇒ TERM_LOCALE = 0 是**结构性的**，不是巧合。
+//   ⇒ 所以「TERM_LOCALE = 0」**不得**被解读成「locale 是干净的」：
+//   **本工具结构上测不出 locale 侧债务** ⇒ 需改引擎的 102 行 / 36 引擎是**下限**，不是上限。
+//
+// ⚠️ 下面 4 条是**实测**到的 locale 侧残留英文（超出本批授权的 83 行 ⇒ 只登记不修）
+const LOCALE_DEBT = [
+  { key: 'calc_out.brrrr.row.whatif_term', why: '专名未译（Rental Yield）' },
+  { key: 'calc_out.activation_rate.row.milestone_aha_definition', why: '术语未译（aha）' },
+  { key: 'calc_out.content_marketing_roi.row.tip_healthy', why: '归因术语未译（first-touch/last-touch/linear）' },
+  { key: 'calc_out.ai_image_cost.row.use_case_text', why: '术语未译（logo）' },
+];
+const WARNINGS = [
+  'locale 侧英文债务本工具**不可见**：保留词表规则①把 zh locale calc_out.* 里的英文词全收进「站内保留」⇒ 模板字面部分的英文永远进不了 translatable ⇒ fromTmpl 恒 0 ⇒ **TERM_LOCALE 分支在当前规则下不可达**（TERM_LOCALE = 0 是结构性的，不是巧合）。',
+  '⇒ **TERM_LOCALE = 0 不得被解读成「locale 是干净的」** —— 本工具结构上测不出 locale 侧债务。',
+  '⇒ 「需改 src/engines/**」的行数/引擎数是**下限**，不是上限。',
+];
 
 const engineRows = rows.filter(NEEDS_ENGINE);
 const totals = {
@@ -331,11 +452,32 @@ const totals = {
   locale_only_engines: new Set(byKind.TERM_LOCALE.map((r) => r.slug)).size,
 };
 
+// ⭐⭐ 对齐异常 ⇒ **不给任何数字**（2026-11-27 复审 C1）
+//   旧写法把 exit 1 放在**打印之后** ⇒ 对齐异常时照样输出一份「看起来很正常」的汇总 + JSON
+//   ⇒ 而出问题的引擎已被整页剔除 ⇒ 汇总**静默缩水**（实测 783 → 760）却无人察觉。
+//   ⇒ 现在：先查对齐 ⇒ 有问题就**只打印问题清单**（不打印汇总数字、不输出 JSON）⇒ exit 1。
+if (alignProblems.length) {
+  console.error('⚠️ 对齐异常 ⇒ 分类不可信（口径变了）⇒ **不输出任何数字**（退出码 1）');
+  for (const p of alignProblems) console.error('   · ' + p);
+  process.exit(1);
+}
+const enHit = [...ALL_CODES].filter((c) => typeof LOCALES.en[c] === 'string').length;
+
 if (process.argv.includes('--json')) {
-  console.log(JSON.stringify({ build, alignProblems, totals, rows }, null, 2));
+  console.log(JSON.stringify({
+    build, alignProblems, totals, rows,
+    warnings: WARNINGS,
+    locale_debt: LOCALE_DEBT.map((d) => ({ key: d.key, why: d.why, zh: LOCALES.zh[d.key] })),
+    locale_codes: { total: ALL_CODES.size, en_hit: enHit, en_missing: ALL_CODES.size - enHit },
+  }, null, 2));
 } else {
   console.log('== 口径：zh 产物页静态卡片（含标题行）· 一行内 countCJK>0 且 countEnglishWords>=1 ==');
   console.log('== 分类：VAR=变量型（不该译）· TERM_LOCALE=只改 locale · TERM_ENGINE_TEXT=引擎整句 · TERM_ENGINE_ENUM=引擎枚举值 ==');
+  console.log('');
+  console.log('⚠️ 口径告警（locale 侧英文债务本工具**不可见**）');
+  for (const w of WARNINGS) console.log('   · ' + w);
+  console.log('   · locale 侧已知债务（**只登记，不修** —— 超出本批授权的 83 行）：');
+  for (const d of LOCALE_DEBT) console.log('       - ' + d.key + '：' + (LOCALES.zh[d.key] || '(缺)') + '　〔' + d.why + '〕');
   console.log('');
   console.log('混排行合计 ' + totals.mixed + ' 行');
   console.log('  VAR（变量型 · 不该译） = ' + totals.VAR + ' 行 · ' + bySlug('VAR').length + ' 个引擎');
@@ -343,8 +485,8 @@ if (process.argv.includes('--json')) {
   console.log('  TERM_ENGINE_TEXT（引擎整句） = ' + totals.TERM_ENGINE_TEXT + ' 行 · ' + bySlug('TERM_ENGINE_TEXT').length + ' 个引擎');
   console.log('  TERM_ENGINE_ENUM（引擎枚举值） = ' + totals.TERM_ENGINE_ENUM + ' 行 · ' + bySlug('TERM_ENGINE_ENUM').length + ' 个引擎');
   console.log('');
-  console.log('⇒ **需改 src/engines/** = ' + totals.needs_engine_lines + ' 行 / ' + totals.needs_engine_engines + ' 个引擎');
-  console.log('⇒ **只改 zh locale** = ' + totals.locale_only_lines + ' 行 / ' + totals.locale_only_engines + ' 个引擎');
+  console.log('⇒ **需改 src/engines/** = ' + totals.needs_engine_lines + ' 行 / ' + totals.needs_engine_engines + ' 个引擎（**下限**，不是上限 —— locale 侧债务本工具测不出）');
+  console.log('⇒ **只改 zh locale** = ' + totals.locale_only_lines + ' 行 / ' + totals.locale_only_engines + ' 个引擎　⚠️（**不等于「locale 是干净的」** —— 见上方口径告警）');
   console.log('');
   for (const kind of ['TERM_ENGINE_TEXT', 'TERM_ENGINE_ENUM', 'TERM_LOCALE']) {
     console.log('── ' + kind + ' · 词频 top 40 ──');
@@ -353,6 +495,7 @@ if (process.argv.includes('--json')) {
     for (const [s, c] of bySlug(kind).slice(0, 40)) console.log('   ' + String(c).padStart(3) + '  ' + s);
     console.log('');
   }
+  console.log('en locale 命中 ' + enHit + ' / ' + ALL_CODES.size + ' 个 code（缺 ' + (ALL_CODES.size - enHit) + ' ⇒ en/zh 键不对齐）');
   console.log('被审计的 dist 构建：构建时间 ' + build.stamp + '（UTC） · 内容哈希 sha256:' + build.hash + '（' + build.files + ' 个 zh 页）');
   console.log('—— 对齐异常 ' + alignProblems.length + ' 个' + (alignProblems.length ? '：' + alignProblems.join('、') : ''));
 }
