@@ -39,10 +39,28 @@ export function elementTextByMarker(html, marker) {
   const end = html.indexOf(close, start);
   return html.slice(start, end < 0 ? html.length : end);
 }
+/** HTML 实体解码（**审计口径必须与浏览器一致**）——
+ *  2026-11-26（B3-18）实测：dist 里的卡片正文是 **HTML 转义**文本（例：'S&amp;P 500'）
+ *  ⇒ 浏览器渲染出来是 'S&P 500'（用户看到的是对的）
+ *  ⇒ 但本工具用正则截取原始文本 ⇒ 'amp' 被 countEnglishWords 当成一个英文词
+ *  ⇒ **审计工具把实体残留算成了混排**（虚高）。
+ *  ⇒ 判据必须问「用户看到什么」⇒ 截取后先解码实体。
+ */
+export function decodeEntities(s) {
+  return String(s)
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#0?39;/g, "'")
+    .replace(/&#34;/g, '"')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&');
+}
 export function staticCard(html) {
   const body = elementTextByMarker(html, 'data-history-result');
   if (body === null) return [];
-  return body.split(NL).map((s) => s.trim()).filter(Boolean);
+  return decodeEntities(body).split(NL).map((s) => s.trim()).filter(Boolean);
 }
 function hasCJK(s) {
   for (const ch of s) {
