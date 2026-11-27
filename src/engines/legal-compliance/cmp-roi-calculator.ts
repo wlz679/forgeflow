@@ -80,8 +80,8 @@ const engine: ToolEngine = {
     type: 'custom',
     wordPools: {},
     customFn: CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},v=function(t,n,a,e){return t*12*n*(e/100)*a},P=function(t){return t*12},y=function(t,n){return t-n},_=function(t,n){return n>0?t/n*100:-1/0},S=function(t,n){return n>0?t/n:1/0},M=function(t){const n=t/100;return n>=u.excellent.threshold?"excellent":n>=u.good.threshold?"good":n>=u.warning.threshold?"warning":"critical"},s=function(t){return"€"+Math.round(t).toLocaleString()},r=function(t,n){return t.toFixed(n)},C=function(t){return t.toFixed(1)+"%"},x=function(t,n,a){var e=J(t);return Array.isArray(e)?e.join(\`
-\`):String(e)};var et=l,at=v,ot=P,rt=y,st=_,it=S,ct=M,lt=s,ut=r,ft=C,pt=x,b=tk,G='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',b=new Function("return "+G)(),u={excellent:{threshold:4,label:"Excellent",message:"CMP pays back 5×+."},good:{threshold:1.5,label:"Good",message:"CMP pays for itself."},warning:{threshold:.5,label:"Warning",message:"CMP under-saving."},critical:{threshold:null,label:"Critical",message:"CMP costs more than it saves."}},J=function(t){const n=l(Number(t.cmp_monthly_cost)||0),a=l(Number(t.dsars_per_month)||0),e=l(Number(t.hours_per_dsar)||0),i=l(Number(t.hourly_rate_dpo)||0),o=l(Number(t.automation_uplift_pct)||0),f=v(a,e,i,o),c=P(n),h=y(f,c),m=_(h,c),K=f/12,R=S(c,K),Y=M(m),$=u[Y],g=m/100,Q=g>=4?"🟢":g>=1.5?"🟡":g>=.5?"🟠":"🔴",I=200,k=v(I,e,i,o),w=y(k,c),d=_(w,c),V=M(d),X=d/100>=4?"🟢":d/100>=1.5?"🟡":d/100>=.5?"🟠":"🔴",Z=k>f?"climb to":"drop to",L=5*c,D=a*12*e*i>0?Math.min(100,L/(a*12*e*i)*100):o,F=12*e*(o/100)*i>0?Math.ceil(L/(12*e*(o/100)*i)):a,N=D-o,j=F-a,T=Math.abs(N/Math.max(o,1e-4))<=Math.abs(j/Math.max(a,1e-4)),H=g>=4,tt=h<0;let p;H?p="already 🟢 Excellent (ROI ≥"+C(m)+") — no uplift needed":tt?p="CMP is unprofitable at current settings. Either reduce CMP cost to ≤"+Math.round(f/12).toLocaleString()+" €/mo (so annual cost < annual savings) or increase DSAR volume / automation uplift until net ≥ 0.":T?p="lift CMP automation uplift to ≥"+r(D,1)+"% (current "+r(o,1)+"%, +"+r(N,1)+"pp).":p="grow DSAR volume to ≥"+F+"/mo (current "+a+"/mo, +"+j+").";const nt=R===1/0?"never":r(R,1)+" months",E=a.toLocaleString(),O=(a*12).toLocaleString(),q=r(e,2),A=r(i,0),U=r(o,0),W=s(f),z=s(c),B=s(h);return["🩺 CMP ROI: "+Q+" "+$.label+" (net "+s(h)+"/yr · "+C(m)+" ROI · payback "+nt+")",b("calc_out.cmp_roi.row.snapshot","📊 Snapshot: "+E+" DSARs/mo × 12 = "+O+"/yr × "+q+" hr × "+A+" €/hr × "+U+"% uplift = "+W+" savings · – "+z+" CMP cost = "+B+" net",{dsars:E,dsars_per_year:O,hours:q,rate:A,uplift:U,savings:W,cmp_cost:z,net:B}),"🔄 What-If: if DSAR volume climbs to "+I+"/mo, annual savings "+Z+" "+s(k)+", net "+s(w)+" ("+X+" "+u[V].label+").","⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): "+p,"🎯 Milestone: re-baseline quarterly + after any CMP vendor switch. IAB TCF v2.2 re-certification happens every 12 months — plan a re-evaluation around it.",b("calc_out.cmp_roi.row.tip","💡 Tip: pair with [DSAR Processing Cost] (L-2) — CMP reduces DSAR volume via consent logging. Also pair with [Cookie Consent Revenue Impact] (L-3) — premium CMP lifts consent rate. Use our [Break-Even Calculator] (B-7) to size payback against other tooling investments.")]};return[x(inputs,pick,fill)]}finally{}
+try{let u=function(t){return Number.isNaN(t)?0:Math.max(0,t)},m=function(t,e,a,n){return t*12*e*(n/100)*a},w=function(t){return t*12},v=function(t,e){return t-e},y=function(t,e){return e>0?t/e*100:-1/0},S=function(t,e){return e>0?t/e:1/0},L=function(t){const e=t/100;return e>=p.excellent.threshold?"excellent":e>=p.good.threshold?"good":e>=p.warning.threshold?"warning":"critical"},c=function(t){return"€"+Math.round(t).toLocaleString()},s=function(t,e){return t.toFixed(e)},C=function(t){return t.toFixed(1)+"%"},x=function(t,e,a){var n=ot(t);return Array.isArray(n)?n.join(\`
+\`):String(n)};var gt=u,ht=m,mt=w,vt=v,yt=y,Lt=S,Ct=L,Mt=c,wt=s,St=C,xt=x,o=tk,at='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',o=new Function("return "+at)(),p={excellent:{threshold:4,label:"Excellent",message:"CMP pays back 5×+."},good:{threshold:1.5,label:"Good",message:"CMP pays for itself."},warning:{threshold:.5,label:"Warning",message:"CMP under-saving."},critical:{threshold:null,label:"Critical",message:"CMP costs more than it saves."}},ot=function(t){const e=u(Number(t.cmp_monthly_cost)||0),a=u(Number(t.dsars_per_month)||0),n=u(Number(t.hours_per_dsar)||0),l=u(Number(t.hourly_rate_dpo)||0),r=u(Number(t.automation_uplift_pct)||0),b=m(a,n,l,r),i=w(e),_=v(b,i),d=y(_,i),rt=b/12,P=S(i,rt),st=L(d),ct=p[st],g=d/100,lt=g>=4?"🟢":g>=1.5?"🟡":g>=.5?"🟠":"🔴",E=200,M=m(E,n,l,r),R=v(M,i),h=y(R,i),it=L(h),ut=h/100>=4?"🟢":h/100>=1.5?"🟡":h/100>=.5?"🟠":"🔴",pt=M>b?"climb to":"drop to",k=5*i,I=a*12*n*l>0?Math.min(100,k/(a*12*n*l)*100):r,D=12*n*(r/100)*l>0?Math.ceil(k/(12*n*(r/100)*l)):a,N=I-r,O=D-a,bt=Math.abs(N/Math.max(r,1e-4))<=Math.abs(O/Math.max(a,1e-4)),ft=g>=4,_t=_<0,j=C(d),F=Math.round(b/12).toLocaleString(),q=s(I,1),B=s(r,1),A=s(N,1),U=String(D),W=String(a),z=String(O);let f;ft?f=o("calc_out.cmp_roi.row.break_even_body_already_excellent","⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): already 🟢 Excellent (ROI ≥"+j+") — no uplift needed",{roi:j}):_t?f=o("calc_out.cmp_roi.row.break_even_body_unprofitable","⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): CMP is unprofitable at current settings. Either reduce CMP cost to ≤"+F+" €/mo (so annual cost < annual savings) or increase DSAR volume / automation uplift until net ≥ 0.",{cost_cap:F}):bt?f=o("calc_out.cmp_roi.row.break_even_body_lift_uplift","⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): lift CMP automation uplift to ≥"+q+"% (current "+B+"%, +"+A+"pp).",{target_uplift:q,current_uplift:B,uplift_delta:A}):f=o("calc_out.cmp_roi.row.break_even_body_grow_dsars","⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): grow DSAR volume to ≥"+U+"/mo (current "+W+"/mo, +"+z+").",{target_dsars:U,current_dsars:W,dsar_delta:z});const dt=P===1/0?"never":s(P,1)+" months",G=a.toLocaleString(),J=(a*12).toLocaleString(),K=s(n,2),Y=s(l,0),$=s(r,0),Q=c(b),V=c(i),X=c(_),Z=String(E),T=pt,H=c(M),tt=c(R),et=ut,nt=p[it].label;return["🩺 CMP ROI: "+lt+" "+ct.label+" (net "+c(_)+"/yr · "+C(d)+" ROI · payback "+dt+")",o("calc_out.cmp_roi.row.snapshot","📊 Snapshot: "+G+" DSARs/mo × 12 = "+J+"/yr × "+K+" hr × "+Y+" €/hr × "+$+"% uplift = "+Q+" savings · – "+V+" CMP cost = "+X+" net",{dsars:G,dsars_per_year:J,hours:K,rate:Y,uplift:$,savings:Q,cmp_cost:V,net:X}),o("calc_out.cmp_roi.row.whatif_body","🔄 What-If: if DSAR volume climbs to "+Z+"/mo, annual savings "+T+" "+H+", net "+tt+" ("+et+" "+nt+").",{dsars:Z,verb:T,savings:H,net:tt,emoji:et,band:nt}),f,o("calc_out.cmp_roi.row.milestone_body","🎯 Milestone: re-baseline quarterly + after any CMP vendor switch. IAB TCF v2.2 re-certification happens every 12 months — plan a re-evaluation around it."),o("calc_out.cmp_roi.row.tip","💡 Tip: pair with [DSAR Processing Cost] (L-2) — CMP reduces DSAR volume via consent logging. Also pair with [Cookie Consent Revenue Impact] (L-3) — premium CMP lifts consent rate. Use our [Break-Even Calculator] (B-7) to size payback against other tooling investments.")]};return[x(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`,
   },
   // P140f-p3-T7: minimal Playbook 6 字段 template (Goal=该不该决策)
@@ -136,15 +136,48 @@ try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},v=function(t,n,a,e
     const alreadyExcellent = roiDec >= 4.0;
     const netNegative = net < 0;
 
-    let easierPath: string;
+    // P168 B3-18 补充项 C2：Break-Even 行按**变体**拆 code。
+    //   ⚠ 改写前 easierPath 是**整句运行时英文** ⇒ 作为单个 param 落库后 zh 模板只能写 {path}
+    //      ⇒ zh 页出现一整句英文。⇒ 每个变体一个 code（字面量），兜底 = 改写前该分支**逐字**原文。
+    //   ⚠ 改写前的 if/else 判定与优先级**逐字保留**（下面 4 个分支一一对应、顺序不变）⇒ 行为不变。
+    //   ⚠ params 覆盖该分支句子里**每一个**运行时值（与兜底同源 ⇒ 模板不冻结数值，G8）；
+    //      无运行时值的变体**不传**第三个参数。
+    //   ⚠ 命名空间 = toolAlias(slug) = 'cmp_roi'。
+    const roiPctLabel = fmtPct(roiPct);
+    const costCapLabel = Math.round(dsarSavings / 12).toLocaleString();
+    const targetUpliftLabel = fmtNum(targetUplift, 1);
+    const upliftNowLabel = fmtNum(uplift, 1);
+    const upliftDeltaLabel = fmtNum(upliftDelta, 1);
+    // ⚠ 这三个是**原始数字**（原代码用裸拼接，不是 toLocaleString）⇒ 只能 String()，
+    //   用 toLocaleString 会把 1000 变成 "1,000" ⇒ 英文页就变了（G9）。
+    const targetDsarsLabel = String(targetDsars);
+    const dsarsNowLabel = String(dsars);
+    const dsarDeltaLabel = String(dsarDelta);
+    let breakEvenToken: string;
     if (alreadyExcellent) {
-      easierPath = 'already 🟢 Excellent (ROI ≥' + fmtPct(roiPct) + ') — no uplift needed';
+      breakEvenToken = makeToken(
+        'calc_out.cmp_roi.row.break_even_body_already_excellent',
+        '⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): already 🟢 Excellent (ROI ≥' + roiPctLabel + ') — no uplift needed',
+        { roi: roiPctLabel },
+      );
     } else if (netNegative) {
-      easierPath = 'CMP is unprofitable at current settings. Either reduce CMP cost to ≤' + Math.round(dsarSavings / 12).toLocaleString() + ' €/mo (so annual cost < annual savings) or increase DSAR volume / automation uplift until net ≥ 0.';
+      breakEvenToken = makeToken(
+        'calc_out.cmp_roi.row.break_even_body_unprofitable',
+        '⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): CMP is unprofitable at current settings. Either reduce CMP cost to ≤' + costCapLabel + ' €/mo (so annual cost < annual savings) or increase DSAR volume / automation uplift until net ≥ 0.',
+        { cost_cap: costCapLabel },
+      );
     } else if (upliftEasier) {
-      easierPath = 'lift CMP automation uplift to ≥' + fmtNum(targetUplift, 1) + '% (current ' + fmtNum(uplift, 1) + '%, +' + fmtNum(upliftDelta, 1) + 'pp).';
+      breakEvenToken = makeToken(
+        'calc_out.cmp_roi.row.break_even_body_lift_uplift',
+        '⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): lift CMP automation uplift to ≥' + targetUpliftLabel + '% (current ' + upliftNowLabel + '%, +' + upliftDeltaLabel + 'pp).',
+        { target_uplift: targetUpliftLabel, current_uplift: upliftNowLabel, uplift_delta: upliftDeltaLabel },
+      );
     } else {
-      easierPath = 'grow DSAR volume to ≥' + targetDsars + '/mo (current ' + dsars + '/mo, +' + dsarDelta + ').';
+      breakEvenToken = makeToken(
+        'calc_out.cmp_roi.row.break_even_body_grow_dsars',
+        '⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): grow DSAR volume to ≥' + targetDsarsLabel + '/mo (current ' + dsarsNowLabel + '/mo, +' + dsarDeltaLabel + ').',
+        { target_dsars: targetDsarsLabel, current_dsars: dsarsNowLabel, dsar_delta: dsarDeltaLabel },
+      );
     }
 
     const paybackStr = payback === Infinity ? 'never' : fmtNum(payback, 1) + ' months';
@@ -160,6 +193,15 @@ try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},v=function(t,n,a,e
     const savingsLabel = fmtMoney(dsarSavings);
     const cmpCostLabel = fmtMoney(cmpAnnual);
     const netLabel = fmtMoney(net);
+    // P168 B3-18：What-If / Break-Even / Milestone 三行整行令牌化 —— zh 页上这三段是英文整句。
+    //   ⚠️ 兜底 = 改写前原文**逐字** ⇒ 英文页逐字不变（G9）；params 与兜底同源 ⇒ 模板不冻结运行时数值。
+    //   ⚠️ 命名空间必须精确等于 toolAlias(slug) = 'cmp_roi'。
+    const altDsarsLabel = String(altDsars);
+    const altTextLabel = altText;
+    const altSavingsLabel = fmtMoney(altSavings);
+    const altNetLabel = fmtMoney(altNet);
+    const altEmojiLabel = altEmoji;
+    const altBandLabel = HEALTH_BANDS[altBand].label;
     return [
       '🩺 CMP ROI: ' + emoji + ' ' + bandInfo.label + ' (net ' + fmtMoney(net) + '/yr · ' + fmtPct(roiPct) + ' ROI · payback ' + paybackStr + ')',
       makeToken(
@@ -167,16 +209,23 @@ try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},v=function(t,n,a,e
         '📊 Snapshot: ' + dsarsLabel + ' DSARs/mo × 12 = ' + dsarsYearLabel + '/yr × ' + hoursLabel + ' hr × ' + rateLabel + ' €/hr × ' + upliftLabel + '% uplift = ' + savingsLabel + ' savings · – ' + cmpCostLabel + ' CMP cost = ' + netLabel + ' net',
         { dsars: dsarsLabel, dsars_per_year: dsarsYearLabel, hours: hoursLabel, rate: rateLabel, uplift: upliftLabel, savings: savingsLabel, cmp_cost: cmpCostLabel, net: netLabel },
       ),
-      '🔄 What-If: if DSAR volume climbs to ' + altDsars + '/mo, annual savings ' + altText + ' ' + fmtMoney(altSavings) + ', net ' + fmtMoney(altNet) + ' (' + altEmoji + ' ' + HEALTH_BANDS[altBand].label + ').',
-      '⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): ' + easierPath,
-      '🎯 Milestone: re-baseline quarterly + after any CMP vendor switch. IAB TCF v2.2 re-certification happens every 12 months — plan a re-evaluation around it.',
+      makeToken(
+        'calc_out.cmp_roi.row.whatif_body',
+        '🔄 What-If: if DSAR volume climbs to ' + altDsarsLabel + '/mo, annual savings ' + altTextLabel + ' ' + altSavingsLabel + ', net ' + altNetLabel + ' (' + altEmojiLabel + ' ' + altBandLabel + ').',
+        { dsars: altDsarsLabel, verb: altTextLabel, savings: altSavingsLabel, net: altNetLabel, emoji: altEmojiLabel, band: altBandLabel },
+      ),
+      breakEvenToken,
+      makeToken(
+        'calc_out.cmp_roi.row.milestone_body',
+        '🎯 Milestone: re-baseline quarterly + after any CMP vendor switch. IAB TCF v2.2 re-certification happens every 12 months — plan a re-evaluation around it.',
+      ),
       makeToken(
         'calc_out.cmp_roi.row.tip',
         '💡 Tip: pair with [DSAR Processing Cost] (L-2) — CMP reduces DSAR volume via consent logging. Also pair with [Cookie Consent Revenue Impact] (L-3) — premium CMP lifts consent rate. Use our [Break-Even Calculator] (B-7) to size payback against other tooling investments.',
       ),
     ];
   },
-  staticExamples: ['🩺 CMP ROI: 🟡 Good (net €42,600/yr · 295.8% ROI · payback 3.0 months)\n$calc_out.cmp_roi.row.snapshot{"dsars":"50","dsars_per_year":"600","hours":"2.50","rate":"95","uplift":"40","savings":"€57,000","cmp_cost":"€14,400","net":"€42,600"}|📊 Snapshot: 50 DSARs/mo × 12 = 600/yr × 2.50 hr × 95 €/hr × 40% uplift = €57,000 savings · – €14,400 CMP cost = €42,600 net|\n🔄 What-If: if DSAR volume climbs to 200/mo, annual savings climb to €228,000, net €213,600 (🟢 Excellent).\n⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): lift CMP automation uplift to ≥50.5% (current 40.0%, +10.5pp).\n🎯 Milestone: re-baseline quarterly + after any CMP vendor switch. IAB TCF v2.2 re-certification happens every 12 months — plan a re-evaluation around it.\n$calc_out.cmp_roi.row.tip|💡 Tip: pair with [DSAR Processing Cost] (L-2) — CMP reduces DSAR volume via consent logging. Also pair with [Cookie Consent Revenue Impact] (L-3) — premium CMP lifts consent rate. Use our [Break-Even Calculator] (B-7) to size payback against other tooling investments.|'],
+  staticExamples: ['🩺 CMP ROI: 🟡 Good (net €42,600/yr · 295.8% ROI · payback 3.0 months)\n$calc_out.cmp_roi.row.snapshot{"dsars":"50","dsars_per_year":"600","hours":"2.50","rate":"95","uplift":"40","savings":"€57,000","cmp_cost":"€14,400","net":"€42,600"}|📊 Snapshot: 50 DSARs/mo × 12 = 600/yr × 2.50 hr × 95 €/hr × 40% uplift = €57,000 savings · – €14,400 CMP cost = €42,600 net|\n$calc_out.cmp_roi.row.whatif_body{"dsars":"200","verb":"climb to","savings":"€228,000","net":"€213,600","emoji":"🟢","band":"Excellent"}|🔄 What-If: if DSAR volume climbs to 200/mo, annual savings climb to €228,000, net €213,600 (🟢 Excellent).|\n$calc_out.cmp_roi.row.break_even_body_lift_uplift{"target_uplift":"50.5","current_uplift":"40.0","uplift_delta":"10.5"}|⚖️ Break-Even: easiest path to 🟢 Excellent (ROI ≥ 400%): lift CMP automation uplift to ≥50.5% (current 40.0%, +10.5pp).|\n$calc_out.cmp_roi.row.milestone_body|🎯 Milestone: re-baseline quarterly + after any CMP vendor switch. IAB TCF v2.2 re-certification happens every 12 months — plan a re-evaluation around it.|\n$calc_out.cmp_roi.row.tip|💡 Tip: pair with [DSAR Processing Cost] (L-2) — CMP reduces DSAR volume via consent logging. Also pair with [Cookie Consent Revenue Impact] (L-3) — premium CMP lifts consent rate. Use our [Break-Even Calculator] (B-7) to size payback against other tooling investments.|'],
   faq: [
     { q: 'What is CMP ROI?', a: 'CMP (Consent Management Platform) ROI measures the annual return on a privacy-tech platform investment: DSAR automation savings (volume × hours × rate × uplift %) minus platform cost, expressed as a percentage. Mid-market B2B SaaS CMPs typically run €500–€3000/month (OneTrust, Didomi, Cookiebot, Iubenda per 2024 benchmarks) and produce 100–500% annual ROI through labor savings.' },
     { q: 'How is DSAR automation savings calculated?', a: 'dsar_annual_savings = DSARs/month × 12 × manual hours per DSAR × automation uplift % × DPO hourly rate. The automation uplift % is the share of manual work the CMP eliminates (auto-discovery, template responses, redaction tooling). Mid-market CMPs typically deliver 30–60% uplift (OneTrust 2024: 40–55%).' },

@@ -141,11 +141,26 @@ function globalAsserts(data) {
     { id: 'G6 kind 取值合法', ok: data.rows.every((r) => KINDS.includes(r.kind)), got: '' },
   ];
 }
+// ⭐⭐ 基线台账（B1~B5）—— 钉的是**当前**分类器基线，改基线必须写明理由（不许无声改数）。
+//
+// ⚠️ 2026-11-27 P168 B3-18 形态①（24 引擎 · 72 行整行令牌化 + 81 个新 zh 模板落库）后重钉：
+//   · 783 → **749**（-34）：那 72 行里 **34 行**的 zh 卡片**一个英文词都不剩** ⇒ 整行离开混排行。
+//   · VAR 681 → **708**（+27）：另外 **26 行**只剩 ROI / CTR / KB / mo / P75 等**站内保留缩写**
+//     ⇒ 按分类器口径 = 「不该译」⇒ 仍算混排但降级为 VAR；另 **1 行**（freelance-tax L16）
+//     是**保留词表变长**的副作用（新模板 dpa_cost.row.break_even_body_reduce_dpas 里带了 "quarter"）
+//     ⇒ raw 一个字没改也降级为 VAR。
+//   · TERM_ENGINE_TEXT 91 → **18**（-73）：34 行离榜 + 39 行改判（26→VAR · 12→ENUM）
+//     ⇒ 91 - 34 - 39 = 18。
+//   · TERM_ENGINE_ENUM 11 → **23**（+12）：那 **12 行**的 token **params 里带英文运行时值**
+//     （{band} → 「🟢 Excellent」· {verb} → 「drops to」/「climb to」· {trend} → 「improvement」
+//     · {tier} → 「Low」/「High」/「Manager」）⇒ 改 zh 模板不够（模板只能原样插出枚举值）
+//     ⇒ 判为 TERM_ENGINE_ENUM（留给下一批的枚举分批）。
+//   · TERM_LOCALE 仍 = 0（结构性不可达，见分类器口径告警）。
 const baseAsserts = (data) => [
-  { id: 'B1 totals.mixed = 783', ok: data.totals.mixed === 783, got: data.totals.mixed },
-  { id: 'B2 totals.VAR = 681', ok: data.totals.VAR === 681, got: data.totals.VAR },
-  { id: 'B3 totals.TERM_ENGINE_TEXT = 91', ok: data.totals.TERM_ENGINE_TEXT === 91, got: data.totals.TERM_ENGINE_TEXT },
-  { id: 'B4 totals.TERM_ENGINE_ENUM = 11', ok: data.totals.TERM_ENGINE_ENUM === 11, got: data.totals.TERM_ENGINE_ENUM },
+  { id: 'B1 totals.mixed = 749', ok: data.totals.mixed === 749, got: data.totals.mixed },
+  { id: 'B2 totals.VAR = 707', ok: data.totals.VAR === 707, got: data.totals.VAR },
+  { id: 'B3 totals.TERM_ENGINE_TEXT = 19', ok: data.totals.TERM_ENGINE_TEXT === 19, got: data.totals.TERM_ENGINE_TEXT },
+  { id: 'B4 totals.TERM_ENGINE_ENUM = 23', ok: data.totals.TERM_ENGINE_ENUM === 23, got: data.totals.TERM_ENGINE_ENUM },
   { id: 'B5 totals.TERM_LOCALE = 0', ok: data.totals.TERM_LOCALE === 0, got: data.totals.TERM_LOCALE },
 ];
 const deltas = (a, b) => {

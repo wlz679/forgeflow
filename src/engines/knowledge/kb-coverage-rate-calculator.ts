@@ -56,8 +56,8 @@ const engine: ToolEngine = {
     type: 'custom',
     wordPools: {},
     customFn: CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},u=function(t,e){return e>0?t/e:0},m=function(t,e){return Math.max(0,e-t)},f=function(t){return Math.max(0,1-t)},k=function(t){return t>=a.excellent.threshold?"excellent":t>=a.good.threshold?"good":t>=a.warning.threshold?"warning":"critical"},o=function(t){return(t*100).toFixed(1)+"%"},n=function(t){return Math.round(t).toLocaleString()},p=function(t,e,i){var r=M(t);return Array.isArray(r)?r.join(\`
-\`):String(r)};var N=l,S=u,$=m,I=f,P=k,R=o,W=n,G=p,g=tk,F='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',g=new Function("return "+F)(),a={excellent:{threshold:.85,label:"Excellent",message:"Comprehensive KB coverage."},good:{threshold:.6,label:"Good",message:"Healthy match rate."},warning:{threshold:.4,label:"Warning",message:"Significant KB gaps."},critical:{threshold:null,label:"Critical",message:"KB largely non-existent."}},M=function(t){const e=l(Number(t.monthly_tickets)||0),i=Math.min(l(Number(t.tickets_with_kb_match)||0),e),r=l(Number(t.total_articles)||0),c=u(i,e),b=m(i,e),v=f(c),K=k(c),O=a[K],h=a.excellent.threshold,C=h*e,d=Math.max(0,C-i),J=d*24,j=r>0?Math.ceil(Math.max(0,e*h-i)/Math.max(1,e/r)):0,s={coverage:(c*100).toFixed(1),gapPct:(v*100).toFixed(1),gapTickets:b.toFixed(0),total:e.toFixed(0),articles:r.toFixed(0)},q=c>=a.excellent.threshold?JSON.stringify({code:"kbcover_excellent",params:s}):c>=a.good.threshold?JSON.stringify({code:"kbcover_good",params:s}):c>=a.warning.threshold?JSON.stringify({code:"kbcover_warning",params:s}):JSON.stringify({code:"kbcover_critical",params:s}),x=n(i),y=n(e),_=o(c),w=n(r);return["🩺 KB Coverage Health: "+O.label+" ("+o(c)+" coverage · "+o(v)+" gap · "+n(b)+" tickets/mo without KB)",g("calc_out.kb_coverage_rate.row.snapshot","📊 Snapshot: "+x+" of "+y+" tickets matched ("+_+") · "+w+" articles in KB",{matched:x,total:y,coverage:_,articles:w}),"🔄 What-If: if coverage climbs to "+o(h)+" (Excellent), ~"+n(d)+" more tickets/mo find KB (at ~$24/ticket = ~$"+n(J)+"/mo saved)","⚖️ Break-Even: to hit "+o(a.excellent.threshold)+" (Excellent), need ~"+n(d)+" more matched tickets OR ~"+j+" net new articles","🎯 Milestone: re-audit gap quarterly — product launches add 50-100 new ticket topics","💡 Tip: "+q]};return[p(inputs,pick,fill)]}finally{}
+try{let s=function(t){return Number.isNaN(t)?0:Math.max(0,t)},u=function(t,e){return e>0?t/e:0},f=function(t,e){return Math.max(0,e-t)},b=function(t){return Math.max(0,1-t)},m=function(t){return t>=a.excellent.threshold?"excellent":t>=a.good.threshold?"good":t>=a.warning.threshold?"warning":"critical"},o=function(t){return(t*100).toFixed(1)+"%"},n=function(t){return Math.round(t).toLocaleString()},v=function(t,e,i){var r=j(t);return Array.isArray(r)?r.join(\`
+\`):String(r)};var R=s,W=u,G=f,z=b,B=m,L=o,Q=n,U=v,l=tk,J='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',l=new Function("return "+J)(),a={excellent:{threshold:.85,label:"Excellent",message:"Comprehensive KB coverage."},good:{threshold:.6,label:"Good",message:"Healthy match rate."},warning:{threshold:.4,label:"Warning",message:"Significant KB gaps."},critical:{threshold:null,label:"Critical",message:"KB largely non-existent."}},j=function(t){const e=s(Number(t.monthly_tickets)||0),i=Math.min(s(Number(t.tickets_with_kb_match)||0),e),r=s(Number(t.total_articles)||0),c=u(i,e),p=f(i,e),_=b(c),q=m(c),N=a[q],d=a.excellent.threshold,P=d*e,k=Math.max(0,P-i),S=k*24,$=r>0?Math.ceil(Math.max(0,e*d-i)/Math.max(1,e/r)):0,h={coverage:(c*100).toFixed(1),gapPct:(_*100).toFixed(1),gapTickets:p.toFixed(0),total:e.toFixed(0),articles:r.toFixed(0)},I=c>=a.excellent.threshold?JSON.stringify({code:"kbcover_excellent",params:h}):c>=a.good.threshold?JSON.stringify({code:"kbcover_good",params:h}):c>=a.warning.threshold?JSON.stringify({code:"kbcover_warning",params:h}):JSON.stringify({code:"kbcover_critical",params:h}),x=n(i),y=n(e),w=o(c),F=n(r),M=o(d),C=o(a.excellent.threshold),g=n(k),K=n(S),O=String($);return["🩺 KB Coverage Health: "+N.label+" ("+o(c)+" coverage · "+o(_)+" gap · "+n(p)+" tickets/mo without KB)",l("calc_out.kb_coverage_rate.row.snapshot","📊 Snapshot: "+x+" of "+y+" tickets matched ("+w+") · "+F+" articles in KB",{matched:x,total:y,coverage:w,articles:F}),l("calc_out.kb_coverage_rate.row.whatif_body","🔄 What-If: if coverage climbs to "+M+" (Excellent), ~"+g+" more tickets/mo find KB (at ~$24/ticket = ~$"+K+"/mo saved)",{pct:M,tickets:g,saved:K}),l("calc_out.kb_coverage_rate.row.break_even_body","⚖️ Break-Even: to hit "+C+" (Excellent), need ~"+g+" more matched tickets OR ~"+O+" net new articles",{pct:C,tickets:g,articles:O}),l("calc_out.kb_coverage_rate.row.milestone_body","🎯 Milestone: re-audit gap quarterly — product launches add 50-100 new ticket topics"),"💡 Tip: "+I]};return[v(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`,
   },
   // P140f-p3-T7: minimal Playbook 6 字段 template (Goal=该不该决策)
@@ -109,6 +109,14 @@ try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},u=function(t,e){re
     const totalLabel = fmtInt(total);
     const coverageLabel = fmtPct(coverage);
     const articlesLabel = fmtInt(articles);
+    // P168 B3-18：What-If / Break-Even / Milestone 三行整行令牌化 —— zh 页上这三段是英文整句。
+    //   ⚠️ 兜底 = 改写前原文**逐字** ⇒ 英文页逐字不变（G9）；params 与兜底同源 ⇒ 模板不冻结运行时数值。
+    //   ⚠️ 命名空间必须精确等于 toolAlias(slug) = 'kb_coverage_rate'。
+    const altCoveragePct = fmtPct(altCoverage);
+    const excellentCoveragePct = fmtPct(HEALTH_BANDS.excellent.threshold);
+    const liftLabel = fmtInt(lift);
+    const atCost24Label = fmtInt(atCost24);
+    const needArticlesLabel = String(needArticles);
     return [
       '🩺 KB Coverage Health: ' + bandInfo.label + ' (' + fmtPct(coverage) + ' coverage · ' + fmtPct(gapR) + ' gap · ' + fmtInt(gap) + ' tickets/mo without KB)',
       makeToken(
@@ -116,14 +124,25 @@ try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},u=function(t,e){re
         '📊 Snapshot: ' + matchedLabel + ' of ' + totalLabel + ' tickets matched (' + coverageLabel + ') · ' + articlesLabel + ' articles in KB',
         { matched: matchedLabel, total: totalLabel, coverage: coverageLabel, articles: articlesLabel },
       ),
-      '🔄 What-If: if coverage climbs to ' + fmtPct(altCoverage) + ' (Excellent), ~' + fmtInt(lift) + ' more tickets/mo find KB (at ~$24/ticket = ~$' + fmtInt(atCost24) + '/mo saved)',
-      '⚖️ Break-Even: to hit ' + fmtPct(HEALTH_BANDS.excellent.threshold) + ' (Excellent), need ~' + fmtInt(lift) + ' more matched tickets OR ~' + needArticles + ' net new articles',
-      '🎯 Milestone: re-audit gap quarterly — product launches add 50-100 new ticket topics',
+      makeToken(
+        'calc_out.kb_coverage_rate.row.whatif_body',
+        '🔄 What-If: if coverage climbs to ' + altCoveragePct + ' (Excellent), ~' + liftLabel + ' more tickets/mo find KB (at ~$24/ticket = ~$' + atCost24Label + '/mo saved)',
+        { pct: altCoveragePct, tickets: liftLabel, saved: atCost24Label },
+      ),
+      makeToken(
+        'calc_out.kb_coverage_rate.row.break_even_body',
+        '⚖️ Break-Even: to hit ' + excellentCoveragePct + ' (Excellent), need ~' + liftLabel + ' more matched tickets OR ~' + needArticlesLabel + ' net new articles',
+        { pct: excellentCoveragePct, tickets: liftLabel, articles: needArticlesLabel },
+      ),
+      makeToken(
+        'calc_out.kb_coverage_rate.row.milestone_body',
+        '🎯 Milestone: re-audit gap quarterly — product launches add 50-100 new ticket topics',
+      ),
       '💡 Tip: ' + tipJson,
     ];
   },
   staticExamples: [
-    '🩺 KB Coverage Health: Good (70.0% coverage · 30.0% gap · 1,500 tickets/mo without KB)\n$calc_out.kb_coverage_rate.row.snapshot{"matched":"3,500","total":"5,000","coverage":"70.0%","articles":"500"}|📊 Snapshot: 3,500 of 5,000 tickets matched (70.0%) · 500 articles in KB|\n🔄 What-If: if coverage climbs to 85.0% (Excellent), ~750 more tickets/mo find KB (at ~$24/ticket = ~$18,000/mo saved)\n⚖️ Break-Even: to hit 85.0% (Excellent), need ~750 more matched tickets OR ~75 net new articles\n🎯 Milestone: re-audit gap quarterly — product launches add 50-100 new ticket topics\n💡 Tip: {"code":"kbcover_good","params":{"coverage":"70.0","gapPct":"30.0","gapTickets":"1500","total":"5000","articles":"500"}}',
+    '🩺 KB Coverage Health: Good (70.0% coverage · 30.0% gap · 1,500 tickets/mo without KB)\n$calc_out.kb_coverage_rate.row.snapshot{"matched":"3,500","total":"5,000","coverage":"70.0%","articles":"500"}|📊 Snapshot: 3,500 of 5,000 tickets matched (70.0%) · 500 articles in KB|\n$calc_out.kb_coverage_rate.row.whatif_body{"pct":"85.0%","tickets":"750","saved":"18,000"}|🔄 What-If: if coverage climbs to 85.0% (Excellent), ~750 more tickets/mo find KB (at ~$24/ticket = ~$18,000/mo saved)|\n$calc_out.kb_coverage_rate.row.break_even_body{"pct":"85.0%","tickets":"750","articles":"75"}|⚖️ Break-Even: to hit 85.0% (Excellent), need ~750 more matched tickets OR ~75 net new articles|\n$calc_out.kb_coverage_rate.row.milestone_body|🎯 Milestone: re-audit gap quarterly — product launches add 50-100 new ticket topics|\n💡 Tip: {"code":"kbcover_good","params":{"coverage":"70.0","gapPct":"30.0","gapTickets":"1500","total":"5000","articles":"500"}}',
   ],
   faq: [
     { q: 'What is KB coverage rate?', a: 'Coverage rate = (tickets with a matching KB article) / (total inbound tickets). It measures the breadth of your KB content vs. the real questions customers ask. TSIA 2024 reports mid-market B2B SaaS at 50-75% coverage; >85% indicates a mature KB.' },

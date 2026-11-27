@@ -62,8 +62,8 @@ const engine: ToolEngine = {
     type: 'custom',
     wordPools: {},
     customFn: CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let d=function(e){return Number.isNaN(e)?0:Math.max(0,e)},f=function(e,t){return e*t},h=function(e){return 1+e*.05},m=function(e,t,r,a){return e*4*t*r*h(a)},v=function(e,t,r){return e*t*h(r)},_=function(e){return e<i.excellent.threshold?"excellent":e<i.good.threshold?"good":e<i.warning.threshold?"warning":"critical"},b=function(e){return"€"+Math.round(e).toLocaleString()},n=function(e,t){return e.toFixed(t)},k=function(e,t,r){var a=V(e);return Array.isArray(a)?a.join(\`
-\`):String(a)};var H=d,ee=f,te=h,ne=m,re=v,ae=_,oe=b,le=n,se=k,g=tk,S='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',g=new Function("return "+S)(),i={excellent:{threshold:1e5,label:"Excellent",message:"Lean legal ops."},good:{threshold:3e5,label:"Good",message:"Manageable DPA cost."},warning:{threshold:6e5,label:"Warning",message:"Legal ops DPA-bound."},critical:{threshold:null,label:"Critical",message:"Disproportionate DPA drag."}},V=function(e){const t=d(Number(e.dpas_per_quarter)||0),r=d(Number(e.avg_negotiation_rounds)||0),a=d(Number(e.hours_per_round)||0),o=d(Number(e.legal_hourly_rate)||0),s=d(Number(e.redlines_per_dpa)||0),c=f(r,a),p=h(s),G=v(c,o,s),l=m(t,c,o,s),W=_(l),J=i[W],Y=l<1e5?"🟢":l<3e5?"🟡":l<6e5?"🟠":"🔴",M=2,$=f(M,a),u=m(t,$,o,s),z=_(u),E=u<1e5?"🟢":u<3e5?"🟡":u<6e5?"🟠":"🔴",y=i.excellent.threshold-1,x=4*c*o*p>0?y/(4*c*o*p):t,D=t>0?Math.min(100,Math.max(0,(t-x)/t*100)):0,P=((t*4*c*o>0?y/(t*4*c*o):p)-1)/.05,q=s>0&&P>=0?Math.min(100,Math.max(0,(s-P)/s*100)):1/0,Q=t*4*(1.2*a)*o*p,L=r>1.2&&Q<y,R=L?Math.min(100,Math.max(0,(r-1.2)/r*100)):1/0,U=l<i.excellent.threshold?"already below €100K — no reduction needed":(()=>{const w=[{pct:q,label:"reduce average redlines to ≤"+n(P,1)+"/DPA ("+n(q,1)+"% fewer)"},{pct:D,label:"reduce DPA volume to ≤"+n(x,1)+"/quarter ("+n(D,1)+"% fewer)"}];return L&&w.push({pct:R,label:"reduce average rounds to ≤1.2 (template-first, "+n(R,1)+"% fewer)"}),w.sort((B,T)=>B.pct-T.pct),w[0].label})(),X=u<l?"drops to":"is already optimal at",Z=u<l?u:l,j=t.toLocaleString(),A=(t*4).toLocaleString(),F=n(r,1),C=n(a,2),I=n(c,2),N=n(s,1),K=n(p,2),O=b(o);return["🩺 DPA Cost: "+Y+" "+J.label+" (annual cost €"+Math.floor(l).toLocaleString()+" · "+b(G)+"/DPA · "+n(c,2)+" base hr/DPA)",g("calc_out.dpa_cost.row.snapshot","📊 Snapshot: "+j+" DPAs/q × 4 = "+A+"/yr · "+F+" rounds × "+C+" hr = "+I+" base hr · "+N+" redlines × 5% → "+K+"× · "+O+"/hr",{dpas:j,dpas_per_year:A,rounds:F,hours_per_round:C,base_hours:I,redlines:N,multiplier:K,rate:O}),"🔄 What-If: if average rounds drop to "+M+" (template-first approach), annual cost "+X+" "+b(Z)+" ("+E+" "+i[z].label+").","⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): "+U+".","🎯 Milestone: re-baseline quarterly and track DPA turnaround alongside sales-cycle days; template-first playbooks should cut the median negotiation to 2 rounds within two quarters.",g("calc_out.dpa_cost.row.tip","💡 Tip: pair with our [Pipeline Value Calculator] (P8-1) because DPA rounds delay deal close. Also pair with [GDPR Fine Calculator] (L-1) because compliance cost compounds with sales-cycle risk.")]};return[k(inputs,pick,fill)]}finally{}
+try{let p=function(e){return Number.isNaN(e)?0:Math.max(0,e)},g=function(e,t){return e*t},h=function(e){return 1+e*.05},f=function(e,t,n,r){return e*4*t*n*h(r)},P=function(e,t,n){return e*t*h(n)},y=function(e){return e<u.excellent.threshold?"excellent":e<u.good.threshold?"good":e<u.warning.threshold?"warning":"critical"},_=function(e){return"€"+Math.round(e).toLocaleString()},a=function(e,t){return e.toFixed(t)},L=function(e,t,n){var r=X(e);return Array.isArray(r)?r.join(\`
+\`):String(r)};var ue=p,de=g,pe=h,be=f,he=P,_e=y,ge=_,fe=a,ye=L,o=tk,U='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',o=new Function("return "+U)(),u={excellent:{threshold:1e5,label:"Excellent",message:"Lean legal ops."},good:{threshold:3e5,label:"Good",message:"Manageable DPA cost."},warning:{threshold:6e5,label:"Warning",message:"Legal ops DPA-bound."},critical:{threshold:null,label:"Critical",message:"Disproportionate DPA drag."}},X=function(e){const t=p(Number(e.dpas_per_quarter)||0),n=p(Number(e.avg_negotiation_rounds)||0),r=p(Number(e.hours_per_round)||0),s=p(Number(e.legal_hourly_rate)||0),c=p(Number(e.redlines_per_dpa)||0),i=g(n,r),b=h(c),Z=P(i,s,c),l=f(t,i,s,c),H=y(l),T=u[H],ee=l<1e5?"🟢":l<3e5?"🟡":l<6e5?"🟠":"🔴",x=2,te=g(x,r),d=f(t,te,s,c),ae=y(d),ne=d<1e5?"🟢":d<3e5?"🟡":d<6e5?"🟠":"🔴",v=u.excellent.threshold-1,D=4*i*s*b>0?v/(4*i*s*b):t,M=t>0?Math.min(100,Math.max(0,(t-D)/t*100)):0,m=((t*4*i*s>0?v/(t*4*i*s):b)-1)/.05,R=c>0&&m>=0?Math.min(100,Math.max(0,(c-m)/c*100)):1/0,re=t*4*(1.2*r)*s*b,k=n>1.2&&re<v,j=k?Math.min(100,Math.max(0,(n-1.2)/n*100)):1/0,q=a(m,1),E=a(R,1),A=a(D,1),F=a(M,1),K=a(j,1),oe=l<u.excellent.threshold?o("calc_out.dpa_cost.row.break_even_body_already_below","⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): already below €100K — no reduction needed."):(()=>{const w=[{pct:R,variant:"redlines"},{pct:M,variant:"dpas"}];k&&w.push({pct:j,variant:"rounds"}),w.sort((ce,ie)=>ce.pct-ie.pct);const Q=w[0].variant;return Q==="redlines"?o("calc_out.dpa_cost.row.break_even_body_reduce_redlines","⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): reduce average redlines to ≤"+q+"/DPA ("+E+"% fewer).",{redlines:q,pct:E}):Q==="dpas"?o("calc_out.dpa_cost.row.break_even_body_reduce_dpas","⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): reduce DPA volume to ≤"+A+"/quarter ("+F+"% fewer).",{dpas:A,pct:F}):o("calc_out.dpa_cost.row.break_even_body_reduce_rounds","⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): reduce average rounds to ≤1.2 (template-first, "+K+"% fewer).",{pct:K})})(),se=d<l?"drops to":"is already optimal at",le=d<l?d:l,C=t.toLocaleString(),I=(t*4).toLocaleString(),N=a(n,1),S=a(r,2),V=a(i,2),O=a(c,1),G=a(b,2),W=_(s),B=String(x),J=se,Y=_(le),$=ne,z=u[ae].label;return["🩺 DPA Cost: "+ee+" "+T.label+" (annual cost €"+Math.floor(l).toLocaleString()+" · "+_(Z)+"/DPA · "+a(i,2)+" base hr/DPA)",o("calc_out.dpa_cost.row.snapshot","📊 Snapshot: "+C+" DPAs/q × 4 = "+I+"/yr · "+N+" rounds × "+S+" hr = "+V+" base hr · "+O+" redlines × 5% → "+G+"× · "+W+"/hr",{dpas:C,dpas_per_year:I,rounds:N,hours_per_round:S,base_hours:V,redlines:O,multiplier:G,rate:W}),o("calc_out.dpa_cost.row.whatif_body","🔄 What-If: if average rounds drop to "+B+" (template-first approach), annual cost "+J+" "+Y+" ("+$+" "+z+").",{rounds:B,verb:J,annual:Y,emoji:$,band:z}),oe,o("calc_out.dpa_cost.row.milestone_body","🎯 Milestone: re-baseline quarterly and track DPA turnaround alongside sales-cycle days; template-first playbooks should cut the median negotiation to 2 rounds within two quarters."),o("calc_out.dpa_cost.row.tip","💡 Tip: pair with our [Pipeline Value Calculator] (P8-1) because DPA rounds delay deal close. Also pair with [GDPR Fine Calculator] (L-1) because compliance cost compounds with sales-cycle risk.")]};return[L(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`,
   },
   // P140f-p3-T7: minimal Playbook 6 字段 template (Goal=该不该决策)
@@ -118,19 +118,52 @@ try{let d=function(e){return Number.isNaN(e)?0:Math.max(0,e)},f=function(e,t){re
     const roundsReductionPct = roundsViable
       ? Math.min(100, Math.max(0, ((rounds - 1.2) / rounds) * 100))
       : Infinity;
-    const easierPath = annual < HEALTH_BANDS.excellent.threshold
-      ? 'already below €100K — no reduction needed'
+    // P168 B3-18 补充项 C：Break-Even 行按**变体**拆 code。
+    //   ⚠ 改写前 easierPath 是**整句运行时英文** ⇒ 作为单个 param 落库后 zh 模板只能写 {path}
+    //      ⇒ zh 页出现一整句英文。⇒ 每个变体一个 code（字面量），兜底 = 改写前该分支**逐字**原文。
+    //   ⚠ 选路逻辑与改写前**逐字一致**：同一 paths 列表（redlines → dpas →（roundsViable 时）rounds）、
+    //      同一 sort(a.pct - b.pct)、取 paths[0]（V8 sort 稳定 ⇒ 并列时插入顺序不变）⇒ 行为不变。
+    //   ⚠ params 覆盖该变体句子里**每一个**运行时值（与兜底同源 ⇒ 模板不冻结数值，G8）；
+    //      无运行时值的变体**不传**第三个参数。
+    //   ⚠ 命名空间 = toolAlias(slug) = 'dpa_cost'。
+    const targetRedlinesLabel = fmtNum(targetRedlines, 1);
+    const redlineReductionPctLabel = fmtNum(redlineReductionPct, 1);
+    const targetDpasLabel = fmtNum(targetDpas, 1);
+    const dpaReductionPctLabel = fmtNum(dpaReductionPct, 1);
+    const roundsReductionPctLabel = fmtNum(roundsReductionPct, 1);
+    const breakEvenToken: string = annual < HEALTH_BANDS.excellent.threshold
+      ? makeToken(
+          'calc_out.dpa_cost.row.break_even_body_already_below',
+          '⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): already below €100K — no reduction needed.',
+        )
       : (() => {
-          type Path = { pct: number; label: string };
+          type Path = { pct: number; variant: 'redlines' | 'dpas' | 'rounds' };
           const paths: Path[] = [
-            { pct: redlineReductionPct, label: 'reduce average redlines to ≤' + fmtNum(targetRedlines, 1) + '/DPA (' + fmtNum(redlineReductionPct, 1) + '% fewer)' },
-            { pct: dpaReductionPct,     label: 'reduce DPA volume to ≤' + fmtNum(targetDpas, 1) + '/quarter (' + fmtNum(dpaReductionPct, 1) + '% fewer)' },
+            { pct: redlineReductionPct, variant: 'redlines' },
+            { pct: dpaReductionPct,     variant: 'dpas' },
           ];
           if (roundsViable) {
-            paths.push({ pct: roundsReductionPct, label: 'reduce average rounds to ≤1.2 (template-first, ' + fmtNum(roundsReductionPct, 1) + '% fewer)' });
+            paths.push({ pct: roundsReductionPct, variant: 'rounds' });
           }
           paths.sort((a, b) => a.pct - b.pct);
-          return paths[0].label;
+          const first = paths[0].variant;
+          return first === 'redlines'
+            ? makeToken(
+                'calc_out.dpa_cost.row.break_even_body_reduce_redlines',
+                '⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): reduce average redlines to ≤' + targetRedlinesLabel + '/DPA (' + redlineReductionPctLabel + '% fewer).',
+                { redlines: targetRedlinesLabel, pct: redlineReductionPctLabel },
+              )
+            : first === 'dpas'
+              ? makeToken(
+                  'calc_out.dpa_cost.row.break_even_body_reduce_dpas',
+                  '⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): reduce DPA volume to ≤' + targetDpasLabel + '/quarter (' + dpaReductionPctLabel + '% fewer).',
+                  { dpas: targetDpasLabel, pct: dpaReductionPctLabel },
+                )
+              : makeToken(
+                  'calc_out.dpa_cost.row.break_even_body_reduce_rounds',
+                  '⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): reduce average rounds to ≤1.2 (template-first, ' + roundsReductionPctLabel + '% fewer).',
+                  { pct: roundsReductionPctLabel },
+                );
         })();
     // What-If verb guard: "drops to" is only true when altAnnual < annual.
     const altVerb = altAnnual < annual ? 'drops to' : 'is already optimal at';
@@ -147,6 +180,14 @@ try{let d=function(e){return Number.isNaN(e)?0:Math.max(0,e)},f=function(e,t){re
     const redlinesLabel = fmtNum(redlines, 1);
     const multiplierLabel = fmtNum(multiplier, 2);
     const rateLabel = fmtMoney(rate);
+    // P168 B3-18：What-If / Break-Even / Milestone 三行整行令牌化 —— zh 页上这三段是英文整句。
+    //   ⚠️ 兜底 = 改写前原文**逐字** ⇒ 英文页逐字不变（G9）；params 与兜底同源 ⇒ 模板不冻结运行时数值。
+    //   ⚠️ 命名空间必须精确等于 toolAlias(slug) = 'dpa_cost'。
+    const altRoundsLabel = String(altRounds);
+    const altVerbLabel = altVerb;
+    const altDisplayedLabel = fmtMoney(altDisplayed);
+    const altEmojiLabel = altEmoji;
+    const altBandLabel = HEALTH_BANDS[altBand].label;
     return [
       '🩺 DPA Cost: ' + emoji + ' ' + bandInfo.label + ' (annual cost €' + Math.floor(annual).toLocaleString() + ' · ' + fmtMoney(perDPA) + '/DPA · ' + fmtNum(baseHours, 2) + ' base hr/DPA)',
       makeToken(
@@ -154,16 +195,23 @@ try{let d=function(e){return Number.isNaN(e)?0:Math.max(0,e)},f=function(e,t){re
         '📊 Snapshot: ' + dpasLabel + ' DPAs/q × 4 = ' + dpasYearLabel + '/yr · ' + roundsLabel + ' rounds × ' + hoursPerRoundLabel + ' hr = ' + baseHoursLabel + ' base hr · ' + redlinesLabel + ' redlines × 5% → ' + multiplierLabel + '× · ' + rateLabel + '/hr',
         { dpas: dpasLabel, dpas_per_year: dpasYearLabel, rounds: roundsLabel, hours_per_round: hoursPerRoundLabel, base_hours: baseHoursLabel, redlines: redlinesLabel, multiplier: multiplierLabel, rate: rateLabel },
       ),
-      '🔄 What-If: if average rounds drop to ' + altRounds + ' (template-first approach), annual cost ' + altVerb + ' ' + fmtMoney(altDisplayed) + ' (' + altEmoji + ' ' + HEALTH_BANDS[altBand].label + ').',
-      '⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): ' + easierPath + '.',
-      '🎯 Milestone: re-baseline quarterly and track DPA turnaround alongside sales-cycle days; template-first playbooks should cut the median negotiation to 2 rounds within two quarters.',
+      makeToken(
+        'calc_out.dpa_cost.row.whatif_body',
+        '🔄 What-If: if average rounds drop to ' + altRoundsLabel + ' (template-first approach), annual cost ' + altVerbLabel + ' ' + altDisplayedLabel + ' (' + altEmojiLabel + ' ' + altBandLabel + ').',
+        { rounds: altRoundsLabel, verb: altVerbLabel, annual: altDisplayedLabel, emoji: altEmojiLabel, band: altBandLabel },
+      ),
+      breakEvenToken,
+      makeToken(
+        'calc_out.dpa_cost.row.milestone_body',
+        '🎯 Milestone: re-baseline quarterly and track DPA turnaround alongside sales-cycle days; template-first playbooks should cut the median negotiation to 2 rounds within two quarters.',
+      ),
       makeToken(
         'calc_out.dpa_cost.row.tip',
         '💡 Tip: pair with our [Pipeline Value Calculator] (P8-1) because DPA rounds delay deal close. Also pair with [GDPR Fine Calculator] (L-1) because compliance cost compounds with sales-cycle risk.',
       ),
     ];
   },
-  staticExamples: ['🩺 DPA Cost: 🟠 Warning (annual cost €336,000 · €2,100/DPA · 6.00 base hr/DPA)\n$calc_out.dpa_cost.row.snapshot{"dpas":"40","dpas_per_year":"160","rounds":"4.0","hours_per_round":"1.50","base_hours":"6.00","redlines":"8.0","multiplier":"1.40","rate":"€250"}|📊 Snapshot: 40 DPAs/q × 4 = 160/yr · 4.0 rounds × 1.50 hr = 6.00 base hr · 8.0 redlines × 5% → 1.40× · €250/hr|\n🔄 What-If: if average rounds drop to 2 (template-first approach), annual cost drops to €168,000 (🟡 Good).\n⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): reduce DPA volume to ≤11.9/quarter (70.2% fewer).\n🎯 Milestone: re-baseline quarterly and track DPA turnaround alongside sales-cycle days; template-first playbooks should cut the median negotiation to 2 rounds within two quarters.\n$calc_out.dpa_cost.row.tip|💡 Tip: pair with our [Pipeline Value Calculator] (P8-1) because DPA rounds delay deal close. Also pair with [GDPR Fine Calculator] (L-1) because compliance cost compounds with sales-cycle risk.|'],
+  staticExamples: ['🩺 DPA Cost: 🟠 Warning (annual cost €336,000 · €2,100/DPA · 6.00 base hr/DPA)\n$calc_out.dpa_cost.row.snapshot{"dpas":"40","dpas_per_year":"160","rounds":"4.0","hours_per_round":"1.50","base_hours":"6.00","redlines":"8.0","multiplier":"1.40","rate":"€250"}|📊 Snapshot: 40 DPAs/q × 4 = 160/yr · 4.0 rounds × 1.50 hr = 6.00 base hr · 8.0 redlines × 5% → 1.40× · €250/hr|\n$calc_out.dpa_cost.row.whatif_body{"rounds":"2","verb":"drops to","annual":"€168,000","emoji":"🟡","band":"Good"}|🔄 What-If: if average rounds drop to 2 (template-first approach), annual cost drops to €168,000 (🟡 Good).|\n$calc_out.dpa_cost.row.break_even_body_reduce_dpas{"dpas":"11.9","pct":"70.2"}|⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): reduce DPA volume to ≤11.9/quarter (70.2% fewer).|\n$calc_out.dpa_cost.row.milestone_body|🎯 Milestone: re-baseline quarterly and track DPA turnaround alongside sales-cycle days; template-first playbooks should cut the median negotiation to 2 rounds within two quarters.|\n$calc_out.dpa_cost.row.tip|💡 Tip: pair with our [Pipeline Value Calculator] (P8-1) because DPA rounds delay deal close. Also pair with [GDPR Fine Calculator] (L-1) because compliance cost compounds with sales-cycle risk.|'],
   faq: [
     { q: 'What is DPA negotiation cost?', a: 'DPA negotiation cost is the annual legal labor spent reviewing and redlining Data Processing Agreements: quarterly DPA volume × 4 × negotiation rounds × hours per round × legal hourly rate × redline complexity multiplier.' },
     { q: 'Why does each redline add 5%?', a: 'The calculator uses a Fieldfisher 2024 DPA negotiation survey benchmark: each substantive redline adds about 5% to base negotiation effort through review, counter-drafting, stakeholder approval, and version control. The multiplier is 1 + (redlines × 0.05), so 8 redlines produce 1.40× effort.' },

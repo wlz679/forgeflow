@@ -236,6 +236,21 @@ const TEMPLATE_FIXES: Record<string, { en: string; zh: string }> = {
     en: '📐 List Economics:',
     zh: '📐 列表经济:',
   },
+  // ⭐ P168 B3-18（2026-11-27 · 控制器复核发现）：zh 模板里的**英文枚举字面量漏译**。
+  //   · 现象：英文页逐字不变、zh 页那一行仍留英文枚举 ⇒ 混排行仍是 TERM_ENGINE_ENUM。
+  //   · ① `Low` = **复杂度档位枚举**（en: "if complexity drops to Low"）⇒ zh 必须写「低」。
+  //   · ② `quarter` = **单位**（同引擎 snapshot 的 house style 是「每季度 {dpas} 份 DPA」）⇒ zh 写「季度」。
+  //   ⚠️ en 值**逐字照抄** locale 现值 ⇒ 英文页一个字都不改（只改 zh）。
+  //   ⚠️ 为什么走本工具而不手改 locale：locale 的 `calc_out.*` 必须是「连续且内部按字典序」的一段
+  //      ⇒ 手改容易插错位置；本工具走 insertCalcOut ⇒ 位置不变、顺序不破。
+  'calc_out.time_to_productivity.row.whatif_body': {
+    en: '🔄 What-If: if complexity drops to Low, ramp = {ramp} (would be {band})',
+    zh: '🔄 假设分析: 若复杂度降到低，爬坡周期 = {ramp}（健康档位 {band}）',
+  },
+  'calc_out.dpa_cost.row.break_even_body_reduce_dpas': {
+    en: '⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): reduce DPA volume to ≤{dpas}/quarter ({pct}% fewer).',
+    zh: '⚖️ 盈亏平衡: 要达到 🟢 优秀档位（<€100K），最省力的路径是 —— 把 DPA 数量压到 ≤{dpas}/季度（减少 {pct}%）',
+  },
 };
 function placeholders(s: string): string[] {
   const out: string[] = [];

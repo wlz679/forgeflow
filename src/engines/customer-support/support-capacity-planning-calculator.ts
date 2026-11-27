@@ -72,8 +72,8 @@ const engine: ToolEngine = {
     type: 'custom',
     wordPools: {},
     customFn: CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let n=function(t){return Number.isNaN(t)?0:Math.max(0,t)},f=function(t,e){return t*e},d=function(t,e,r){return t*60*(1-e/100)*(r/100)},b=function(t,e){return e<=0?0:t/e},h=function(t,e){return Math.ceil(b(t,e))},g=function(t,e,r){return r<=0?1/0:t/(r*e)*100},_=function(t){return t<=c.excellent.threshold?"excellent":t<=c.good.threshold?"good":t<=c.warning.threshold?"warning":"critical"},l=function(t){return t.toFixed(1)+"%"},p=function(t){return Math.round(t).toLocaleString()+" min"},k=function(t,e,r){var o=j(t);return Array.isArray(o)?o.join(\`
-\`):String(o)};var W=n,G=f,J=d,K=b,U=h,V=g,$=_,P=l,Q=p,R=k,u=tk,C='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',u=new Function("return "+C)(),c={excellent:{threshold:85,label:"🟢 Excellent",message:"Healthy buffer — agents have ≥15% capacity for spikes + training."},good:{threshold:100,label:"🟡 Good",message:"Healthy utilization — buffer for after-call work, but no room for big spikes."},warning:{threshold:120,label:"🟠 Warning",message:"No buffer — burnout risk; expect attrition within 1-2 quarters."},critical:{threshold:null,label:"🔴 Critical",message:"Overworked — agents cannot complete work; attrition imminent."}},j=function(t){const e=n(Number(t.monthly_tickets)||0),r=n(Number(t.avg_handle_time_min)||0),o=n(Number(t.target_occupancy_pct)||0),S=n(Number(t.work_hours_per_month)||0),y=n(Number(t.shrinkage_pct)||0),M=n(Number(t.target_response_time_min)||0),s=f(e,r),a=d(S,y,o),i=h(s,a),m=g(s,a,i),O=_(m),I=c[O],v=Math.round(e*1.2),L=f(v,r),w=h(L,a),z=w-i,E=g(s,a,i+1),N=p(s),q=p(a),x=l(y),F=String(M);return["🩺 Capacity Health: "+I.label+" ("+i+" agents required · "+l(m)+" utilization)",u("calc_out.support_capacity_planning.row.snapshot","📊 Snapshot: "+N+"/mo handle time · "+q+"/agent productive · "+x+" shrinkage · target response "+F+"min",{total:N,productive:q,shrinkage:x,resp:F}),"🔄 What-If: if volume grows 20% to "+v.toLocaleString()+" tickets/mo, required = "+w+" agents (+"+z+" hires) at same "+l(m)+" util","⚖️ Break-Even: to hit 🟢 Excellent (≤85% util), hire 1 more agent ("+(i+1)+" total) for "+E.toFixed(1)+"% util","🎯 Milestone: Capacity plan must refresh monthly; volume spikes >20% require temporary contractors",u("calc_out.support_capacity_planning.row.tip","💡 Tip: 70% occupancy target accounts for after-call work; 85%+ means agents are drowning. Pair with [Cost-per-Ticket Calculator] (P12-1) to model full cost.")]};return[k(inputs,pick,fill)]}finally{}
+try{let r=function(t){return Number.isNaN(t)?0:Math.max(0,t)},f=function(t,n){return t*n},d=function(t,n,e){return t*60*(1-n/100)*(e/100)},m=function(t,n){return n<=0?0:t/n},p=function(t,n){return Math.ceil(m(t,n))},h=function(t,n,e){return e<=0?1/0:t/(e*n)*100},y=function(t){return t<=s.excellent.threshold?"excellent":t<=s.good.threshold?"good":t<=s.warning.threshold?"warning":"critical"},a=function(t){return t.toFixed(1)+"%"},_=function(t){return Math.round(t).toLocaleString()+" min"},k=function(t,n,e){var i=O(t);return Array.isArray(i)?i.join(\`
+\`):String(i)};var K=r,U=f,V=d,$=m,P=p,Q=h,R=y,X=a,Y=_,Z=k,o=tk,M='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',o=new Function("return "+M)(),s={excellent:{threshold:85,label:"🟢 Excellent",message:"Healthy buffer — agents have ≥15% capacity for spikes + training."},good:{threshold:100,label:"🟡 Good",message:"Healthy utilization — buffer for after-call work, but no room for big spikes."},warning:{threshold:120,label:"🟠 Warning",message:"No buffer — burnout risk; expect attrition within 1-2 quarters."},critical:{threshold:null,label:"🔴 Critical",message:"Overworked — agents cannot complete work; attrition imminent."}},O=function(t){const n=r(Number(t.monthly_tickets)||0),e=r(Number(t.avg_handle_time_min)||0),i=r(Number(t.target_occupancy_pct)||0),I=r(Number(t.work_hours_per_month)||0),v=r(Number(t.shrinkage_pct)||0),z=r(Number(t.target_response_time_min)||0),u=f(n,e),c=d(I,v,i),l=p(u,c),g=h(u,c,l),E=y(g),W=s[E],b=Math.round(n*1.2),G=f(b,e),w=p(G,c),J=w-l,x=h(u,c,l+1),N=String(w),S=String(J),q=String(l+1),F=_(u),L=_(c),C=a(v),j=String(z);return["🩺 Capacity Health: "+W.label+" ("+l+" agents required · "+a(g)+" utilization)",o("calc_out.support_capacity_planning.row.snapshot","📊 Snapshot: "+F+"/mo handle time · "+L+"/agent productive · "+C+" shrinkage · target response "+j+"min",{total:F,productive:L,shrinkage:C,resp:j}),o("calc_out.support_capacity_planning.row.whatif_body","🔄 What-If: if volume grows 20% to "+b.toLocaleString()+" tickets/mo, required = "+N+" agents (+"+S+" hires) at same "+a(g)+" util",{vol:b.toLocaleString(),agents:N,delta:S,util:a(g)}),o("calc_out.support_capacity_planning.row.break_even_body","⚖️ Break-Even: to hit 🟢 Excellent (≤85% util), hire 1 more agent ("+q+" total) for "+x.toFixed(1)+"% util",{total:q,util:x.toFixed(1)}),o("calc_out.support_capacity_planning.row.milestone_body","🎯 Milestone: Capacity plan must refresh monthly; volume spikes >20% require temporary contractors"),o("calc_out.support_capacity_planning.row.tip","💡 Tip: 70% occupancy target accounts for after-call work; 85%+ means agents are drowning. Pair with [Cost-per-Ticket Calculator] (P12-1) to model full cost.")]};return[k(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`,
   },
   // P140f-p3-T7: minimal Playbook 6 字段 template (Goal=该不该决策)
@@ -104,6 +104,9 @@ try{let n=function(t){return Number.isNaN(t)?0:Math.max(0,t)},f=function(t,e){re
     const ifAgents = requiredAgents(ifTotal, prod);
     const delta = ifAgents - agents;
     const bufferUtil = utilizationActual(total, prod, agents + 1);
+    const ifAgentsLabel = String(ifAgents);
+    const deltaLabel = String(delta);
+    const totalAgentsLabel = String(agents + 1);
     const totalLabel = fmtMin(total);
     const prodLabel = fmtMin(prod);
     const shrinkageLabel = fmtPct(sh);
@@ -115,9 +118,20 @@ try{let n=function(t){return Number.isNaN(t)?0:Math.max(0,t)},f=function(t,e){re
         '📊 Snapshot: ' + totalLabel + '/mo handle time · ' + prodLabel + '/agent productive · ' + shrinkageLabel + ' shrinkage · target response ' + respLabel + 'min',
         { total: totalLabel, productive: prodLabel, shrinkage: shrinkageLabel, resp: respLabel },
       ),
-      '🔄 What-If: if volume grows 20% to ' + ifVol.toLocaleString() + ' tickets/mo, required = ' + ifAgents + ' agents (+' + delta + ' hires) at same ' + fmtPct(util) + ' util',
-      '⚖️ Break-Even: to hit 🟢 Excellent (≤85% util), hire 1 more agent (' + (agents + 1) + ' total) for ' + bufferUtil.toFixed(1) + '% util',
-      '🎯 Milestone: Capacity plan must refresh monthly; volume spikes >20% require temporary contractors',
+      makeToken(
+        'calc_out.support_capacity_planning.row.whatif_body',
+        '🔄 What-If: if volume grows 20% to ' + ifVol.toLocaleString() + ' tickets/mo, required = ' + ifAgentsLabel + ' agents (+' + deltaLabel + ' hires) at same ' + fmtPct(util) + ' util',
+        { vol: ifVol.toLocaleString(), agents: ifAgentsLabel, delta: deltaLabel, util: fmtPct(util) },
+      ),
+      makeToken(
+        'calc_out.support_capacity_planning.row.break_even_body',
+        '⚖️ Break-Even: to hit 🟢 Excellent (≤85% util), hire 1 more agent (' + totalAgentsLabel + ' total) for ' + bufferUtil.toFixed(1) + '% util',
+        { total: totalAgentsLabel, util: bufferUtil.toFixed(1) },
+      ),
+      makeToken(
+        'calc_out.support_capacity_planning.row.milestone_body',
+        '🎯 Milestone: Capacity plan must refresh monthly; volume spikes >20% require temporary contractors',
+      ),
       makeToken(
         'calc_out.support_capacity_planning.row.tip',
         '💡 Tip: 70% occupancy target accounts for after-call work; 85%+ means agents are drowning. Pair with [Cost-per-Ticket Calculator] (P12-1) to model full cost.',
@@ -125,7 +139,7 @@ try{let n=function(t){return Number.isNaN(t)?0:Math.max(0,t)},f=function(t,e){re
     ];
   },
   staticExamples: [
-    '🩺 Capacity Health: 🟡 Good (20 agents required · 95.7% utilization)\n$calc_out.support_capacity_planning.row.snapshot{"total":"90,000 min","productive":"4,704 min","shrinkage":"30.0%","resp":"60"}|📊 Snapshot: 90,000 min/mo handle time · 4,704 min/agent productive · 30.0% shrinkage · target response 60min|\n🔄 What-If: if volume grows 20% to 6,000 tickets/mo, required = 23 agents (+3 hires) at same 95.7% util\n⚖️ Break-Even: to hit 🟢 Excellent (≤85% util), hire 1 more agent (21 total) for 91.1% util\n🎯 Milestone: Capacity plan must refresh monthly; volume spikes >20% require temporary contractors\n$calc_out.support_capacity_planning.row.tip|💡 Tip: 70% occupancy target accounts for after-call work; 85%+ means agents are drowning. Pair with [Cost-per-Ticket Calculator] (P12-1) to model full cost.|',
+    '🩺 Capacity Health: 🟡 Good (20 agents required · 95.7% utilization)\n$calc_out.support_capacity_planning.row.snapshot{"total":"90,000 min","productive":"4,704 min","shrinkage":"30.0%","resp":"60"}|📊 Snapshot: 90,000 min/mo handle time · 4,704 min/agent productive · 30.0% shrinkage · target response 60min|\n$calc_out.support_capacity_planning.row.whatif_body{"vol":"6,000","agents":"23","delta":"3","util":"95.7%"}|🔄 What-If: if volume grows 20% to 6,000 tickets/mo, required = 23 agents (+3 hires) at same 95.7% util|\n$calc_out.support_capacity_planning.row.break_even_body{"total":"21","util":"91.1"}|⚖️ Break-Even: to hit 🟢 Excellent (≤85% util), hire 1 more agent (21 total) for 91.1% util|\n$calc_out.support_capacity_planning.row.milestone_body|🎯 Milestone: Capacity plan must refresh monthly; volume spikes >20% require temporary contractors|\n$calc_out.support_capacity_planning.row.tip|💡 Tip: 70% occupancy target accounts for after-call work; 85%+ means agents are drowning. Pair with [Cost-per-Ticket Calculator] (P12-1) to model full cost.|',
   ],
   faq: [
     { q: 'What is capacity planning?', a: 'It answers "how many agents do we need to handle X tickets per month at Y service level?" by combining handle time, shrinkage, and target occupancy into a single headcount number.' },

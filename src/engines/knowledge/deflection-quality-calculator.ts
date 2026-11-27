@@ -57,8 +57,8 @@ const engine: ToolEngine = {
     type: 'custom',
     wordPools: {},
     customFn: CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let c=function(e){return Number.isNaN(e)?0:Math.max(0,e)},h=function(e,t){return t>0?e/t:0},g=function(e){return Math.max(0,100-e*100)},b=function(e,t){return t-e},y=function(e){return e<=r.excellent.threshold?"excellent":e<=r.good.threshold?"good":e<=r.warning.threshold?"warning":"critical"},a=function(e){return(e*100).toFixed(1)+"%"},i=function(e){return e.toFixed(1)+"%"},n=function(e){return Math.round(e).toLocaleString()},k=function(e,t,l){var o=N(e);return Array.isArray(o)?o.join(\`
-\`):String(o)};var L=c,S=h,W=g,C=b,G=y,I=a,P=i,E=n,J=k,u=tk,j='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',u=new Function("return "+j)(),r={excellent:{threshold:.08,label:"Excellent",message:"KB content solving customer problems."},good:{threshold:.15,label:"Good",message:"Most deflected tickets stay solved."},warning:{threshold:.25,label:"Warning",message:"Notable reopen rate - audit top articles."},critical:{threshold:null,label:"Critical",message:"Deflection masking product gaps."}},N=function(e){const t=c(Number(e.tickets_deflected_30d)||0),l=Math.min(c(Number(e.tickets_reopened_30d)||0),t),o=c(Number(e.target_quality_pct)||0),O=String(e.deflection_source||"Both"),s=h(l,t),p=g(s),m=b(p,o),R=y(s),K=r[R],d=r.excellent.threshold,f=Math.max(0,l-d*t),_=n(l),v=n(t),q=a(s),x=O,w=i(p),F=String(o),M=(m>=0?"+":"")+m.toFixed(1);return["🩺 Deflection Quality Health: "+K.label+" ("+a(s)+" reopen · "+i(p)+" quality · "+n(l)+" of "+n(t)+" reopened)",u("calc_out.deflection_quality.row.snapshot","📊 Snapshot: "+_+" of "+v+" tickets reopened ("+q+") via "+x+" · quality "+w+" · target "+F+"% ("+M+"pp gap)",{reopened:_,deflected:v,reopen:q,source:x,quality:w,target:F,gap:M}),"🔄 What-If: if reopen rate drops to "+a(d)+" (Excellent), "+n(f)+" fewer reopen tickets/mo - saved quality climbs to "+i(100-d*100),"⚖️ Break-Even: to hit "+a(r.excellent.threshold)+" reopen (Excellent), need "+n(f)+" fewer reopens/mo OR refresh ~"+Math.ceil(f/10)+" top-reopen articles","🎯 Milestone: track reopen weekly - products that change >2x/year see reopen spikes 30 days post-release",u("calc_out.deflection_quality.row.tip","💡 Tip: reopens >20% mean content is technically present but answers the WRONG question. Audit top-reopen articles monthly. Pair with [Article Freshness] (K-2) - stale articles drive reopen spikes.")]};return[k(inputs,pick,fill)]}finally{}
+try{let i=function(e){return Number.isNaN(e)?0:Math.max(0,e)},h=function(e,t){return t>0?e/t:0},g=function(e){return Math.max(0,100-e*100)},b=function(e,t){return t-e},y=function(e){return e<=r.excellent.threshold?"excellent":e<=r.good.threshold?"good":e<=r.warning.threshold?"warning":"critical"},c=function(e){return(e*100).toFixed(1)+"%"},s=function(e){return e.toFixed(1)+"%"},o=function(e){return Math.round(e).toLocaleString()},_=function(e,t,a){var l=S(e);return Array.isArray(l)?l.join(\`
+\`):String(l)};var G=i,I=h,Q=g,E=b,J=y,$=c,z=s,U=o,V=_,n=tk,P='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',n=new Function("return "+P)(),r={excellent:{threshold:.08,label:"Excellent",message:"KB content solving customer problems."},good:{threshold:.15,label:"Good",message:"Most deflected tickets stay solved."},warning:{threshold:.25,label:"Warning",message:"Notable reopen rate - audit top articles."},critical:{threshold:null,label:"Critical",message:"Deflection masking product gaps."}},S=function(e){const t=i(Number(e.tickets_deflected_30d)||0),a=Math.min(i(Number(e.tickets_reopened_30d)||0),t),l=i(Number(e.target_quality_pct)||0),K=String(e.deflection_source||"Both"),u=h(a,t),p=g(u),m=b(p,l),W=y(u),C=r[W],f=r.excellent.threshold,q=Math.max(0,a-f*t),v=o(a),k=o(t),w=c(u),x=K,F=s(p),M=String(l),R=(m>=0?"+":"")+m.toFixed(1),j=c(f),L=s(100-f*100),N=c(r.excellent.threshold),d=o(q),O=String(Math.ceil(q/10));return["🩺 Deflection Quality Health: "+C.label+" ("+c(u)+" reopen · "+s(p)+" quality · "+o(a)+" of "+o(t)+" reopened)",n("calc_out.deflection_quality.row.snapshot","📊 Snapshot: "+v+" of "+k+" tickets reopened ("+w+") via "+x+" · quality "+F+" · target "+M+"% ("+R+"pp gap)",{reopened:v,deflected:k,reopen:w,source:x,quality:F,target:M,gap:R}),n("calc_out.deflection_quality.row.whatif_body","🔄 What-If: if reopen rate drops to "+j+" (Excellent), "+d+" fewer reopen tickets/mo - saved quality climbs to "+L,{pct:j,n:d,quality:L}),n("calc_out.deflection_quality.row.break_even_body","⚖️ Break-Even: to hit "+N+" reopen (Excellent), need "+d+" fewer reopens/mo OR refresh ~"+O+" top-reopen articles",{pct:N,n:d,articles:O}),n("calc_out.deflection_quality.row.milestone_body","🎯 Milestone: track reopen weekly - products that change >2x/year see reopen spikes 30 days post-release"),n("calc_out.deflection_quality.row.tip","💡 Tip: reopens >20% mean content is technically present but answers the WRONG question. Audit top-reopen articles monthly. Pair with [Article Freshness] (K-2) - stale articles drive reopen spikes.")]};return[_(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`,
   },
   // P140f-p3-T7: minimal Playbook 6 字段 template (Goal=该不该决策)
@@ -93,6 +93,14 @@ try{let c=function(e){return Number.isNaN(e)?0:Math.max(0,e)},h=function(e,t){re
     const qualityLabel = fmtPctRaw(quality);
     const targetLabel = String(targetPct);
     const gapLabel = (gap >= 0 ? '+' : '') + gap.toFixed(1);
+    // P168 B3-18：What-If / Break-Even / Milestone 三行整行令牌化 —— zh 页上这三段是英文整句。
+    //   ⚠️ 兜底 = 改写前原文**逐字** ⇒ 英文页逐字不变（G9）；params 与兜底同源 ⇒ 模板不冻结运行时数值。
+    //   ⚠️ 命名空间必须精确等于 toolAlias(slug) = 'deflection_quality'。
+    const altReopenPct = fmtPct(altReopen);
+    const savedQualityPct = fmtPctRaw(100 - altReopen * 100);
+    const excellentReopenPct = fmtPct(HEALTH_BANDS.excellent.threshold);
+    const liftReopenLabel = fmtInt(liftReopen);
+    const refreshArticlesLabel = String(Math.ceil(liftReopen / 10));
     return [
       '🩺 Deflection Quality Health: ' + bandInfo.label + ' (' + fmtPct(reopen) + ' reopen · ' + fmtPctRaw(quality) + ' quality · ' + fmtInt(reopened) + ' of ' + fmtInt(deflected) + ' reopened)',
       makeToken(
@@ -100,9 +108,20 @@ try{let c=function(e){return Number.isNaN(e)?0:Math.max(0,e)},h=function(e,t){re
         '📊 Snapshot: ' + reopenedLabel + ' of ' + deflectedLabel + ' tickets reopened (' + reopenLabel + ') via ' + sourceLabel + ' · quality ' + qualityLabel + ' · target ' + targetLabel + '% (' + gapLabel + 'pp gap)',
         { reopened: reopenedLabel, deflected: deflectedLabel, reopen: reopenLabel, source: sourceLabel, quality: qualityLabel, target: targetLabel, gap: gapLabel },
       ),
-      '🔄 What-If: if reopen rate drops to ' + fmtPct(altReopen) + ' (Excellent), ' + fmtInt(liftReopen) + ' fewer reopen tickets/mo - saved quality climbs to ' + fmtPctRaw(100 - altReopen * 100),
-      '⚖️ Break-Even: to hit ' + fmtPct(HEALTH_BANDS.excellent.threshold) + ' reopen (Excellent), need ' + fmtInt(liftReopen) + ' fewer reopens/mo OR refresh ~' + Math.ceil(liftReopen / 10) + ' top-reopen articles',
-      '🎯 Milestone: track reopen weekly - products that change >2x/year see reopen spikes 30 days post-release',
+      makeToken(
+        'calc_out.deflection_quality.row.whatif_body',
+        '🔄 What-If: if reopen rate drops to ' + altReopenPct + ' (Excellent), ' + liftReopenLabel + ' fewer reopen tickets/mo - saved quality climbs to ' + savedQualityPct,
+        { pct: altReopenPct, n: liftReopenLabel, quality: savedQualityPct },
+      ),
+      makeToken(
+        'calc_out.deflection_quality.row.break_even_body',
+        '⚖️ Break-Even: to hit ' + excellentReopenPct + ' reopen (Excellent), need ' + liftReopenLabel + ' fewer reopens/mo OR refresh ~' + refreshArticlesLabel + ' top-reopen articles',
+        { pct: excellentReopenPct, n: liftReopenLabel, articles: refreshArticlesLabel },
+      ),
+      makeToken(
+        'calc_out.deflection_quality.row.milestone_body',
+        '🎯 Milestone: track reopen weekly - products that change >2x/year see reopen spikes 30 days post-release',
+      ),
       makeToken(
         'calc_out.deflection_quality.row.tip',
         '💡 Tip: reopens >20% mean content is technically present but answers the WRONG question. Audit top-reopen articles monthly. Pair with [Article Freshness] (K-2) - stale articles drive reopen spikes.',
@@ -110,7 +129,7 @@ try{let c=function(e){return Number.isNaN(e)?0:Math.max(0,e)},h=function(e,t){re
     ];
   },
   staticExamples: [
-    '🩺 Deflection Quality Health: Good (12.0% reopen · 88.0% quality · 210 of 1,750 reopened)\n$calc_out.deflection_quality.row.snapshot{"reopened":"210","deflected":"1,750","reopen":"12.0%","source":"Both","quality":"88.0%","target":"90","gap":"+2.0"}|📊 Snapshot: 210 of 1,750 tickets reopened (12.0%) via Both · quality 88.0% · target 90% (+2.0pp gap)|\n🔄 What-If: if reopen rate drops to 8.0% (Excellent), 70 fewer reopen tickets/mo - saved quality climbs to 92.0%\n⚖️ Break-Even: to hit 8.0% reopen (Excellent), need 70 fewer reopens/mo OR refresh ~7 top-reopen articles\n🎯 Milestone: track reopen weekly - products that change >2x/year see reopen spikes 30 days post-release\n$calc_out.deflection_quality.row.tip|💡 Tip: reopens >20% mean content is technically present but answers the WRONG question. Audit top-reopen articles monthly. Pair with [Article Freshness] (K-2) - stale articles drive reopen spikes.|',
+    '🩺 Deflection Quality Health: Good (12.0% reopen · 88.0% quality · 210 of 1,750 reopened)\n$calc_out.deflection_quality.row.snapshot{"reopened":"210","deflected":"1,750","reopen":"12.0%","source":"Both","quality":"88.0%","target":"90","gap":"+2.0"}|📊 Snapshot: 210 of 1,750 tickets reopened (12.0%) via Both · quality 88.0% · target 90% (+2.0pp gap)|\n$calc_out.deflection_quality.row.whatif_body{"pct":"8.0%","n":"70","quality":"92.0%"}|🔄 What-If: if reopen rate drops to 8.0% (Excellent), 70 fewer reopen tickets/mo - saved quality climbs to 92.0%|\n$calc_out.deflection_quality.row.break_even_body{"pct":"8.0%","n":"70","articles":"7"}|⚖️ Break-Even: to hit 8.0% reopen (Excellent), need 70 fewer reopens/mo OR refresh ~7 top-reopen articles|\n$calc_out.deflection_quality.row.milestone_body|🎯 Milestone: track reopen weekly - products that change >2x/year see reopen spikes 30 days post-release|\n$calc_out.deflection_quality.row.tip|💡 Tip: reopens >20% mean content is technically present but answers the WRONG question. Audit top-reopen articles monthly. Pair with [Article Freshness] (K-2) - stale articles drive reopen spikes.|',
   ],
   faq: [
     { q: 'What is deflection quality?', a: 'Deflection quality measures the % of self-service-deflected tickets (via KB or chatbot) that customers reopen within 30 days. Reopen is the strongest proxy for content quality - if a customer had to come back, the article did not solve their problem. TSIA 2024 reports mature KBs run 8-15% reopen; >25% means content is technically present but wrong.' },

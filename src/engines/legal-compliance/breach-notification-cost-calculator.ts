@@ -66,8 +66,8 @@ const engine: ToolEngine = {
     type: 'custom',
     wordPools: {},
     customFn: CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let u=function(e){return Number.isNaN(e)?0:Math.max(0,e)},j=function(e,t){return e*t},x=function(e,t){return e+t},m=function(e,t){return e*t},g=function(e){return e<o.excellent.threshold?"excellent":e<o.good.threshold?"good":e<o.warning.threshold?"warning":"critical"},n=function(e){return"€"+Math.round(e).toLocaleString()},a=function(e,t){return e.toFixed(t)},v=function(e,t,s){var c=O(e);return Array.isArray(c)?c.join(\`
-\`):String(c)};var $=u,Q=j,U=x,V=m,X=g,Y=n,Z=a,D=v,d=tk,K='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',d=new Function("return "+K)(),o={excellent:{threshold:5e4,label:"Excellent",message:"No breaches or small-scale."},good:{threshold:25e4,label:"Good",message:"Manageable breach exposure."},warning:{threshold:1e6,label:"Warning",message:"Significant exposure."},critical:{threshold:null,label:"Critical",message:"Severe exposure."}},O=function(e){const t=u(Number(e.breaches_per_year)||0),s=u(Number(e.data_subjects_per_breach)||0),c=u(Number(e.notification_cost_per_subject)||0),h=u(Number(e.remediation_cost_per_breach)||0),p=j(s,c),i=x(p,h),r=m(t,i),G=g(r),I=o[G],W=r<5e4?"🟢":r<25e4?"🟡":r<1e6?"🟠":"🔴",w=.3,l=m(w,i),z=g(l),B=l<5e4?"🟢":l<25e4?"🟡":l<1e6?"🟠":"🔴",y=o.excellent.threshold-1,b=i>0?y/i:t,_=t>0?Math.min(100,Math.max(0,(t-b)/t*100)):0,k=h<y,E=k?(y-h)/Math.max(c,1e-4):0,M=Math.max(0,E),C=s>0?Math.min(100,Math.max(0,(s-M)/s*100)):100;let f;r<o.excellent.threshold?f="already below €50K — no reduction needed":k?_<=C?f="reduce breach frequency to ≤"+a(b,2)+"/yr ("+a(_,1)+"% fewer — ~1 breach every "+a(1/Math.max(b,1e-4),1)+" years).":f="reduce subjects at risk to ≤"+a(M,0)+"/breach ("+a(C,1)+"% fewer) via data minimization. Remediation floor must drop below €50K to leave headroom.":f="reduce breach frequency to ≤"+a(b,2)+"/yr ("+a(_,1)+"% fewer — ~1 breach every "+a(1/Math.max(b,1e-4),1)+" years). Subject reduction alone cannot reach Excellent because remediation (€"+h.toLocaleString()+") alone exceeds the threshold.";const J=l<r?"drops to":"stays at",R=t.toLocaleString(),S=s.toLocaleString(),q=a(c,2),F=n(p),L=n(h),N=n(i),P=n(r);return["🩺 Breach Notification Cost: "+W+" "+I.label+" (annual cost "+n(r)+" · "+n(i)+"/breach · "+n(p)+" notification)",d("calc_out.breach_notification_cost.row.snapshot","📊 Snapshot: "+R+" breach/yr × "+S+" subjects × "+q+" €/subject = "+F+" notification · + "+L+" remediation = "+N+"/breach · annual "+P,{breaches:R,subjects:S,cost_per_subject:q,notification_cost:F,remediation:L,per_breach:N,annual:P}),"🔄 What-If: if breaches drop to "+w+"/yr (3 in 10 years), annual cost "+J+" "+n(l)+" ("+B+" "+o[z].label+").","⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): "+f,"🎯 Milestone: re-baseline annually + after any incident. ICO publishes quarterly enforcement summaries (https://ico.org.uk/action-weve-taken/enforcement/). GDPR Art. 33: notify supervisory authority within 72h; Art. 34: notify data subjects without undue delay if high risk.",d("calc_out.breach_notification_cost.row.tip","💡 Tip: pair with [GDPR Fine Calculator] (L-1) — a single breach fills the violations budget. Also pair with our [NRR Calculator] (R-1) — breach exposure compounds with customer churn.")]};return[v(inputs,pick,fill)]}finally{}
+try{let b=function(e){return Number.isNaN(e)?0:Math.max(0,e)},w=function(e,t){return e*t},x=function(e,t){return e+t},p=function(e,t){return e*t},g=function(e){return e<c.excellent.threshold?"excellent":e<c.good.threshold?"good":e<c.warning.threshold?"warning":"critical"},n=function(e){return"€"+Math.round(e).toLocaleString()},o=function(e,t){return e.toFixed(t)},L=function(e,t,i){var s=V(e);return Array.isArray(s)?s.join(\`
+\`):String(s)};var ee=b,te=w,ae=x,ne=p,re=g,ce=n,oe=o,se=L,a=tk,U='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',a=new Function("return "+U)(),c={excellent:{threshold:5e4,label:"Excellent",message:"No breaches or small-scale."},good:{threshold:25e4,label:"Good",message:"Manageable breach exposure."},warning:{threshold:1e6,label:"Warning",message:"Significant exposure."},critical:{threshold:null,label:"Critical",message:"Severe exposure."}},V=function(e){const t=b(Number(e.breaches_per_year)||0),i=b(Number(e.data_subjects_per_breach)||0),s=b(Number(e.notification_cost_per_subject)||0),h=b(Number(e.remediation_cost_per_breach)||0),m=w(i,s),l=x(m,h),r=p(t,l),X=g(r),Y=c[X],Z=r<5e4?"🟢":r<25e4?"🟡":r<1e6?"🟠":"🔴",k=.3,u=p(k,l),D=g(u),A=u<5e4?"🟢":u<25e4?"🟡":u<1e6?"🟠":"🔴",j=c.excellent.threshold-1,v=l>0?j/l:t,M=t>0?Math.min(100,Math.max(0,(t-v)/t*100)):0,R=h<j,T=R?(j-h)/Math.max(s,1e-4):0,S=Math.max(0,T),q=i>0?Math.min(100,Math.max(0,(i-S)/i*100)):100,_=o(v,2),f=o(M,1),y=o(1/Math.max(v,1e-4),1),B=h.toLocaleString(),C=o(S,0),E=o(q,1);let d;r<c.excellent.threshold?d=a("calc_out.breach_notification_cost.row.break_even_body_already_below","⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): already below €50K — no reduction needed"):R?M<=q?d=a("calc_out.breach_notification_cost.row.break_even_body_reduce_frequency","⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): reduce breach frequency to ≤"+_+"/yr ("+f+"% fewer — ~1 breach every "+y+" years).",{target_breaches:_,pct:f,years:y}):d=a("calc_out.breach_notification_cost.row.break_even_body_reduce_subjects","⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): reduce subjects at risk to ≤"+C+"/breach ("+E+"% fewer) via data minimization. Remediation floor must drop below €50K to leave headroom.",{subjects:C,pct:E}):d=a("calc_out.breach_notification_cost.row.break_even_body_reduce_frequency_blocked","⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): reduce breach frequency to ≤"+_+"/yr ("+f+"% fewer — ~1 breach every "+y+" years). Subject reduction alone cannot reach Excellent because remediation (€"+B+") alone exceeds the threshold.",{target_breaches:_,pct:f,years:y,remediation:B});const H=u<r?"drops to":"stays at",F=t.toLocaleString(),K=i.toLocaleString(),P=o(s,2),N=n(m),O=n(h),G=n(l),I=n(r),W=String(k),z=H,J=n(u),$=A,Q=c[D].label;return["🩺 Breach Notification Cost: "+Z+" "+Y.label+" (annual cost "+n(r)+" · "+n(l)+"/breach · "+n(m)+" notification)",a("calc_out.breach_notification_cost.row.snapshot","📊 Snapshot: "+F+" breach/yr × "+K+" subjects × "+P+" €/subject = "+N+" notification · + "+O+" remediation = "+G+"/breach · annual "+I,{breaches:F,subjects:K,cost_per_subject:P,notification_cost:N,remediation:O,per_breach:G,annual:I}),a("calc_out.breach_notification_cost.row.whatif_body","🔄 What-If: if breaches drop to "+W+"/yr (3 in 10 years), annual cost "+z+" "+J+" ("+$+" "+Q+").",{breaches:W,verb:z,annual:J,emoji:$,band:Q}),d,a("calc_out.breach_notification_cost.row.milestone_body","🎯 Milestone: re-baseline annually + after any incident. ICO publishes quarterly enforcement summaries (https://ico.org.uk/action-weve-taken/enforcement/). GDPR Art. 33: notify supervisory authority within 72h; Art. 34: notify data subjects without undue delay if high risk."),a("calc_out.breach_notification_cost.row.tip","💡 Tip: pair with [GDPR Fine Calculator] (L-1) — a single breach fills the violations budget. Also pair with our [NRR Calculator] (R-1) — breach exposure compounds with customer churn.")]};return[L(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`,
   },
   // P140f-p3-T7: minimal Playbook 6 字段 template (Goal=该不该决策)
@@ -115,15 +115,43 @@ try{let u=function(e){return Number.isNaN(e)?0:Math.max(0,e)},j=function(e,t){re
       ? Math.min(100, Math.max(0, ((subjects - targetSubjects) / subjects) * 100))
       : 100;
 
-    let easierPath: string;
+    // P168 B3-18 补充项 C：Break-Even 行按**变体**拆 code。
+    //   ⚠ 改写前 easierPath 是**整句运行时英文** ⇒ 作为单个 param 落库后 zh 模板只能写 {path}
+    //      ⇒ zh 页出现一整句英文。⇒ 每个变体一个 code（字面量），兜底 = 改写前该分支**逐字**原文。
+    //   ⚠ 改写前的 if/else 判定与优先级**逐字保留**（下面 4 个分支一一对应、顺序不变）⇒ 行为不变。
+    //   ⚠ params 覆盖该分支句子里**每一个**运行时值（与兜底同源 ⇒ 模板不冻结数值，G8）；
+    //      无运行时值的变体**不传**第三个参数。
+    //   ⚠ 命名空间 = toolAlias(slug) = 'breach_notification_cost'。
+    const targetBreachesLabel = fmtNum(targetBreaches, 2);
+    const breachReductionPctLabel = fmtNum(breachReductionPct, 1);
+    const yearsPerBreachLabel = fmtNum(1 / Math.max(targetBreaches, 0.0001), 1);
+    const remediationBreachLabel = remediation.toLocaleString();
+    const targetSubjectsLabel = fmtNum(targetSubjects, 0);
+    const subjectReductionPctLabel = fmtNum(subjectReductionPct, 1);
+    let breakEvenToken: string;
     if (annual < HEALTH_BANDS.excellent.threshold) {
-      easierPath = 'already below €50K — no reduction needed';
+      breakEvenToken = makeToken(
+        'calc_out.breach_notification_cost.row.break_even_body_already_below',
+        '⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): already below €50K — no reduction needed',
+      );
     } else if (!viableSubjectsCut) {
-      easierPath = 'reduce breach frequency to ≤' + fmtNum(targetBreaches, 2) + '/yr (' + fmtNum(breachReductionPct, 1) + '% fewer — ~1 breach every ' + fmtNum(1 / Math.max(targetBreaches, 0.0001), 1) + ' years). Subject reduction alone cannot reach Excellent because remediation (€' + remediation.toLocaleString() + ') alone exceeds the threshold.';
+      breakEvenToken = makeToken(
+        'calc_out.breach_notification_cost.row.break_even_body_reduce_frequency_blocked',
+        '⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): reduce breach frequency to ≤' + targetBreachesLabel + '/yr (' + breachReductionPctLabel + '% fewer — ~1 breach every ' + yearsPerBreachLabel + ' years). Subject reduction alone cannot reach Excellent because remediation (€' + remediationBreachLabel + ') alone exceeds the threshold.',
+        { target_breaches: targetBreachesLabel, pct: breachReductionPctLabel, years: yearsPerBreachLabel, remediation: remediationBreachLabel },
+      );
     } else if (breachReductionPct <= subjectReductionPct) {
-      easierPath = 'reduce breach frequency to ≤' + fmtNum(targetBreaches, 2) + '/yr (' + fmtNum(breachReductionPct, 1) + '% fewer — ~1 breach every ' + fmtNum(1 / Math.max(targetBreaches, 0.0001), 1) + ' years).';
+      breakEvenToken = makeToken(
+        'calc_out.breach_notification_cost.row.break_even_body_reduce_frequency',
+        '⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): reduce breach frequency to ≤' + targetBreachesLabel + '/yr (' + breachReductionPctLabel + '% fewer — ~1 breach every ' + yearsPerBreachLabel + ' years).',
+        { target_breaches: targetBreachesLabel, pct: breachReductionPctLabel, years: yearsPerBreachLabel },
+      );
     } else {
-      easierPath = 'reduce subjects at risk to ≤' + fmtNum(targetSubjects, 0) + '/breach (' + fmtNum(subjectReductionPct, 1) + '% fewer) via data minimization. Remediation floor must drop below €50K to leave headroom.';
+      breakEvenToken = makeToken(
+        'calc_out.breach_notification_cost.row.break_even_body_reduce_subjects',
+        '⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): reduce subjects at risk to ≤' + targetSubjectsLabel + '/breach (' + subjectReductionPctLabel + '% fewer) via data minimization. Remediation floor must drop below €50K to leave headroom.',
+        { subjects: targetSubjectsLabel, pct: subjectReductionPctLabel },
+      );
     }
 
     const altText = altAnnual < annual ? 'drops to' : 'stays at';
@@ -138,6 +166,14 @@ try{let u=function(e){return Number.isNaN(e)?0:Math.max(0,e)},j=function(e,t){re
     const remediationLabel = fmtMoney(remediation);
     const perBreachLabel = fmtMoney(perBreach);
     const annualLabel = fmtMoney(annual);
+    // P168 B3-18：What-If / Break-Even / Milestone 三行整行令牌化 —— zh 页上这三段是英文整句。
+    //   ⚠️ 兜底 = 改写前原文**逐字** ⇒ 英文页逐字不变（G9）；params 与兜底同源 ⇒ 模板不冻结运行时数值。
+    //   ⚠️ 命名空间必须精确等于 toolAlias(slug) = 'breach_notification_cost'。
+    const altBreachesLabel = String(altBreaches);
+    const altTextLabel = altText;
+    const altAnnualLabel = fmtMoney(altAnnual);
+    const altEmojiLabel = altEmoji;
+    const altBandLabel = HEALTH_BANDS[altBand].label;
     return [
       '🩺 Breach Notification Cost: ' + emoji + ' ' + bandInfo.label + ' (annual cost ' + fmtMoney(annual) + ' · ' + fmtMoney(perBreach) + '/breach · ' + fmtMoney(notifCost) + ' notification)',
       makeToken(
@@ -145,16 +181,23 @@ try{let u=function(e){return Number.isNaN(e)?0:Math.max(0,e)},j=function(e,t){re
         '📊 Snapshot: ' + breachesLabel + ' breach/yr × ' + subjectsLabel + ' subjects × ' + cpsLabel + ' €/subject = ' + notifCostLabel + ' notification · + ' + remediationLabel + ' remediation = ' + perBreachLabel + '/breach · annual ' + annualLabel,
         { breaches: breachesLabel, subjects: subjectsLabel, cost_per_subject: cpsLabel, notification_cost: notifCostLabel, remediation: remediationLabel, per_breach: perBreachLabel, annual: annualLabel },
       ),
-      '🔄 What-If: if breaches drop to ' + altBreaches + '/yr (3 in 10 years), annual cost ' + altText + ' ' + fmtMoney(altAnnual) + ' (' + altEmoji + ' ' + HEALTH_BANDS[altBand].label + ').',
-      '⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): ' + easierPath,
-      '🎯 Milestone: re-baseline annually + after any incident. ICO publishes quarterly enforcement summaries (https://ico.org.uk/action-weve-taken/enforcement/). GDPR Art. 33: notify supervisory authority within 72h; Art. 34: notify data subjects without undue delay if high risk.',
+      makeToken(
+        'calc_out.breach_notification_cost.row.whatif_body',
+        '🔄 What-If: if breaches drop to ' + altBreachesLabel + '/yr (3 in 10 years), annual cost ' + altTextLabel + ' ' + altAnnualLabel + ' (' + altEmojiLabel + ' ' + altBandLabel + ').',
+        { breaches: altBreachesLabel, verb: altTextLabel, annual: altAnnualLabel, emoji: altEmojiLabel, band: altBandLabel },
+      ),
+      breakEvenToken,
+      makeToken(
+        'calc_out.breach_notification_cost.row.milestone_body',
+        '🎯 Milestone: re-baseline annually + after any incident. ICO publishes quarterly enforcement summaries (https://ico.org.uk/action-weve-taken/enforcement/). GDPR Art. 33: notify supervisory authority within 72h; Art. 34: notify data subjects without undue delay if high risk.',
+      ),
       makeToken(
         'calc_out.breach_notification_cost.row.tip',
         '💡 Tip: pair with [GDPR Fine Calculator] (L-1) — a single breach fills the violations budget. Also pair with our [NRR Calculator] (R-1) — breach exposure compounds with customer churn.',
       ),
     ];
   },
-  staticExamples: ['🩺 Breach Notification Cost: 🟠 Warning (annual cost €330,000 · €330,000/breach · €250,000 notification)\n$calc_out.breach_notification_cost.row.snapshot{"breaches":"1","subjects":"50,000","cost_per_subject":"5.00","notification_cost":"€250,000","remediation":"€80,000","per_breach":"€330,000","annual":"€330,000"}|📊 Snapshot: 1 breach/yr × 50,000 subjects × 5.00 €/subject = €250,000 notification · + €80,000 remediation = €330,000/breach · annual €330,000|\n🔄 What-If: if breaches drop to 0.3/yr (3 in 10 years), annual cost drops to €99,000 (🟡 Good).\n⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): reduce breach frequency to ≤0.15/yr (84.8% fewer — ~1 breach every 6.6 years). Subject reduction alone cannot reach Excellent because remediation (€80,000) alone exceeds the threshold.\n🎯 Milestone: re-baseline annually + after any incident. ICO publishes quarterly enforcement summaries (https://ico.org.uk/action-weve-taken/enforcement/). GDPR Art. 33: notify supervisory authority within 72h; Art. 34: notify data subjects without undue delay if high risk.\n$calc_out.breach_notification_cost.row.tip|💡 Tip: pair with [GDPR Fine Calculator] (L-1) — a single breach fills the violations budget. Also pair with our [NRR Calculator] (R-1) — breach exposure compounds with customer churn.|'],
+  staticExamples: ['🩺 Breach Notification Cost: 🟠 Warning (annual cost €330,000 · €330,000/breach · €250,000 notification)\n$calc_out.breach_notification_cost.row.snapshot{"breaches":"1","subjects":"50,000","cost_per_subject":"5.00","notification_cost":"€250,000","remediation":"€80,000","per_breach":"€330,000","annual":"€330,000"}|📊 Snapshot: 1 breach/yr × 50,000 subjects × 5.00 €/subject = €250,000 notification · + €80,000 remediation = €330,000/breach · annual €330,000|\n$calc_out.breach_notification_cost.row.whatif_body{"breaches":"0.3","verb":"drops to","annual":"€99,000","emoji":"🟡","band":"Good"}|🔄 What-If: if breaches drop to 0.3/yr (3 in 10 years), annual cost drops to €99,000 (🟡 Good).|\n$calc_out.breach_notification_cost.row.break_even_body_reduce_frequency_blocked{"target_breaches":"0.15","pct":"84.8","years":"6.6","remediation":"80,000"}|⚖️ Break-Even: easiest path to 🟢 Excellent (<€50K): reduce breach frequency to ≤0.15/yr (84.8% fewer — ~1 breach every 6.6 years). Subject reduction alone cannot reach Excellent because remediation (€80,000) alone exceeds the threshold.|\n$calc_out.breach_notification_cost.row.milestone_body|🎯 Milestone: re-baseline annually + after any incident. ICO publishes quarterly enforcement summaries (https://ico.org.uk/action-weve-taken/enforcement/). GDPR Art. 33: notify supervisory authority within 72h; Art. 34: notify data subjects without undue delay if high risk.|\n$calc_out.breach_notification_cost.row.tip|💡 Tip: pair with [GDPR Fine Calculator] (L-1) — a single breach fills the violations budget. Also pair with our [NRR Calculator] (R-1) — breach exposure compounds with customer churn.|'],
   faq: [
     { q: 'What is data breach notification cost?', a: 'Data breach notification cost is the annualized cost of notifying data subjects and remediating systems after a personal data breach, under GDPR Art. 33 (notify supervisory authority within 72h) and Art. 34 (notify data subjects without undue delay if high risk). The model combines breach frequency × per-breach cost (notification + remediation).' },
     { q: 'How do I estimate breaches per year?', a: 'Use your internal incident register from the prior 12 months, classified by GDPR Art. 4(12) definition: any breach of security leading to accidental or unlawful destruction, loss, alteration, unauthorized disclosure of, or access to personal data. Mid-market B2B SaaS averages 0.5–2 reportable breaches per year per ENISA Threat Landscape 2024.' },

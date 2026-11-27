@@ -56,8 +56,8 @@ const engine: ToolEngine = {
     type: 'custom',
     wordPools: {},
     customFn: CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let a=function(e){return Number.isNaN(e)?0:Math.max(0,e)},h=function(e,t){return t>0?e/t:0},g=function(e,t){return t>0?e/t:0},b=function(e,t,o){return Math.max(0,e-t-o)},k=function(e,t){return e>=n.excellent.ctr&&t<=n.excellent.noResult?"excellent":e>=n.good.ctr&&t<=n.good.noResult?"good":e>=n.warning.ctr&&t<=n.warning.noResult?"warning":"critical"},c=function(e){return(e*100).toFixed(1)+"%"},r=function(e){return Math.round(e).toLocaleString()},m=function(e,t,o){var s=C(e);return Array.isArray(s)?s.join(\`
-\`):String(s)};var K=a,I=h,W=g,G=b,J=k,S=c,U=r,X=m,l=tk,_='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',l=new Function("return "+_)(),n={excellent:{ctr:.85,noResult:.05,label:"Excellent",message:"Search is working - users find answers quickly."},good:{ctr:.7,noResult:.1,label:"Good",message:"Search mostly works - room for query tuning."},warning:{ctr:.55,noResult:.2,label:"Warning",message:"Search struggles - missing content or bad synonyms."},critical:{ctr:null,noResult:null,label:"Critical",message:"Search is failing users."}},C=function(e){const t=a(Number(e.total_searches)||0),o=Math.min(a(Number(e.searches_with_click)||0),t),s=Math.min(a(Number(e.searches_no_result)||0),t),i=h(o,t),u=g(s,t),q=b(t,o,s),M=k(i,u),F=n[M],d=n.excellent.ctr,f=Math.max(0,d*t-o),j=f*.5,O=Math.max(0,s-n.excellent.noResult*t),w=r(t),R=r(o),p=c(i),y=r(s),v=c(u),x=r(q);return["🩺 Search Effectiveness Health: "+F.label+" (CTR "+c(i)+" / no-result "+c(u)+")",l("calc_out.search_effectiveness.row.snapshot","📊 Snapshot: "+w+" searches/mo · "+R+" with click ("+p+" CTR) · "+y+" no-result ("+v+") · "+x+" abandoned/dwell",{total:w,with_click:R,ctr:p,no_result:y,no_result_rate:v,abandoned:x}),"🔄 What-If: if CTR climbs to "+c(d)+" (Excellent), "+r(f)+" more searches find answers → at ~50% click-to-ticket-prevention rate, ~"+r(j)+" fewer tickets/mo","⚖️ Break-Even: to hit Excellent (CTR ≥"+c(n.excellent.ctr)+" AND no-result ≤"+c(n.excellent.noResult)+"), need "+r(f)+" more clicks OR "+r(O)+" fewer no-result searches",'🎯 Milestone: search "pogo-sticking" (search → click → back to search) is the #1 KB UX failure — track per query weekly',l("calc_out.search_effectiveness.row.tip","💡 Tip: no-result >15% means content gaps OR bad search synonyms — run [KB Coverage Rate] (K-1) on top no-result queries.")]};return[m(inputs,pick,fill)]}finally{}
+try{let a=function(e){return Number.isNaN(e)?0:Math.max(0,e)},h=function(e,t){return t>0?e/t:0},b=function(e,t){return t>0?e/t:0},g=function(e,t,o){return Math.max(0,e-t-o)},d=function(e,t){return e>=n.excellent.ctr&&t<=n.excellent.noResult?"excellent":e>=n.good.ctr&&t<=n.good.noResult?"good":e>=n.warning.ctr&&t<=n.warning.noResult?"warning":"critical"},r=function(e){return(e*100).toFixed(1)+"%"},c=function(e){return Math.round(e).toLocaleString()},_=function(e,t,o){var s=K(e);return Array.isArray(s)?s.join(\`
+\`):String(s)};var J=a,S=h,U=b,X=g,$=d,z=r,N=c,Q=_,l=tk,O='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',l=new Function("return "+O)(),n={excellent:{ctr:.85,noResult:.05,label:"Excellent",message:"Search is working - users find answers quickly."},good:{ctr:.7,noResult:.1,label:"Good",message:"Search mostly works - room for query tuning."},warning:{ctr:.55,noResult:.2,label:"Warning",message:"Search struggles - missing content or bad synonyms."},critical:{ctr:null,noResult:null,label:"Critical",message:"Search is failing users."}},K=function(e){const t=a(Number(e.total_searches)||0),o=Math.min(a(Number(e.searches_with_click)||0),t),s=Math.min(a(Number(e.searches_no_result)||0),t),u=h(o,t),f=b(s,t),P=g(t,o,s),I=d(u,f),L=n[I],w=n.excellent.ctr,k=Math.max(0,w*t-o),W=k*.5,G=Math.max(0,s-n.excellent.noResult*t),m=c(t),R=c(o),v=r(u),y=c(s),x=r(f),p=c(P),C=r(w),q=r(n.excellent.ctr),M=r(n.excellent.noResult),i=c(k),F=c(W),j=c(G);return["🩺 Search Effectiveness Health: "+L.label+" (CTR "+r(u)+" / no-result "+r(f)+")",l("calc_out.search_effectiveness.row.snapshot","📊 Snapshot: "+m+" searches/mo · "+R+" with click ("+v+" CTR) · "+y+" no-result ("+x+") · "+p+" abandoned/dwell",{total:m,with_click:R,ctr:v,no_result:y,no_result_rate:x,abandoned:p}),l("calc_out.search_effectiveness.row.whatif_body","🔄 What-If: if CTR climbs to "+C+" (Excellent), "+i+" more searches find answers → at ~50% click-to-ticket-prevention rate, ~"+F+" fewer tickets/mo",{ctr:C,n:i,tickets:F}),l("calc_out.search_effectiveness.row.break_even_body","⚖️ Break-Even: to hit Excellent (CTR ≥"+q+" AND no-result ≤"+M+"), need "+i+" more clicks OR "+j+" fewer no-result searches",{ctr:q,no_result:M,n:i,no_result_cut:j}),l("calc_out.search_effectiveness.row.milestone_body",'🎯 Milestone: search "pogo-sticking" (search → click → back to search) is the #1 KB UX failure — track per query weekly'),l("calc_out.search_effectiveness.row.tip","💡 Tip: no-result >15% means content gaps OR bad search synonyms — run [KB Coverage Rate] (K-1) on top no-result queries.")]};return[_(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`,
   },
   // P140f-p3-T7: minimal Playbook 6 字段 template (Goal=该不该决策)
@@ -92,6 +92,15 @@ try{let a=function(e){return Number.isNaN(e)?0:Math.max(0,e)},h=function(e,t){re
     const noResultLabel = fmtInt(noRes);
     const noResultRateLabel = fmtPct(noResR);
     const abandonedLabel = fmtInt(abandoned);
+    // P168 B3-18：What-If / Break-Even / Milestone 三行整行令牌化 —— zh 页上这三段是英文整句。
+    //   ⚠️ 兜底 = 改写前原文**逐字** ⇒ 英文页逐字不变（G9）；params 与兜底同源 ⇒ 模板不冻结运行时数值。
+    //   ⚠️ 命名空间必须精确等于 toolAlias(slug) = 'search_effectiveness'。
+    const altCtrPct = fmtPct(altCtr);
+    const excellentCtrPct = fmtPct(HEALTH_BANDS.excellent.ctr);
+    const excellentNoResultPct = fmtPct(HEALTH_BANDS.excellent.noResult);
+    const liftLabel = fmtInt(lift);
+    const fewerTicketsLabel = fmtInt(fewerTickets);
+    const noResLiftLabel = fmtInt(noResLift);
     return [
       '🩺 Search Effectiveness Health: ' + bandInfo.label + ' (CTR ' + fmtPct(ctrVal) + ' / no-result ' + fmtPct(noResR) + ')',
       makeToken(
@@ -99,9 +108,20 @@ try{let a=function(e){return Number.isNaN(e)?0:Math.max(0,e)},h=function(e,t){re
         '📊 Snapshot: ' + totalLabel + ' searches/mo · ' + withClickLabel + ' with click (' + ctrLabel + ' CTR) · ' + noResultLabel + ' no-result (' + noResultRateLabel + ') · ' + abandonedLabel + ' abandoned/dwell',
         { total: totalLabel, with_click: withClickLabel, ctr: ctrLabel, no_result: noResultLabel, no_result_rate: noResultRateLabel, abandoned: abandonedLabel },
       ),
-      '🔄 What-If: if CTR climbs to ' + fmtPct(altCtr) + ' (Excellent), ' + fmtInt(lift) + ' more searches find answers → at ~50% click-to-ticket-prevention rate, ~' + fmtInt(fewerTickets) + ' fewer tickets/mo',
-      '⚖️ Break-Even: to hit Excellent (CTR ≥' + fmtPct(HEALTH_BANDS.excellent.ctr) + ' AND no-result ≤' + fmtPct(HEALTH_BANDS.excellent.noResult) + '), need ' + fmtInt(lift) + ' more clicks OR ' + fmtInt(noResLift) + ' fewer no-result searches',
-      '🎯 Milestone: search "pogo-sticking" (search → click → back to search) is the #1 KB UX failure — track per query weekly',
+      makeToken(
+        'calc_out.search_effectiveness.row.whatif_body',
+        '🔄 What-If: if CTR climbs to ' + altCtrPct + ' (Excellent), ' + liftLabel + ' more searches find answers → at ~50% click-to-ticket-prevention rate, ~' + fewerTicketsLabel + ' fewer tickets/mo',
+        { ctr: altCtrPct, n: liftLabel, tickets: fewerTicketsLabel },
+      ),
+      makeToken(
+        'calc_out.search_effectiveness.row.break_even_body',
+        '⚖️ Break-Even: to hit Excellent (CTR ≥' + excellentCtrPct + ' AND no-result ≤' + excellentNoResultPct + '), need ' + liftLabel + ' more clicks OR ' + noResLiftLabel + ' fewer no-result searches',
+        { ctr: excellentCtrPct, no_result: excellentNoResultPct, n: liftLabel, no_result_cut: noResLiftLabel },
+      ),
+      makeToken(
+        'calc_out.search_effectiveness.row.milestone_body',
+        '🎯 Milestone: search "pogo-sticking" (search → click → back to search) is the #1 KB UX failure — track per query weekly',
+      ),
       makeToken(
         'calc_out.search_effectiveness.row.tip',
         '💡 Tip: no-result >15% means content gaps OR bad search synonyms — run [KB Coverage Rate] (K-1) on top no-result queries.',
@@ -109,7 +129,7 @@ try{let a=function(e){return Number.isNaN(e)?0:Math.max(0,e)},h=function(e,t){re
     ];
   },
   staticExamples: [
-    '🩺 Search Effectiveness Health: Good (CTR 75.0% / no-result 8.0%)\n$calc_out.search_effectiveness.row.snapshot{"total":"12,000","with_click":"9,000","ctr":"75.0%","no_result":"960","no_result_rate":"8.0%","abandoned":"2,040"}|📊 Snapshot: 12,000 searches/mo · 9,000 with click (75.0% CTR) · 960 no-result (8.0%) · 2,040 abandoned/dwell|\n🔄 What-If: if CTR climbs to 85.0% (Excellent), 1,200 more searches find answers → at ~50% click-to-ticket-prevention rate, ~600 fewer tickets/mo\n⚖️ Break-Even: to hit Excellent (CTR ≥85.0% AND no-result ≤5.0%), need 1,200 more clicks OR 360 fewer no-result searches\n🎯 Milestone: search "pogo-sticking" (search → click → back to search) is the #1 KB UX failure — track per query weekly\n$calc_out.search_effectiveness.row.tip|💡 Tip: no-result >15% means content gaps OR bad search synonyms — run [KB Coverage Rate] (K-1) on top no-result queries.|',
+    '🩺 Search Effectiveness Health: Good (CTR 75.0% / no-result 8.0%)\n$calc_out.search_effectiveness.row.snapshot{"total":"12,000","with_click":"9,000","ctr":"75.0%","no_result":"960","no_result_rate":"8.0%","abandoned":"2,040"}|📊 Snapshot: 12,000 searches/mo · 9,000 with click (75.0% CTR) · 960 no-result (8.0%) · 2,040 abandoned/dwell|\n$calc_out.search_effectiveness.row.whatif_body{"ctr":"85.0%","n":"1,200","tickets":"600"}|🔄 What-If: if CTR climbs to 85.0% (Excellent), 1,200 more searches find answers → at ~50% click-to-ticket-prevention rate, ~600 fewer tickets/mo|\n$calc_out.search_effectiveness.row.break_even_body{"ctr":"85.0%","no_result":"5.0%","n":"1,200","no_result_cut":"360"}|⚖️ Break-Even: to hit Excellent (CTR ≥85.0% AND no-result ≤5.0%), need 1,200 more clicks OR 360 fewer no-result searches|\n$calc_out.search_effectiveness.row.milestone_body|🎯 Milestone: search "pogo-sticking" (search → click → back to search) is the #1 KB UX failure — track per query weekly|\n$calc_out.search_effectiveness.row.tip|💡 Tip: no-result >15% means content gaps OR bad search synonyms — run [KB Coverage Rate] (K-1) on top no-result queries.|',
   ],
   faq: [
     { q: 'What is search effectiveness?', a: 'Search effectiveness measures how well your in-app KB search serves users. Two metrics: CTR (% of searches that result in a click) and no-result rate (% of searches returning zero matches). High CTR + low no-result = users find answers quickly.' },

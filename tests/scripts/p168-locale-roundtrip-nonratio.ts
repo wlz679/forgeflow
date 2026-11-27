@@ -84,13 +84,13 @@
 //
 //     Z3 **词面数字差异**（诊断 + **显式 allowlist**）：
 //        en 模板片段与 zh 模板片段的**整体数字多重集**差异。
-//        ⚠️ **合法例外确实存在**（2026-11-25 全量实测 = 51 个 code）：
+//        ⚠️ **合法例外确实存在**（2026-11-27 全量实测 = 53 个 code）：
 //           英文措辞里的字面数字在中文里会换一种写法（「top-quartile」→「前 25%」、
 //           「2x」→「翻倍」、「$5M」→「500 万」、「50K」→「5 万」、「Q1 (Apr 15)」→「Q1（4 月 15 日）」…）
 //           ⇒ 两侧数字**本就该不同** ⇒ 这不是缺陷。
-//        ⇒ 这 51 个 code **逐条登记**在下方 ZH_WORDING_EXCEPTIONS（带理由），
+//        ⇒ 这 53 个 code **逐条登记**在下方 ZH_WORDING_EXCEPTIONS（带理由），
 //           **不在登记表里的差异 ⇒ 一律报成不一致**（防止有人偷偷改掉 allowlist 里的数字）。
-//        实测：allowlist 51 条**全部命中**、allowlist 外 **0 条**。
+//        实测：allowlist 53 条**全部命中**、allowlist 外 **0 条**。
 //
 //   ⇒ **「可从登记表移除」的判据随之变严**：须 **en + zh 两侧都不复现**才可移除。
 //
@@ -385,7 +385,7 @@ const KNOWN_DEFECTS: KnownDefect[] = [
  *   · 成因：**英文措辞里的字面数字在中文里换了一种写法** ⇒ 两侧数字**本就该不同**
  *     （「top-quartile」→「前 25%」·「2x」→「翻倍」·「$5M」→「500 万」·
  *      「50K」→「5 万」·「Q1 (Apr 15)」→「Q1（4 月 15 日）」·「#1」→「头号」…）
- *   · 实测：**2,715 个 code 里恰好 51 个命中**，且**全部**是这一类；
+ *   · 实测：**2,790 个 code 里恰好 53 个命中**，且**全部**是这一类；
  *     allowlist 之外 **0 个** ⇒ 任何**新出现**的数字差异都会被报成不一致。
  *   · ⚠️ **不许养肥**：改 allowlist 条目的数字 = 改一个真实缺陷 ⇒ 下一批必须复核。
  */
@@ -418,6 +418,8 @@ const ZH_WORDING_EXCEPTIONS: Record<string, string> = {
   'calc_out.mrr.row.monthly_churn_critical': 'en「#1 problem」· zh「头号问题」（无数字）',
   'calc_out.saas_valuation.row.health_mid_stage': 'en「#1 multiple driver」· zh「首要驱动因素」（无数字）',
   'calc_out.unit_economics.row.tip_payback_slow': 'en「#1 red flag」· zh「头号红旗」（无数字）',
+  'calc_out.deflection_rate.row.milestone_body': 'en「#1 deflection killer」· zh「第一杀手」（无数字）',
+  'calc_out.search_effectiveness.row.milestone_body': 'en「#1 KB UX failure」· zh「最严重的失败形态」（无数字）',
   // —— E 组：英文用单词、zh 用数字 ——
   'calc_out.cart_abandonment_cost.row.break_even_explanation': 'en「one recovery dollar」· zh「每 1 元 … 换回 1 元」',
   'calc_out.coupon_attribution.row.break_even_one_dollar': 'en「one coupon dollar」· zh「每 1 元 … 换回 1 元」',

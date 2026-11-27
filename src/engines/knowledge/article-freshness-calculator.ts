@@ -51,8 +51,8 @@ const engine: ToolEngine = {
     type: 'custom',
     wordPools: {},
     customFn: CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let s=function(e){return Number.isNaN(e)?0:Math.max(0,e)},g=function(e,t){return t>0?e/t:0},f=function(e,t){return Math.max(0,t-e)},m=function(e){return e>=n.excellent.threshold?"excellent":e>=n.good.threshold?"good":e>=n.warning.threshold?"warning":"critical"},c=function(e){return(e*100).toFixed(1)+"%"},r=function(e){return Math.round(e).toLocaleString()},p=function(e,t,a){var l=q(e);return Array.isArray(l)?l.join(\`
-\`):String(l)};var S=s,L=g,O=f,C=m,I=c,W=r,E=p,i=tk,j='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',i=new Function("return "+j)(),n={excellent:{threshold:.8,label:"Excellent",message:"Fresh KB - most articles reviewed recently."},good:{threshold:.55,label:"Good",message:"Healthy review cadence."},warning:{threshold:.4,label:"Warning",message:"Stale content creeping in."},critical:{threshold:null,label:"Critical",message:"KB content outdated."}},q=function(e){const t=s(Number(e.total_articles)||0),a=Math.min(s(Number(e.articles_updated_12mo)||0),t),l=Math.min(s(Number(e.articles_updated_6mo)||0),a),b=s(Number(e.target_freshness_pct)||0),h=g(a,t),G=t>0?l/t:0,u=f(a,t),K=m(h),N=n[K],v=n.excellent.threshold,o=Math.max(0,v*t-a),P=o>0?Math.ceil(o/10):0,_=b-h*100,w=r(a),d=r(t),x=r(l),y=r(u),k=String(b),F=(_>=0?"+":"")+_.toFixed(1),M=String(Math.round(u*100/Math.max(1,t)));return["🩺 Article Freshness Health: "+N.label+" ("+c(h)+" fresh in 12mo - "+r(u)+" stale)",i("calc_out.article_freshness.row.snapshot","📊 Snapshot: "+w+"/"+d+" updated 12mo - "+x+"/"+d+" updated 6mo - "+y+" stale - target "+k+"% ("+F+"pp gap)",{up12:w,total:d,up6:x,stale:y,target:k,gap:F}),"🔄 What-If: if 12mo freshness climbs to "+c(v)+" (Excellent), "+r(o)+" more articles reviewed (~10/mo cadence)","⚖️ Break-Even: to hit "+c(n.excellent.threshold)+" (Excellent), need "+r(o)+" more articles reviewed; at 10/mo cadence = ~"+P+" months","🎯 Milestone: audit stale articles quarterly - products that change >2x/year need reviews every 6mo",i("calc_out.article_freshness.row.tip","💡 Tip: stale articles are the silent killer - "+M+"% of KB has wrong info customers act on. Tag with last-reviewed date. Pair with [Deflection Quality] (K-4) - fresh articles drive lower reopen.",{stale_pct:M})]};return[p(inputs,pick,fill)]}finally{}
+try{let s=function(e){return Number.isNaN(e)?0:Math.max(0,e)},g=function(e,t){return t>0?e/t:0},p=function(e,t){return Math.max(0,t-e)},m=function(e){return e>=a.excellent.threshold?"excellent":e>=a.good.threshold?"good":e>=a.warning.threshold?"warning":"critical"},o=function(e){return(e*100).toFixed(1)+"%"},r=function(e){return Math.round(e).toLocaleString()},b=function(e,t,c){var l=S(e);return Array.isArray(l)?l.join(\`
+\`):String(l)};var C=s,E=g,W=p,G=m,J=o,Q=r,$=b,n=tk,L='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',n=new Function("return "+L)(),a={excellent:{threshold:.8,label:"Excellent",message:"Fresh KB - most articles reviewed recently."},good:{threshold:.55,label:"Good",message:"Healthy review cadence."},warning:{threshold:.4,label:"Warning",message:"Stale content creeping in."},critical:{threshold:null,label:"Critical",message:"KB content outdated."}},S=function(e){const t=s(Number(e.total_articles)||0),c=Math.min(s(Number(e.articles_updated_12mo)||0),t),l=Math.min(s(Number(e.articles_updated_6mo)||0),c),_=s(Number(e.target_freshness_pct)||0),h=g(c,t),z=t>0?l/t:0,u=p(c,t),N=m(h),I=a[N],w=a.excellent.threshold,d=Math.max(0,w*t-c),O=d>0?Math.ceil(d/10):0,v=_-h*100,y=r(c),f=r(t),x=r(l),F=r(u),M=String(_),k=(v>=0?"+":"")+v.toFixed(1),P=String(Math.round(u*100/Math.max(1,t))),j=o(w),q=o(a.excellent.threshold),i=r(d),K=String(O);return["🩺 Article Freshness Health: "+I.label+" ("+o(h)+" fresh in 12mo - "+r(u)+" stale)",n("calc_out.article_freshness.row.snapshot","📊 Snapshot: "+y+"/"+f+" updated 12mo - "+x+"/"+f+" updated 6mo - "+F+" stale - target "+M+"% ("+k+"pp gap)",{up12:y,total:f,up6:x,stale:F,target:M,gap:k}),n("calc_out.article_freshness.row.whatif_body","🔄 What-If: if 12mo freshness climbs to "+j+" (Excellent), "+i+" more articles reviewed (~10/mo cadence)",{pct:j,n:i}),n("calc_out.article_freshness.row.break_even_body","⚖️ Break-Even: to hit "+q+" (Excellent), need "+i+" more articles reviewed; at 10/mo cadence = ~"+K+" months",{pct:q,n:i,months:K}),n("calc_out.article_freshness.row.milestone_body","🎯 Milestone: audit stale articles quarterly - products that change >2x/year need reviews every 6mo"),n("calc_out.article_freshness.row.tip","💡 Tip: stale articles are the silent killer - "+P+"% of KB has wrong info customers act on. Tag with last-reviewed date. Pair with [Deflection Quality] (K-4) - fresh articles drive lower reopen.",{stale_pct:P})]};return[b(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`,
   },
   // P140f-p3-T7: minimal Playbook 6 字段 template (Goal=该不该决策)
@@ -89,6 +89,13 @@ try{let s=function(e){return Number.isNaN(e)?0:Math.max(0,e)},g=function(e,t){re
     const targetLabel = String(targetPct);
     const gapLabel = (gapPct >= 0 ? '+' : '') + gapPct.toFixed(1);
     const stalePctLabel = String(Math.round(stale * 100 / Math.max(1, total)));
+    // P168 B3-18：What-If / Break-Even / Milestone 三行整行令牌化 —— zh 页上这三段是英文整句。
+    //   ⚠️ 兜底 = 改写前原文**逐字** ⇒ 英文页逐字不变（G9）；params 与兜底同源 ⇒ 模板不冻结运行时数值。
+    //   ⚠️ 命名空间必须精确等于 toolAlias(slug) = 'article_freshness'。
+    const whatIfPct = fmtPct(altFresh);
+    const breakEvenPct = fmtPct(HEALTH_BANDS.excellent.threshold);
+    const liftLabel = fmtInt(lift);
+    const monthsLabel = String(monthsAt10);
     return [
       '🩺 Article Freshness Health: ' + bandInfo.label + ' (' + fmtPct(fresh12) + ' fresh in 12mo - ' + fmtInt(stale) + ' stale)',
       makeToken(
@@ -96,9 +103,20 @@ try{let s=function(e){return Number.isNaN(e)?0:Math.max(0,e)},g=function(e,t){re
         '📊 Snapshot: ' + up12Label + '/' + totalLabel + ' updated 12mo - ' + up6Label + '/' + totalLabel + ' updated 6mo - ' + staleLabel + ' stale - target ' + targetLabel + '% (' + gapLabel + 'pp gap)',
         { up12: up12Label, total: totalLabel, up6: up6Label, stale: staleLabel, target: targetLabel, gap: gapLabel },
       ),
-      '🔄 What-If: if 12mo freshness climbs to ' + fmtPct(altFresh) + ' (Excellent), ' + fmtInt(lift) + ' more articles reviewed (~10/mo cadence)',
-      '⚖️ Break-Even: to hit ' + fmtPct(HEALTH_BANDS.excellent.threshold) + ' (Excellent), need ' + fmtInt(lift) + ' more articles reviewed; at 10/mo cadence = ~' + monthsAt10 + ' months',
-      '🎯 Milestone: audit stale articles quarterly - products that change >2x/year need reviews every 6mo',
+      makeToken(
+        'calc_out.article_freshness.row.whatif_body',
+        '🔄 What-If: if 12mo freshness climbs to ' + whatIfPct + ' (Excellent), ' + liftLabel + ' more articles reviewed (~10/mo cadence)',
+        { pct: whatIfPct, n: liftLabel },
+      ),
+      makeToken(
+        'calc_out.article_freshness.row.break_even_body',
+        '⚖️ Break-Even: to hit ' + breakEvenPct + ' (Excellent), need ' + liftLabel + ' more articles reviewed; at 10/mo cadence = ~' + monthsLabel + ' months',
+        { pct: breakEvenPct, n: liftLabel, months: monthsLabel },
+      ),
+      makeToken(
+        'calc_out.article_freshness.row.milestone_body',
+        '🎯 Milestone: audit stale articles quarterly - products that change >2x/year need reviews every 6mo',
+      ),
       makeToken(
         'calc_out.article_freshness.row.tip',
         '💡 Tip: stale articles are the silent killer - ' + stalePctLabel + '% of KB has wrong info customers act on. Tag with last-reviewed date. Pair with [Deflection Quality] (K-4) - fresh articles drive lower reopen.',
@@ -107,7 +125,7 @@ try{let s=function(e){return Number.isNaN(e)?0:Math.max(0,e)},g=function(e,t){re
     ];
   },
   staticExamples: [
-    '🩺 Article Freshness Health: Good (65.0% fresh in 12mo - 175 stale)\n$calc_out.article_freshness.row.snapshot{"up12":"325","total":"500","up6":"200","stale":"175","target":"70","gap":"+5.0"}|📊 Snapshot: 325/500 updated 12mo - 200/500 updated 6mo - 175 stale - target 70% (+5.0pp gap)|\n🔄 What-If: if 12mo freshness climbs to 80.0% (Excellent), 75 more articles reviewed (~10/mo cadence)\n⚖️ Break-Even: to hit 80.0% (Excellent), need 75 more articles reviewed; at 10/mo cadence = ~8 months\n🎯 Milestone: audit stale articles quarterly - products that change >2x/year need reviews every 6mo\n$calc_out.article_freshness.row.tip{"stale_pct":"35"}|💡 Tip: stale articles are the silent killer - 35% of KB has wrong info customers act on. Tag with last-reviewed date. Pair with [Deflection Quality] (K-4) - fresh articles drive lower reopen.|',
+    '🩺 Article Freshness Health: Good (65.0% fresh in 12mo - 175 stale)\n$calc_out.article_freshness.row.snapshot{"up12":"325","total":"500","up6":"200","stale":"175","target":"70","gap":"+5.0"}|📊 Snapshot: 325/500 updated 12mo - 200/500 updated 6mo - 175 stale - target 70% (+5.0pp gap)|\n$calc_out.article_freshness.row.whatif_body{"pct":"80.0%","n":"75"}|🔄 What-If: if 12mo freshness climbs to 80.0% (Excellent), 75 more articles reviewed (~10/mo cadence)|\n$calc_out.article_freshness.row.break_even_body{"pct":"80.0%","n":"75","months":"8"}|⚖️ Break-Even: to hit 80.0% (Excellent), need 75 more articles reviewed; at 10/mo cadence = ~8 months|\n$calc_out.article_freshness.row.milestone_body|🎯 Milestone: audit stale articles quarterly - products that change >2x/year need reviews every 6mo|\n$calc_out.article_freshness.row.tip{"stale_pct":"35"}|💡 Tip: stale articles are the silent killer - 35% of KB has wrong info customers act on. Tag with last-reviewed date. Pair with [Deflection Quality] (K-4) - fresh articles drive lower reopen.|',
   ],
   faq: [
     { q: 'What is "article freshness"?', a: 'The % of KB articles updated within the last 12 months. Stale articles contain outdated steps, screenshots, or product behavior - customers following them hit dead ends and reopen tickets. NN/g recommends 70%+ as the mature target.' },

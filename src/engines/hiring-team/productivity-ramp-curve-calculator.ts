@@ -70,8 +70,8 @@ const engine: ToolEngine = {
     type: 'custom',
     wordPools: {},
     customFn: CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},h=function(t,r,o,e){const a=100-o;if(t<=0)return o;if(t>=r)return 100;if(e==="Linear")return o+a*(t/r);if(e==="SlowStart")return o+a*Math.pow(t/r,2);const c=12/r,s=r/2;return o+a/(1+Math.exp(-c*(t-s)))},i=function(t,r,o){for(let e=.1;e<=t*2;e+=.1)if(h(e,t,r,o)>=50)return Math.round(e*10)/10;return t},f=function(t){const r=t/100;return r<=n.excellent.threshold?"excellent":r<=n.good.threshold?"good":r<=n.warning.threshold?"warning":"critical"},p=function(t){return t.toFixed(1)+"%"},m=function(t){return"$"+Math.round(t).toLocaleString()},d=function(t,r,o){var e=w(t);return Array.isArray(e)?e.join(\`
-\`):String(e)};var C=l,M=h,j=i,q=f,L=p,N=m,O=d,u=tk,b='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',u=new Function("return "+b)(),n={excellent:{threshold:.3,label:"🟢 Excellent",message:"Steep ramp — employee reaches P50 productivity in <30% of months_to_full."},good:{threshold:.5,label:"🟡 Good",message:"Healthy ramp — P50 reached at 30-50% of months_to_full (typical for S-Curve)."},warning:{threshold:.7,label:"🟠 Warning",message:"Slow ramp — P50 takes 50-70% of months_to_full. Onboarding likely needs scope/buddy support."},critical:{threshold:null,label:"🔴 Critical",message:"Very slow ramp — employee takes >70% of months_to_full to reach P50 productivity."}},w=function(t){const r=l(Number(t.months_to_full)||6),o=l(Number(t.starting_pct)||0),e=t.curve_shape||"S-Curve",a=l(Number(t.monthly_cost)||0),c=i(r,o,e),s=c/r,S=f(s*100),k=n[S],P=i(r,o,"Linear"),x=i(r,o,"SlowStart"),_=String(r),g=e,v=String(o),y=m(a);return["🩺 Ramp Health: "+k.label+" (P50 at month "+c+", "+p(s*100)+" of months_to_full)",u("calc_out.productivity_ramp_curve.row.snapshot","📊 Snapshot: "+_+"mo "+g+" curve · "+v+"% start · "+y+"/mo fully-loaded",{months:_,shape:g,start:v,monthly_cost:y}),"🔄 What-If: Linear curve hits P50 at same month ("+P+"); SlowStart hits P50 at month "+x.toFixed(1)+" (slower)","⚖️ Break-Even: to hit 🟢 Excellent (P50 ≤"+n.excellent.threshold*100+"% of months_to_full), use S-Curve with shorter months_to_full or pre-onboarding bootcamp","🎯 Milestone: At month "+Math.round(r/2)+" the hire should be at ~50% productivity — pair with [Time to Productivity Calculator] (P11-2) for ramp-weeks",u("calc_out.productivity_ramp_curve.row.tip","💡 Tip: S-Curve is realistic for knowledge work; SlowStart fits roles with heavy upfront training (sales, compliance, certifications).")]};return[d(inputs,pick,fill)]}finally{}
+try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},h=function(t,r,o,e){const i=100-o;if(t<=0)return o;if(t>=r)return 100;if(e==="Linear")return o+i*(t/r);if(e==="SlowStart")return o+i*Math.pow(t/r,2);const s=12/r,u=r/2;return o+i/(1+Math.exp(-s*(t-u)))},c=function(t,r,o){for(let e=.1;e<=t*2;e+=.1)if(h(e,t,r,o)>=50)return Math.round(e*10)/10;return t},f=function(t){const r=t/100;return r<=a.excellent.threshold?"excellent":r<=a.good.threshold?"good":r<=a.warning.threshold?"warning":"critical"},p=function(t){return t.toFixed(1)+"%"},_=function(t){return"$"+Math.round(t).toLocaleString()},d=function(t,r,o){var e=x(t);return Array.isArray(e)?e.join(\`
+\`):String(e)};var j=l,q=h,N=c,O=f,F=p,I=_,W=d,n=tk,k='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',n=new Function("return "+k)(),a={excellent:{threshold:.3,label:"🟢 Excellent",message:"Steep ramp — employee reaches P50 productivity in <30% of months_to_full."},good:{threshold:.5,label:"🟡 Good",message:"Healthy ramp — P50 reached at 30-50% of months_to_full (typical for S-Curve)."},warning:{threshold:.7,label:"🟠 Warning",message:"Slow ramp — P50 takes 50-70% of months_to_full. Onboarding likely needs scope/buddy support."},critical:{threshold:null,label:"🔴 Critical",message:"Very slow ramp — employee takes >70% of months_to_full to reach P50 productivity."}},x=function(t){const r=l(Number(t.months_to_full)||6),o=l(Number(t.starting_pct)||0),e=t.curve_shape||"S-Curve",i=l(Number(t.monthly_cost)||0),s=c(r,o,e),u=s/r,C=f(u*100),M=a[C],L=c(r,o,"Linear"),m=c(r,o,"SlowStart"),v=String(L),y=String(a.excellent.threshold*100),b=String(Math.round(r/2)),g=String(r),w=e,S=String(o),P=_(i);return["🩺 Ramp Health: "+M.label+" (P50 at month "+s+", "+p(u*100)+" of months_to_full)",n("calc_out.productivity_ramp_curve.row.snapshot","📊 Snapshot: "+g+"mo "+w+" curve · "+S+"% start · "+P+"/mo fully-loaded",{months:g,shape:w,start:S,monthly_cost:P}),n("calc_out.productivity_ramp_curve.row.whatif_body","🔄 What-If: Linear curve hits P50 at same month ("+v+"); SlowStart hits P50 at month "+m.toFixed(1)+" (slower)",{linear:v,slow:m.toFixed(1)}),n("calc_out.productivity_ramp_curve.row.break_even_body","⚖️ Break-Even: to hit 🟢 Excellent (P50 ≤"+y+"% of months_to_full), use S-Curve with shorter months_to_full or pre-onboarding bootcamp",{pct:y}),n("calc_out.productivity_ramp_curve.row.milestone_body","🎯 Milestone: At month "+b+" the hire should be at ~50% productivity — pair with [Time to Productivity Calculator] (P11-2) for ramp-weeks",{month:b}),n("calc_out.productivity_ramp_curve.row.tip","💡 Tip: S-Curve is realistic for knowledge work; SlowStart fits roles with heavy upfront training (sales, compliance, certifications).")]};return[d(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`,
   },
   // P140f-p3-T7: minimal Playbook 6 字段 template (Goal=该不该决策)
@@ -95,6 +95,9 @@ try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},h=function(t,r,o,e
     const bandInfo = HEALTH_BANDS[band];
     const linearP50 = findP50Month(monthsToFull, starting, 'Linear');
     const slowP50 = findP50Month(monthsToFull, starting, 'SlowStart');
+    const linearP50Label = String(linearP50);
+    const excellentPctLabel = String(HEALTH_BANDS.excellent.threshold * 100);
+    const midpointMonthLabel = String(Math.round(monthsToFull / 2));
     const monthsLabel = String(monthsToFull);
     const shapeLabel = shape;
     const startLabel = String(starting);
@@ -106,9 +109,21 @@ try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},h=function(t,r,o,e
         '📊 Snapshot: ' + monthsLabel + 'mo ' + shapeLabel + ' curve · ' + startLabel + '% start · ' + monthlyCostLabel + '/mo fully-loaded',
         { months: monthsLabel, shape: shapeLabel, start: startLabel, monthly_cost: monthlyCostLabel },
       ),
-      '🔄 What-If: Linear curve hits P50 at same month (' + linearP50 + '); SlowStart hits P50 at month ' + slowP50.toFixed(1) + ' (slower)',
-      '⚖️ Break-Even: to hit 🟢 Excellent (P50 ≤' + (HEALTH_BANDS.excellent.threshold * 100) + '% of months_to_full), use S-Curve with shorter months_to_full or pre-onboarding bootcamp',
-      '🎯 Milestone: At month ' + Math.round(monthsToFull / 2) + ' the hire should be at ~50% productivity — pair with [Time to Productivity Calculator] (P11-2) for ramp-weeks',
+      makeToken(
+        'calc_out.productivity_ramp_curve.row.whatif_body',
+        '🔄 What-If: Linear curve hits P50 at same month (' + linearP50Label + '); SlowStart hits P50 at month ' + slowP50.toFixed(1) + ' (slower)',
+        { linear: linearP50Label, slow: slowP50.toFixed(1) },
+      ),
+      makeToken(
+        'calc_out.productivity_ramp_curve.row.break_even_body',
+        '⚖️ Break-Even: to hit 🟢 Excellent (P50 ≤' + excellentPctLabel + '% of months_to_full), use S-Curve with shorter months_to_full or pre-onboarding bootcamp',
+        { pct: excellentPctLabel },
+      ),
+      makeToken(
+        'calc_out.productivity_ramp_curve.row.milestone_body',
+        '🎯 Milestone: At month ' + midpointMonthLabel + ' the hire should be at ~50% productivity — pair with [Time to Productivity Calculator] (P11-2) for ramp-weeks',
+        { month: midpointMonthLabel },
+      ),
       makeToken(
         'calc_out.productivity_ramp_curve.row.tip',
         '💡 Tip: S-Curve is realistic for knowledge work; SlowStart fits roles with heavy upfront training (sales, compliance, certifications).',
@@ -116,7 +131,7 @@ try{let l=function(t){return Number.isNaN(t)?0:Math.max(0,t)},h=function(t,r,o,e
     ];
   },
   staticExamples: [
-    '🩺 Ramp Health: 🟡 Good (P50 at month 3, 50.0% of months_to_full)\n$calc_out.productivity_ramp_curve.row.snapshot{"months":"6","shape":"S-Curve","start":"0","monthly_cost":"$14,833"}|📊 Snapshot: 6mo S-Curve curve · 0% start · $14,833/mo fully-loaded|\n🔄 What-If: Linear curve hits P50 at same month (3); SlowStart hits P50 at month 4.3 (slower)\n⚖️ Break-Even: to hit 🟢 Excellent (P50 ≤30% of months_to_full), use S-Curve with shorter months_to_full or pre-onboarding bootcamp\n🎯 Milestone: At month 3 the hire should be at ~50% productivity — pair with [Time to Productivity Calculator] (P11-2) for ramp-weeks\n$calc_out.productivity_ramp_curve.row.tip|💡 Tip: S-Curve is realistic for knowledge work; SlowStart fits roles with heavy upfront training (sales, compliance, certifications).|',
+    '🩺 Ramp Health: 🟡 Good (P50 at month 3, 50.0% of months_to_full)\n$calc_out.productivity_ramp_curve.row.snapshot{"months":"6","shape":"S-Curve","start":"0","monthly_cost":"$14,833"}|📊 Snapshot: 6mo S-Curve curve · 0% start · $14,833/mo fully-loaded|\n$calc_out.productivity_ramp_curve.row.whatif_body{"linear":"3","slow":"4.3"}|🔄 What-If: Linear curve hits P50 at same month (3); SlowStart hits P50 at month 4.3 (slower)|\n$calc_out.productivity_ramp_curve.row.break_even_body{"pct":"30"}|⚖️ Break-Even: to hit 🟢 Excellent (P50 ≤30% of months_to_full), use S-Curve with shorter months_to_full or pre-onboarding bootcamp|\n$calc_out.productivity_ramp_curve.row.milestone_body{"month":"3"}|🎯 Milestone: At month 3 the hire should be at ~50% productivity — pair with [Time to Productivity Calculator] (P11-2) for ramp-weeks|\n$calc_out.productivity_ramp_curve.row.tip|💡 Tip: S-Curve is realistic for knowledge work; SlowStart fits roles with heavy upfront training (sales, compliance, certifications).|',
   ],
   faq: [
     { q: 'Which curve shape should I pick?', a: 'S-Curve is realistic for most knowledge work (engineering, PM, design, marketing) — slow start while learning, accelerating as they ramp. Linear is the simplest baseline. SlowStart fits roles with heavy upfront training (sales bootcamp, compliance certification, equipment training).' },
