@@ -251,6 +251,40 @@ const TEMPLATE_FIXES: Record<string, { en: string; zh: string }> = {
     en: '⚖️ Break-Even: easiest path to 🟢 Excellent (<€100K): reduce DPA volume to ≤{dpas}/quarter ({pct}% fewer).',
     zh: '⚖️ 盈亏平衡: 要达到 🟢 优秀档位（<€100K），最省力的路径是 —— 把 DPA 数量压到 ≤{dpas}/季度（减少 {pct}%）',
   },
+  // ⭐⭐ P168 B3-18（2026-11-27 · 枚举值按分支拆 code）—— **旧 code 原地改值**。
+  //   · 背景：英文枚举值（qualifies / borderline / balanced / Both / none …）原先塞在 token 的 params 里
+  //     ⇒ zh 模板只能原样插出来 ⇒ zh 页那一行永远中英混排（TERM_ENGINE_ENUM）。
+  //   · 修法：引擎按**判定分支**选不同 code（每个分支一个 code 字面量）⇒ 枚举词变成**模板字面量**
+  //     ⇒ 旧 code 只承担**其中一个分支**（第一个/最典型的那个）⇒ 它的模板要**原地改值**：
+  //       去掉那个枚举 param，把枚举词写进模板，并把 zh 译成中文。
+  //   · ⚠️ **不删旧键**：G2 双向守恒（locale 有键、引擎不声明 ⇒ 死键 ⇒ 红），
+  //     而 p168-locale-merge 只增不删、p168-locale-repair 只支持原地改值 ⇒ 没有任何工具能删键。
+  //   · ⚠️ en 值**逐字照抄**提取器推导出的模板（= 兜底逐字）⇒ 英文页一个字都不改。
+  //   ⚠️ zh 值里的**前导 emoji 要自己带上**（本表是原地写值，不像 merge 那样自动补）。
+  'calc_out.dscr.row.comparison': {
+    en: 'Comparison: at DSCR {dscr}x → max loan {loan} qualifies',
+    zh: '对比：DSCR {dscr}x 时 → 最高贷款 {loan} 达标',
+  },
+  'calc_out.burn_multiple_rule_of_40.row.comparison': {
+    en: 'Comparison: {growth}% growth + {margin}% margin = {score} (Rule of 40) → {emoji} PASS',
+    zh: '对比：{growth}% 增长 + {margin}% 利润 = {score}（40 法则）→ {emoji} 达标',
+  },
+  'calc_out.supplier_scorecard.row.composite': {
+    en: '• Composite: {score}/100  ·  Grade: {grade}  ·  Weight preset: balanced',
+    zh: '• 综合得分：{score}/100  ·  等级：{grade}  ·  权重预设：均衡',
+  },
+  'calc_out.customer_health_score.row.health_score': {
+    en: '• Health Score: {score} / 100  ·  Preset: balanced',
+    zh: '• 健康度评分：{score} / 100  ·  权重预设：均衡',
+  },
+  'calc_out.deflection_quality.row.snapshot': {
+    en: '📊 Snapshot: {reopened} of {deflected} tickets reopened ({reopen}) via Both · quality {quality} · target {target}% ({gap}pp gap)',
+    zh: '📊 快照：{deflected} 张自助分流工单中有 {reopened} 张被重新打开（{reopen}），来源 两者 · 质量 {quality} · 目标 {target}%（差距 {gap}pp）',
+  },
+  'calc_out.saas_pricing_planner.row.whatif_drop_tier': {
+    en: '• Drop lowest-margin tier (none):   refocus on profitable tiers',
+    zh: '• 砍掉毛利率最低的档位（无）：   聚焦到更赚钱的档位',
+  },
 };
 function placeholders(s: string): string[] {
   const out: string[] = [];

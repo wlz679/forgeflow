@@ -216,15 +216,31 @@ function calculateDSCR(inputs: Record<string, string>): string[] {
     const maxLoan = maxLoanAtTargetDSCR({
       monthlyRent, monthlyExpenses, vacancyRate, interestRate, loanTermYears,
     }, t);
-    const lenderTag = t >= 1.25 ? ' qualifies' : t >= 1.0 ? ' marginal' : ' fails';
     const dscrLabel = t.toFixed(2);
     const maxLoanLabel = money(maxLoan);
+    // ⭐⭐ P168 B3-18：英文枚举值（qualifies / marginal / fails）**不能塞在 params 里**
+    //   ⇒ zh 模板只能把 params 原样插出来 ⇒ 英文枚举改不掉（zh 页中英混排）。
+    //   ⇒ 按分支拆 code（与同引擎 health_qualifies / health_marginal / health_fails 同款范式）：
+    //     枚举词变成**模板字面量** ⇒ 兜底逐字不变（英文页一个字都不改）⇒ zh 模板可把它译成中文。
+    //   ⚠️ 原枚举值带**前导空格**（' qualifies'）⇒ 改写后空格并入字面量 ⇒ 兜底逐字不变。
     results.push(
-      makeToken(
-        'calc_out.dscr.row.comparison',
-        'Comparison: at DSCR ' + dscrLabel + 'x → max loan ' + maxLoanLabel + lenderTag,
-        { dscr: dscrLabel, loan: maxLoanLabel, tag: lenderTag },
-      ),
+      t >= 1.25
+        ? makeToken(
+            'calc_out.dscr.row.comparison',
+            'Comparison: at DSCR ' + dscrLabel + 'x → max loan ' + maxLoanLabel + ' qualifies',
+            { dscr: dscrLabel, loan: maxLoanLabel },
+          )
+        : t >= 1.0
+        ? makeToken(
+            'calc_out.dscr.row.comparison_marginal',
+            'Comparison: at DSCR ' + dscrLabel + 'x → max loan ' + maxLoanLabel + ' marginal',
+            { dscr: dscrLabel, loan: maxLoanLabel },
+          )
+        : makeToken(
+            'calc_out.dscr.row.comparison_fails',
+            'Comparison: at DSCR ' + dscrLabel + 'x → max loan ' + maxLoanLabel + ' fails',
+            { dscr: dscrLabel, loan: maxLoanLabel },
+          ),
     );
   }
   return results;
@@ -234,18 +250,18 @@ function calculateDSCR(inputs: Record<string, string>): string[] {
 
 const customFn =
   CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let m=function(t){return Number.isNaN(t)?0:Math.max(0,t)},_=function(t,r,e){return e<=0?0:r===0?t/e:t*r/(1-Math.pow(1+r,-e))},f=function(t){return t.monthlyRent*12*(1-t.vacancyRate/100)-t.monthlyExpenses*12},v=function(t){const r=t.interestRate/100/12;return _(t.loanAmount,r,t.loanTermYears*12)*12},g=function(t){const r=v(t),e=f(t);return r===0?1/0:e/r},y=function(t,r){const e=f({...t,loanAmount:0});if(e<=0)return 0;const a=t.interestRate/100/12,s=t.loanTermYears*12;let c=0,l=e*20;for(let i=0;i<50;i++){const h=(c+l)/2,p=_(h,a,s)*12;if(p===0){c=h;continue}e/p>r?c=h:l=h}return(c+l)/2},C=function(t){return isFinite(t)?t>=1.25?{emoji:"🟢",label:"qualifies — DSCR ≥ 1.25 (most lenders approve)"}:t>=1?{emoji:"🟡",label:"marginal — DSCR between 1.0-1.25 (many lenders decline)"}:{emoji:"🔴",label:"fails — DSCR < 1.0 (deal cannot service debt)"}:{emoji:"🟢",label:"trivially qualifies — no debt service"}},w=function(t){const r=m(parseFloat(t.monthlyRent)||0),e=m(parseFloat(t.monthlyExpenses)||0),a=m(parseFloat(t.loanAmount)||0),s=parseFloat(t.interestRate)||0,c=m(parseFloat(t.loanTermYears)||0),l=parseFloat(t.vacancyRate)||0,i={monthlyRent:r,monthlyExpenses:e,vacancyRate:l,loanAmount:a,interestRate:s,loanTermYears:c};if(r<=0&&a<=0)return[n("calc_out.section.dscr_calculator_short","⏰ DSCR Calculator")+\`
+try{let R=function(t){return Number.isNaN(t)?0:Math.max(0,t)},_=function(t,r,e){return e<=0?0:r===0?t/e:t*r/(1-Math.pow(1+r,-e))},f=function(t){return t.monthlyRent*12*(1-t.vacancyRate/100)-t.monthlyExpenses*12},S=function(t){const r=t.interestRate/100/12;return _(t.loanAmount,r,t.loanTermYears*12)*12},w=function(t){const r=S(t),e=f(t);return r===0?1/0:e/r},b=function(t,r){const e=f({...t,loanAmount:0});if(e<=0)return 0;const a=t.interestRate/100/12,s=t.loanTermYears*12;let c=0,l=e*20;for(let i=0;i<50;i++){const h=(c+l)/2,p=_(h,a,s)*12;if(p===0){c=h;continue}e/p>r?c=h:l=h}return(c+l)/2},D=function(t){return isFinite(t)?t>=1.25?{emoji:"🟢",label:"qualifies — DSCR ≥ 1.25 (most lenders approve)"}:t>=1?{emoji:"🟡",label:"marginal — DSCR between 1.0-1.25 (many lenders decline)"}:{emoji:"🔴",label:"fails — DSCR < 1.0 (deal cannot service debt)"}:{emoji:"🟢",label:"trivially qualifies — no debt service"}},x=function(t){const r=R(parseFloat(t.monthlyRent)||0),e=R(parseFloat(t.monthlyExpenses)||0),a=R(parseFloat(t.loanAmount)||0),s=parseFloat(t.interestRate)||0,c=R(parseFloat(t.loanTermYears)||0),l=parseFloat(t.vacancyRate)||0,i={monthlyRent:r,monthlyExpenses:e,vacancyRate:l,loanAmount:a,interestRate:s,loanTermYears:c};if(r<=0&&a<=0)return[n("calc_out.section.dscr_calculator_short","⏰ DSCR Calculator")+\`
 
-\`+n("calc_out.dscr.row.need_inputs","💰 Enter monthly rent and loan amount to compute DSCR (NOI / annual debt service) and check lender qualification thresholds.")];const h=f(i),p=v(i),u=g(i),K=y({monthlyRent:r,monthlyExpenses:e,vacancyRate:l,interestRate:s,loanTermYears:c},1.25),U=y({monthlyRent:r,monthlyExpenses:e,vacancyRate:l,interestRate:s,loanTermYears:c},1),W=y({monthlyRent:r,monthlyExpenses:e,vacancyRate:l,interestRate:s,loanTermYears:c},1.5),R=C(u),B=d=>d.toLocaleString("en-US",{maximumFractionDigits:0}),o=d=>"$"+B(d),G=f({...i,vacancyRate:l+5}),x=p>0?G/p:1/0,Q=f({...i}),F=_(a,(s+1)/100/12,c*12)*12,L=F>0?Q/F:1/0,q=_(a,s/100/12,180)*12,A=q>0?f(i)/q:1/0,E=_(a,s/100/12,c*12)*12*1,X=r*12*(1-l/100)-e*12*.9,I=E>0?X/E:1/0;let b;u<1?b=n("calc_out.dscr.row.tip_below_1","💡 Tip: DSCR below 1.0 = property cannot cover debt service from operations. Lenders will deny. Either: (1) reduce loan amount, (2) raise rent, (3) reduce expenses. STR lenders may accept 0.75-1.0 DSCR based on platform bookings (Airbnb); conventional lenders require 1.20+"):u<1.25?b=n("calc_out.dscr.row.tip_marginal",'💡 Tip: DSCR in 1.0-1.25 zone is "marginal" — many lenders will decline or require larger down payment. Aim for DSCR ≥ 1.25 by either reducing loan, raising rent, or building up reserves that are not counted here.'):b=n("calc_out.dscr.row.tip_qualifies","💡 Tip: DSCR ≥ 1.25 qualifies for most conventional and portfolio lenders. STR lenders typically accept 0.75-1.0. If approaching 2.0+, you may be over-paying for the property — explore buying more units or larger loan for better leverage.");const M=o(r),O=o(h),j=o(p),S=isFinite(u)?u.toFixed(2)+"x":"∞",N=o(K),P=o(W),Y=[n("calc_out.section.dscr_calculator","⏰ DSCR Calculator (Debt Service Coverage Ratio)")+\`
+\`+n("calc_out.dscr.row.need_inputs","💰 Enter monthly rent and loan amount to compute DSCR (NOI / annual debt service) and check lender qualification thresholds.")];const h=f(i),p=S(i),u=w(i),J=b({monthlyRent:r,monthlyExpenses:e,vacancyRate:l,interestRate:s,loanTermYears:c},1.25),K=b({monthlyRent:r,monthlyExpenses:e,vacancyRate:l,interestRate:s,loanTermYears:c},1),U=b({monthlyRent:r,monthlyExpenses:e,vacancyRate:l,interestRate:s,loanTermYears:c},1.5),C=D(u),W=d=>d.toLocaleString("en-US",{maximumFractionDigits:0}),o=d=>"$"+W(d),B=f({...i,vacancyRate:l+5}),L=p>0?B/p:1/0,G=f({...i}),q=_(a,(s+1)/100/12,c*12)*12,A=q>0?G/q:1/0,E=_(a,s/100/12,180)*12,I=E>0?f(i)/E:1/0,M=_(a,s/100/12,c*12)*12*1,Q=r*12*(1-l/100)-e*12*.9,O=M>0?Q/M:1/0;let v;u<1?v=n("calc_out.dscr.row.tip_below_1","💡 Tip: DSCR below 1.0 = property cannot cover debt service from operations. Lenders will deny. Either: (1) reduce loan amount, (2) raise rent, (3) reduce expenses. STR lenders may accept 0.75-1.0 DSCR based on platform bookings (Airbnb); conventional lenders require 1.20+"):u<1.25?v=n("calc_out.dscr.row.tip_marginal",'💡 Tip: DSCR in 1.0-1.25 zone is "marginal" — many lenders will decline or require larger down payment. Aim for DSCR ≥ 1.25 by either reducing loan, raising rent, or building up reserves that are not counted here.'):v=n("calc_out.dscr.row.tip_qualifies","💡 Tip: DSCR ≥ 1.25 qualifies for most conventional and portfolio lenders. STR lenders typically accept 0.75-1.0. If approaching 2.0+, you may be over-paying for the property — explore buying more units or larger loan for better leverage.");const j=o(r),N=o(h),P=o(p),g=isFinite(u)?u.toFixed(2)+"x":"∞",Y=o(J),V=o(U),H=[n("calc_out.section.dscr_calculator","⏰ DSCR Calculator (Debt Service Coverage Ratio)")+\`
 
 \`+n("calc_out.section.dscr_loan_snapshot","💰 Loan Snapshot:")+\`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-\`+n("calc_out.dscr.row.monthly_gross_rent","• Monthly gross rent:         "+M,{value:M})+\`
+\`+n("calc_out.dscr.row.monthly_gross_rent","• Monthly gross rent:         "+j,{value:j})+\`
 • Monthly OpEx:                \`+o(e)+\`
-\`+n("calc_out.dscr.row.annual_noi","• Annual NOI:                  "+O+"  (eff rent - OpEx)",{value:O})+\`
-\`+n("calc_out.dscr.row.annual_debt_service","• Annual debt service:       "+j+"  (mortgage P&I × 12)",{value:j})+\`
+\`+n("calc_out.dscr.row.annual_noi","• Annual NOI:                  "+N+"  (eff rent - OpEx)",{value:N})+\`
+\`+n("calc_out.dscr.row.annual_debt_service","• Annual debt service:       "+P+"  (mortgage P&I × 12)",{value:P})+\`
 • Loan amount:                 \`+o(a)+\`
-• DSCR ratio:                  \`+S+\`
+• DSCR ratio:                  \`+g+\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -257,13 +273,13 @@ try{let m=function(t){return Number.isNaN(t)?0:Math.max(0,t)},_=function(t,r,e){
 \`+n("calc_out.dscr.row.math_debt_service_formula","• Debt service = monthlyPI × 12")+\`
                 = \`+o(_(a,s/100/12,c*12))+\`/mo × 12
                 = \`+o(p)+\`
-\`+n("calc_out.dscr.row.math_dscr_formula","• DSCR = NOI / Debt service = "+S,{ratio:S})+\`
+\`+n("calc_out.dscr.row.math_dscr_formula","• DSCR = NOI / Debt service = "+g,{ratio:g})+\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 \`+n("calc_out.section.dscr_health","🩺 DSCR Health:")+\`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-\`+(R.label==="trivially qualifies — no debt service"?n("calc_out.dscr.row.health_trivial","• 🟢 trivially qualifies — no debt service"):R.label==="qualifies — DSCR ≥ 1.25 (most lenders approve)"?n("calc_out.dscr.row.health_qualifies","• 🟢 qualifies — DSCR ≥ 1.25 (most lenders approve)"):R.label==="marginal — DSCR between 1.0-1.25 (many lenders decline)"?n("calc_out.dscr.row.health_marginal","• 🟡 marginal — DSCR between 1.0-1.25 (many lenders decline)"):n("calc_out.dscr.row.health_fails","• 🔴 fails — DSCR < 1.0 (deal cannot service debt)"))+\`
+\`+(C.label==="trivially qualifies — no debt service"?n("calc_out.dscr.row.health_trivial","• 🟢 trivially qualifies — no debt service"):C.label==="qualifies — DSCR ≥ 1.25 (most lenders approve)"?n("calc_out.dscr.row.health_qualifies","• 🟢 qualifies — DSCR ≥ 1.25 (most lenders approve)"):C.label==="marginal — DSCR between 1.0-1.25 (many lenders decline)"?n("calc_out.dscr.row.health_marginal","• 🟡 marginal — DSCR between 1.0-1.25 (many lenders decline)"):n("calc_out.dscr.row.health_fails","• 🔴 fails — DSCR < 1.0 (deal cannot service debt)"))+\`
 \`+(u>=1.25?n("calc_out.dscr.row.health_note_approve","• Most conventional lenders will approve this deal.")+\`
 \`:u>=1?n("calc_out.dscr.row.health_note_declined","• Many lenders will require larger down payment or decline.")+\`
 \`:n("calc_out.dscr.row.health_note_denied","• Current structure does not qualify. Lenders will deny.")+\`
@@ -282,24 +298,24 @@ try{let m=function(t){return Number.isNaN(t)?0:Math.max(0,t)},_=function(t,r,e){
 
 \`+n("calc_out.section.dscr_reverse_calc","⚖️ Reverse Calc (Max Loan):")+\`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-• At target DSCR 1.0:   \`+o(U)+\`
-\`+n("calc_out.dscr.row.max_loan_125","• At target DSCR 1.25:  "+N+" ← conventional threshold",{value:N})+\`
-\`+n("calc_out.dscr.row.max_loan_15","• At target DSCR 1.5:   "+P+" ← strong buffer",{value:P})+\`
+• At target DSCR 1.0:   \`+o(K)+\`
+\`+n("calc_out.dscr.row.max_loan_125","• At target DSCR 1.25:  "+Y+" ← conventional threshold",{value:Y})+\`
+\`+n("calc_out.dscr.row.max_loan_15","• At target DSCR 1.5:   "+V+" ← strong buffer",{value:V})+\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 \`+n("calc_out.section.what_if_scenarios","🔄 What-If Scenarios:")+\`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-• Vacancy +5pp:               DSCR → \`+(isFinite(x)?x.toFixed(2)+"x":"∞")+\`
-• Rate +1pp:                  DSCR → \`+(isFinite(L)?L.toFixed(2)+"x":"∞")+\`
-• Term 30y → 15y:             DSCR → \`+(isFinite(A)?A.toFixed(2)+"x":"∞")+\`
-• OpEx −10%:                  DSCR → \`+(isFinite(I)?I.toFixed(2)+"x":"∞")+\`
+• Vacancy +5pp:               DSCR → \`+(isFinite(L)?L.toFixed(2)+"x":"∞")+\`
+• Rate +1pp:                  DSCR → \`+(isFinite(A)?A.toFixed(2)+"x":"∞")+\`
+• Term 30y → 15y:             DSCR → \`+(isFinite(I)?I.toFixed(2)+"x":"∞")+\`
+• OpEx −10%:                  DSCR → \`+(isFinite(O)?O.toFixed(2)+"x":"∞")+\`
 \`+n("calc_out.dscr.row.whatif_target_compare","• Target DSCR 1.25 vs 1.0:    see reverse calc above")+\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-\`+b],Z=[.8,1,1.25,1.5,2,3];for(const d of Z){const T=y({monthlyRent:r,monthlyExpenses:e,vacancyRate:l,interestRate:s,loanTermYears:c},d),V=d>=1.25?" qualifies":d>=1?" marginal":" fails",H=d.toFixed(2),$=o(T);Y.push(n("calc_out.dscr.row.comparison","Comparison: at DSCR "+H+"x → max loan "+$+V,{dscr:H,loan:$,tag:V}))}return Y},D=function(t,r,e){var a=J(t);return Array.isArray(a)?a.join(\`
-\`):String(a)};var k=m,nn=_,tn=f,rn=v,en=g,on=y,an=C,cn=w,ln=D,n=tk,z='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',n=new Function("return "+z)(),J=function(t){return w(t)};return[D(inputs,pick,fill)]}finally{}
+\`+v],X=[.8,1,1.25,1.5,2,3];for(const d of X){const Z=b({monthlyRent:r,monthlyExpenses:e,vacancyRate:l,interestRate:s,loanTermYears:c},d),m=d.toFixed(2),y=o(Z);H.push(d>=1.25?n("calc_out.dscr.row.comparison","Comparison: at DSCR "+m+"x → max loan "+y+" qualifies",{dscr:m,loan:y}):d>=1?n("calc_out.dscr.row.comparison_marginal","Comparison: at DSCR "+m+"x → max loan "+y+" marginal",{dscr:m,loan:y}):n("calc_out.dscr.row.comparison_fails","Comparison: at DSCR "+m+"x → max loan "+y+" fails",{dscr:m,loan:y}))}return H},F=function(t,r,e){var a=z(t);return Array.isArray(a)?a.join(\`
+\`):String(a)};var T=R,k=_,nn=f,tn=S,rn=w,en=b,on=D,an=x,cn=F,n=tk,$='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',n=new Function("return "+$)(),z=function(t){return x(t)};return[F(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`;
 
 // ============== Engine ==============
@@ -331,7 +347,7 @@ const engine: ToolEngine = {
   generate(inputs: Record<string, string>): string[] {
     return calculateDSCR(inputs);
   },
-  staticExamples: ['$calc_out.section.dscr_calculator|⏰ DSCR Calculator (Debt Service Coverage Ratio)|\n\n$calc_out.section.dscr_loan_snapshot|💰 Loan Snapshot:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.dscr.row.monthly_gross_rent{"value":"$5,000"}|• Monthly gross rent:         $5,000|\n• Monthly OpEx:                $1,500\n$calc_out.dscr.row.annual_noi{"value":"$39,000"}|• Annual NOI:                  $39,000  (eff rent - OpEx)|\n$calc_out.dscr.row.annual_debt_service{"value":"$33,562"}|• Annual debt service:       $33,562  (mortgage P&I × 12)|\n• Loan amount:                 $400,000\n• DSCR ratio:                  1.16x\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.dscr_math|📐 DSCR Math:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.dscr.row.math_noi_formula|• NOI = grossRent × (1 - vacancy) - OpEx|\n        = $60,000 × (1 - 5%) - $18,000\n        = $39,000\n$calc_out.dscr.row.math_debt_service_formula|• Debt service = monthlyPI × 12|\n                = $2,797/mo × 12\n                = $33,562\n$calc_out.dscr.row.math_dscr_formula{"ratio":"1.16x"}|• DSCR = NOI / Debt service = 1.16x|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.dscr_health|🩺 DSCR Health:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.dscr.row.health_marginal|• 🟡 marginal — DSCR between 1.0-1.25 (many lenders decline)|\n$calc_out.dscr.row.health_note_declined|• Many lenders will require larger down payment or decline.|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.dscr_lender_thresholds|🎯 Lender Thresholds:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.dscr.row.threshold_conventional|• Conventional (Fannie/Freddie):  DSCR ≥ 1.20-1.25|\n$calc_out.dscr.row.threshold_portfolio|• Portfolio lenders:              DSCR ≥ 1.20|\n$calc_out.dscr.row.threshold_str|• Short-term rental (Airbnb):     DSCR 0.75-1.0 (Airbnb-future projections)|\n$calc_out.dscr.row.threshold_commercial|• Commercial (multi-family):     DSCR ≥ 1.20-1.40|\n$calc_out.dscr.row.threshold_hard_money|• Hard money / bridge:           DSCR flexible (higher rate)|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.dscr_reverse_calc|⚖️ Reverse Calc (Max Loan):|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• At target DSCR 1.0:   $464,807\n$calc_out.dscr.row.max_loan_125{"value":"$371,846"}|• At target DSCR 1.25:  $371,846 ← conventional threshold|\n$calc_out.dscr.row.max_loan_15{"value":"$309,872"}|• At target DSCR 1.5:   $309,872 ← strong buffer|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.what_if_scenarios|🔄 What-If Scenarios:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• Vacancy +5pp:               DSCR → 1.07x\n• Rate +1pp:                  DSCR → 1.06x\n• Term 30y → 15y:             DSCR → 0.88x\n• OpEx −10%:                  DSCR → 1.22x\n$calc_out.dscr.row.whatif_target_compare|• Target DSCR 1.25 vs 1.0:    see reverse calc above|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.dscr.row.tip_marginal|💡 Tip: DSCR in 1.0-1.25 zone is "marginal" — many lenders will decline or require larger down payment. Aim for DSCR ≥ 1.25 by either reducing loan, raising rent, or building up reserves that are not counted here.|\n$calc_out.dscr.row.comparison{"dscr":"0.80","loan":"$581,009","tag":" fails"}|Comparison: at DSCR 0.80x → max loan $581,009 fails|\n$calc_out.dscr.row.comparison{"dscr":"1.00","loan":"$464,807","tag":" marginal"}|Comparison: at DSCR 1.00x → max loan $464,807 marginal|\n$calc_out.dscr.row.comparison{"dscr":"1.25","loan":"$371,846","tag":" qualifies"}|Comparison: at DSCR 1.25x → max loan $371,846 qualifies|\n$calc_out.dscr.row.comparison{"dscr":"1.50","loan":"$309,872","tag":" qualifies"}|Comparison: at DSCR 1.50x → max loan $309,872 qualifies|\n$calc_out.dscr.row.comparison{"dscr":"2.00","loan":"$232,404","tag":" qualifies"}|Comparison: at DSCR 2.00x → max loan $232,404 qualifies|\n$calc_out.dscr.row.comparison{"dscr":"3.00","loan":"$154,936","tag":" qualifies"}|Comparison: at DSCR 3.00x → max loan $154,936 qualifies|'],
+  staticExamples: ['$calc_out.section.dscr_calculator|⏰ DSCR Calculator (Debt Service Coverage Ratio)|\n\n$calc_out.section.dscr_loan_snapshot|💰 Loan Snapshot:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.dscr.row.monthly_gross_rent{"value":"$5,000"}|• Monthly gross rent:         $5,000|\n• Monthly OpEx:                $1,500\n$calc_out.dscr.row.annual_noi{"value":"$39,000"}|• Annual NOI:                  $39,000  (eff rent - OpEx)|\n$calc_out.dscr.row.annual_debt_service{"value":"$33,562"}|• Annual debt service:       $33,562  (mortgage P&I × 12)|\n• Loan amount:                 $400,000\n• DSCR ratio:                  1.16x\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.dscr_math|📐 DSCR Math:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.dscr.row.math_noi_formula|• NOI = grossRent × (1 - vacancy) - OpEx|\n        = $60,000 × (1 - 5%) - $18,000\n        = $39,000\n$calc_out.dscr.row.math_debt_service_formula|• Debt service = monthlyPI × 12|\n                = $2,797/mo × 12\n                = $33,562\n$calc_out.dscr.row.math_dscr_formula{"ratio":"1.16x"}|• DSCR = NOI / Debt service = 1.16x|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.dscr_health|🩺 DSCR Health:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.dscr.row.health_marginal|• 🟡 marginal — DSCR between 1.0-1.25 (many lenders decline)|\n$calc_out.dscr.row.health_note_declined|• Many lenders will require larger down payment or decline.|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.dscr_lender_thresholds|🎯 Lender Thresholds:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.dscr.row.threshold_conventional|• Conventional (Fannie/Freddie):  DSCR ≥ 1.20-1.25|\n$calc_out.dscr.row.threshold_portfolio|• Portfolio lenders:              DSCR ≥ 1.20|\n$calc_out.dscr.row.threshold_str|• Short-term rental (Airbnb):     DSCR 0.75-1.0 (Airbnb-future projections)|\n$calc_out.dscr.row.threshold_commercial|• Commercial (multi-family):     DSCR ≥ 1.20-1.40|\n$calc_out.dscr.row.threshold_hard_money|• Hard money / bridge:           DSCR flexible (higher rate)|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.dscr_reverse_calc|⚖️ Reverse Calc (Max Loan):|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• At target DSCR 1.0:   $464,807\n$calc_out.dscr.row.max_loan_125{"value":"$371,846"}|• At target DSCR 1.25:  $371,846 ← conventional threshold|\n$calc_out.dscr.row.max_loan_15{"value":"$309,872"}|• At target DSCR 1.5:   $309,872 ← strong buffer|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.what_if_scenarios|🔄 What-If Scenarios:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• Vacancy +5pp:               DSCR → 1.07x\n• Rate +1pp:                  DSCR → 1.06x\n• Term 30y → 15y:             DSCR → 0.88x\n• OpEx −10%:                  DSCR → 1.22x\n$calc_out.dscr.row.whatif_target_compare|• Target DSCR 1.25 vs 1.0:    see reverse calc above|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.dscr.row.tip_marginal|💡 Tip: DSCR in 1.0-1.25 zone is "marginal" — many lenders will decline or require larger down payment. Aim for DSCR ≥ 1.25 by either reducing loan, raising rent, or building up reserves that are not counted here.|\n$calc_out.dscr.row.comparison_fails{"dscr":"0.80","loan":"$581,009"}|Comparison: at DSCR 0.80x → max loan $581,009 fails|\n$calc_out.dscr.row.comparison_marginal{"dscr":"1.00","loan":"$464,807"}|Comparison: at DSCR 1.00x → max loan $464,807 marginal|\n$calc_out.dscr.row.comparison{"dscr":"1.25","loan":"$371,846"}|Comparison: at DSCR 1.25x → max loan $371,846 qualifies|\n$calc_out.dscr.row.comparison{"dscr":"1.50","loan":"$309,872"}|Comparison: at DSCR 1.50x → max loan $309,872 qualifies|\n$calc_out.dscr.row.comparison{"dscr":"2.00","loan":"$232,404"}|Comparison: at DSCR 2.00x → max loan $232,404 qualifies|\n$calc_out.dscr.row.comparison{"dscr":"3.00","loan":"$154,936"}|Comparison: at DSCR 3.00x → max loan $154,936 qualifies|'],
   faq: [
     {
       q: 'What is DSCR?',

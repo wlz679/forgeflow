@@ -371,27 +371,67 @@ function calculateBurnMultiple(inputs: Record<string, string>): string[] {
     const verdictLabel = h.label.split(' — ')[0];
     // ⚠️ 成员访问表达式（h.emoji）会让模板推导**静默失败** ⇒ 先用局部变量承接
     const verdictEmoji = h.emoji;
+    // ⭐⭐ P168 B3-18：英文枚举值（PASS / borderline / below / fail）**不能塞在 params 里**
+    //   ⇒ zh 模板只能把 params 原样插出来 ⇒ 英文枚举改不掉（zh 页中英混排）。
+    //   ⇒ 按分支拆 code（与同引擎 verdict_rule40_pass / _borderline / _below / _fail 同款范式）：
+    //     枚举词变成**模板字面量** ⇒ 兜底逐字不变（英文页一个字都不改）⇒ zh 模板可把它译成中文。
+    //   ⚠️ emoji 不是枚举值（不是英文）⇒ 仍留在 params 里。
     results.push(
-      makeToken(
-        'calc_out.burn_multiple_rule_of_40.row.comparison',
-        'Comparison: ' +
-          growthLabel +
-          '% growth + ' +
-          marginLabel +
-          '% margin = ' +
-          scoreLabel +
-          ' (Rule of 40) → ' +
-          verdictEmoji +
-          ' ' +
-          verdictLabel,
-        {
-          growth: growthLabel,
-          margin: marginLabel,
-          score: scoreLabel,
-          verdict: verdictLabel,
-          emoji: verdictEmoji,
-        },
-      ),
+      verdictLabel === 'PASS'
+        ? makeToken(
+            'calc_out.burn_multiple_rule_of_40.row.comparison',
+            'Comparison: ' +
+              growthLabel +
+              '% growth + ' +
+              marginLabel +
+              '% margin = ' +
+              scoreLabel +
+              ' (Rule of 40) → ' +
+              verdictEmoji +
+              ' PASS',
+            { growth: growthLabel, margin: marginLabel, score: scoreLabel, emoji: verdictEmoji },
+          )
+        : verdictLabel === 'borderline'
+        ? makeToken(
+            'calc_out.burn_multiple_rule_of_40.row.comparison_borderline',
+            'Comparison: ' +
+              growthLabel +
+              '% growth + ' +
+              marginLabel +
+              '% margin = ' +
+              scoreLabel +
+              ' (Rule of 40) → ' +
+              verdictEmoji +
+              ' borderline',
+            { growth: growthLabel, margin: marginLabel, score: scoreLabel, emoji: verdictEmoji },
+          )
+        : verdictLabel === 'below'
+        ? makeToken(
+            'calc_out.burn_multiple_rule_of_40.row.comparison_below',
+            'Comparison: ' +
+              growthLabel +
+              '% growth + ' +
+              marginLabel +
+              '% margin = ' +
+              scoreLabel +
+              ' (Rule of 40) → ' +
+              verdictEmoji +
+              ' below',
+            { growth: growthLabel, margin: marginLabel, score: scoreLabel, emoji: verdictEmoji },
+          )
+        : makeToken(
+            'calc_out.burn_multiple_rule_of_40.row.comparison_fail',
+            'Comparison: ' +
+              growthLabel +
+              '% growth + ' +
+              marginLabel +
+              '% margin = ' +
+              scoreLabel +
+              ' (Rule of 40) → ' +
+              verdictEmoji +
+              ' fail',
+            { growth: growthLabel, margin: marginLabel, score: scoreLabel, emoji: verdictEmoji },
+          ),
     );
   }
 
@@ -402,76 +442,76 @@ function calculateBurnMultiple(inputs: Record<string, string>): string[] {
 
 const customFn =
   CALC_OUTPUT_MAKE_TOKEN_JS + `/* FFK-SERVER-DERIVED:start (generated from the server code by scripts/customfn-port.ts -- do not edit by hand) */
-try{let R=function(e){return Number.isNaN(e)?0:Math.max(0,e)},g=function(e,t){return e+t},v=function(e){return e>=40?{emoji:"🟢",label:"PASS — top-quartile efficiency"}:e>=25?{emoji:"🟡",label:"borderline — close to Rule of 40"}:e>=10?{emoji:"🟠",label:"below — needs improvement"}:{emoji:"🔴",label:"fail — burning without growth"}},s=function(e,t){return t<=0?1/0:e/t},y=function(e){return e<1?{emoji:"🟢",label:"great — <$1 burned per $1 ARR"}:e<1.5?{emoji:"🟡",label:"good — efficient growth"}:e<3?{emoji:"🟠",label:"concerning — needs tightening"}:{emoji:"🔴",label:"inefficient — too much burn"}},$=function(e,t){const l=e>=40,n=t>=0;return l&&n?{emoji:"🟢",label:"Stars (high growth + positive margin)"}:l&&!n?{emoji:"🟡",label:"Growers (high growth + negative margin)"}:!l&&n?{emoji:"🟡",label:"Profitable Plowhorses (low growth + positive margin)"}:{emoji:"🔴",label:"Zombies (low growth + negative margin)"}},w=function(e,t){if(!isFinite(e))return"— (no new ARR)";const n={seed:{great:2,good:3},a:{great:1.5,good:2},b:{great:1,good:1.5}}[t];return e<n.great?"🟢 top-quartile for "+t:e<n.good?"🟡 on par for "+t:"🟠 above median for "+t},j=function(e){const t=parseFloat(e.revenueGrowth)||0,l=parseFloat(e.profitMargin)||0,n=R(parseFloat(e.netBurn)||0),b=R(parseFloat(e.netNewARR)||0);if(t===0&&l===0&&n===0&&b===0)return[\`⏰ Burn Multiple / Rule of 40 Calculator
+try{let S=function(e){return Number.isNaN(e)?0:Math.max(0,e)},R=function(e,t){return e+t},B=function(e){return e>=40?{emoji:"🟢",label:"PASS — top-quartile efficiency"}:e>=25?{emoji:"🟡",label:"borderline — close to Rule of 40"}:e>=10?{emoji:"🟠",label:"below — needs improvement"}:{emoji:"🔴",label:"fail — burning without growth"}},g=function(e,t){return t<=0?1/0:e/t},F=function(e){return e<1?{emoji:"🟢",label:"great — <$1 burned per $1 ARR"}:e<1.5?{emoji:"🟡",label:"good — efficient growth"}:e<3?{emoji:"🟠",label:"concerning — needs tightening"}:{emoji:"🔴",label:"inefficient — too much burn"}},C=function(e,t){const l=e>=40,o=t>=0;return l&&o?{emoji:"🟢",label:"Stars (high growth + positive margin)"}:l&&!o?{emoji:"🟡",label:"Growers (high growth + negative margin)"}:!l&&o?{emoji:"🟡",label:"Profitable Plowhorses (low growth + positive margin)"}:{emoji:"🔴",label:"Zombies (low growth + negative margin)"}},v=function(e,t){if(!isFinite(e))return"— (no new ARR)";const o={seed:{great:2,good:3},a:{great:1.5,good:2},b:{great:1,good:1.5}}[t];return e<o.great?"🟢 top-quartile for "+t:e<o.good?"🟡 on par for "+t:"🟠 above median for "+t},G=function(e){const t=parseFloat(e.revenueGrowth)||0,l=parseFloat(e.profitMargin)||0,o=S(parseFloat(e.netBurn)||0),w=S(parseFloat(e.netNewARR)||0);if(t===0&&l===0&&o===0&&w===0)return[\`⏰ Burn Multiple / Rule of 40 Calculator
 
-💰 Enter revenue growth, profit margin, net burn, and net new ARR to see Rule of 40 score and Burn Multiple.\`];const f=g(t,l),q=v(f),_=s(n,b),A=y(_),a=$(t,l),p=i=>i.toLocaleString("en-US",{maximumFractionDigits:0}),P=i=>"$"+p(i),u=i=>i.toFixed(1)+"%",m=i=>isFinite(i)?i.toFixed(2):"∞",F=r("calc_out.burn_multiple_rule_of_40.row.quad_margin","Margin →"),G=r("calc_out.burn_multiple_rule_of_40.row.quad_negative","Negative"),N=r("calc_out.burn_multiple_rule_of_40.row.quad_positive","Positive"),C=r("calc_out.burn_multiple_rule_of_40.row.quad_growth_high","Growth High"),V=r("calc_out.burn_multiple_rule_of_40.row.quad_growers","Growers"),E=r("calc_out.burn_multiple_rule_of_40.row.quad_stars","Stars"),I=r("calc_out.burn_multiple_rule_of_40.row.quad_low","Low"),x=r("calc_out.burn_multiple_rule_of_40.row.quad_zombies","Zombies"),H=r("calc_out.burn_multiple_rule_of_40.row.quad_plowhorses","Plowhorses");let o="";t>=40?(o+="                "+F+\`
-\`,o+="              "+G+"        "+N+\`
-\`,o+=\`            ┌─────────────┬─────────────┐
-\`,o+=C+" │  "+V+" "+(a.label.includes("Growers")?"◀":" ")+"   │   "+E+" "+(a.label.includes("Stars")?"◀":" ")+\`  │
-\`,o+=\`            ├─────────────┼─────────────┤
-\`,o+="       "+I+"  │  "+x+"    │  "+H+\` │
-\`,o+="            └─────────────┴─────────────┘"):(o+="                "+F+\`
-\`,o+="              "+G+"        "+N+\`
-\`,o+=\`            ┌─────────────┬─────────────┐
-\`,o+=C+" │  "+V+"    │   "+E+\`     │
-\`,o+=\`            ├─────────────┼─────────────┤
-\`,o+="       "+I+"  │  "+x+" "+(a.label.includes("Zombies")?"◀":" ")+"  │  "+H+" "+(a.label.includes("Plowhorses")?"◀":" ")+\`│
-\`,o+="            └─────────────┴─────────────┘");const D=b*2,fr=s(n,D),pr=g(t,l+20),Y=n/2,dr=s(Y,b),Z=n+5e6,gr=s(n,Z),wr=n;let d;!isFinite(_)||_>3?d=r("calc_out.burn_multiple_rule_of_40.row.tip_inefficient","💡 Tip: Burn Multiple >3 is inefficient. Either cut non-revenue-generating spend (overhead, R&D) or invest more in sales/marketing efficiency."):f<0?d=r("calc_out.burn_multiple_rule_of_40.row.tip_negative_rule40","💡 Tip: Rule of 40 below 0% — burning cash without growing fast enough. Refocus on product-market fit or fundraising."):f>=40&&isFinite(_)&&_<1.5?d=r("calc_out.burn_multiple_rule_of_40.row.tip_top_quartile","💡 Tip: Top-quartile efficiency. Use this in your fundraising narrative and consider raising at premium valuation."):d=r("calc_out.burn_multiple_rule_of_40.row.tip_healthy","💡 Tip: Healthy SaaS hits Rule of 40 with Burn Multiple <1.5. If you are <1, you are top-quartile. If >3, fix the model or extend runway before raising.");const z=P(b),O=u(t),U=u(l),J=u(f),c=m(_),S=w(_,"seed"),B=w(_,"a"),M=w(_,"b"),K=p(D),Q=m(fr),W=u(pr),X=p(Y),T=m(dr),k=p(Z),rr=m(gr),er=p(wr),tr=[r("calc_out.section.burn_multiple_calculator","⏰ Burn Multiple / Rule of 40 Calculator")+\`
+💰 Enter revenue growth, profit margin, net burn, and net new ARR to see Rule of 40 score and Burn Multiple.\`];const d=R(t,l),M=B(d),_=g(o,w),y=F(_),f=C(t,l),m=i=>i.toLocaleString("en-US",{maximumFractionDigits:0}),V=i=>"$"+m(i),u=i=>i.toFixed(1)+"%",q=i=>isFinite(i)?i.toFixed(2):"∞",E=r("calc_out.burn_multiple_rule_of_40.row.quad_margin","Margin →"),I=r("calc_out.burn_multiple_rule_of_40.row.quad_negative","Negative"),x=r("calc_out.burn_multiple_rule_of_40.row.quad_positive","Positive"),H=r("calc_out.burn_multiple_rule_of_40.row.quad_growth_high","Growth High"),D=r("calc_out.burn_multiple_rule_of_40.row.quad_growers","Growers"),Y=r("calc_out.burn_multiple_rule_of_40.row.quad_stars","Stars"),Z=r("calc_out.burn_multiple_rule_of_40.row.quad_low","Low"),z=r("calc_out.burn_multiple_rule_of_40.row.quad_zombies","Zombies"),O=r("calc_out.burn_multiple_rule_of_40.row.quad_plowhorses","Plowhorses");let n="";t>=40?(n+="                "+E+\`
+\`,n+="              "+I+"        "+x+\`
+\`,n+=\`            ┌─────────────┬─────────────┐
+\`,n+=H+" │  "+D+" "+(f.label.includes("Growers")?"◀":" ")+"   │   "+Y+" "+(f.label.includes("Stars")?"◀":" ")+\`  │
+\`,n+=\`            ├─────────────┼─────────────┤
+\`,n+="       "+Z+"  │  "+z+"    │  "+O+\` │
+\`,n+="            └─────────────┴─────────────┘"):(n+="                "+E+\`
+\`,n+="              "+I+"        "+x+\`
+\`,n+=\`            ┌─────────────┬─────────────┐
+\`,n+=H+" │  "+D+"    │   "+Y+\`     │
+\`,n+=\`            ├─────────────┼─────────────┤
+\`,n+="       "+Z+"  │  "+z+" "+(f.label.includes("Zombies")?"◀":" ")+"  │  "+O+" "+(f.label.includes("Plowhorses")?"◀":" ")+\`│
+\`,n+="            └─────────────┴─────────────┘");const U=w*2,fr=g(o,U),pr=R(t,l+20),J=o/2,gr=g(J,w),K=o+5e6,wr=g(o,K),dr=o;let h;!isFinite(_)||_>3?h=r("calc_out.burn_multiple_rule_of_40.row.tip_inefficient","💡 Tip: Burn Multiple >3 is inefficient. Either cut non-revenue-generating spend (overhead, R&D) or invest more in sales/marketing efficiency."):d<0?h=r("calc_out.burn_multiple_rule_of_40.row.tip_negative_rule40","💡 Tip: Rule of 40 below 0% — burning cash without growing fast enough. Refocus on product-market fit or fundraising."):d>=40&&isFinite(_)&&_<1.5?h=r("calc_out.burn_multiple_rule_of_40.row.tip_top_quartile","💡 Tip: Top-quartile efficiency. Use this in your fundraising narrative and consider raising at premium valuation."):h=r("calc_out.burn_multiple_rule_of_40.row.tip_healthy","💡 Tip: Healthy SaaS hits Rule of 40 with Burn Multiple <1.5. If you are <1, you are top-quartile. If >3, fix the model or extend runway before raising.");const Q=V(w),W=u(t),X=u(l),T=u(d),p=q(_),$=v(_,"seed"),j=v(_,"a"),L=v(_,"b"),k=m(U),rr=q(fr),er=u(pr),tr=m(J),or=q(gr),nr=m(K),lr=q(wr),ir=m(dr),ur=[r("calc_out.section.burn_multiple_calculator","⏰ Burn Multiple / Rule of 40 Calculator")+\`
 
 \`+r("calc_out.section.burn_multiple_metrics_snapshot","💰 Metrics Snapshot:")+\`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 • Revenue Growth:   \`+u(t)+\`
 • Profit Margin:    \`+u(l)+\`
-• Net Burn:         \`+P(n)+\`
-\`+r("calc_out.burn_multiple_rule_of_40.row.net_new_arr","• Net New ARR:      "+z,{value:z})+\`
+• Net Burn:         \`+V(o)+\`
+\`+r("calc_out.burn_multiple_rule_of_40.row.net_new_arr","• Net New ARR:      "+Q,{value:Q})+\`
 \`+r("calc_out.burn_multiple_rule_of_40.row.period_note","• Period:           implied quarterly (annualize if needed)")+\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 \`+r("calc_out.section.burn_multiple_rule_of_40","📐 Rule of 40 Result:")+\`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-• Sum:  \`+u(t)+" + "+u(l)+" = "+u(f)+\`
-\`+(q.label==="PASS — top-quartile efficiency"?r("calc_out.burn_multiple_rule_of_40.row.verdict_rule40_pass","• Verdict:  🟢 PASS — top-quartile efficiency"):q.label==="borderline — close to Rule of 40"?r("calc_out.burn_multiple_rule_of_40.row.verdict_rule40_borderline","• Verdict:  🟡 borderline — close to Rule of 40"):q.label==="below — needs improvement"?r("calc_out.burn_multiple_rule_of_40.row.verdict_rule40_below","• Verdict:  🟠 below — needs improvement"):r("calc_out.burn_multiple_rule_of_40.row.verdict_rule40_fail","• Verdict:  🔴 fail — burning without growth"))+\`
-\`+r("calc_out.burn_multiple_rule_of_40.row.rule40_breakdown","• Component breakdown:  Growth "+O+" + Margin "+U+" = "+J,{growth:O,margin:U,total:J})+\`
+• Sum:  \`+u(t)+" + "+u(l)+" = "+u(d)+\`
+\`+(M.label==="PASS — top-quartile efficiency"?r("calc_out.burn_multiple_rule_of_40.row.verdict_rule40_pass","• Verdict:  🟢 PASS — top-quartile efficiency"):M.label==="borderline — close to Rule of 40"?r("calc_out.burn_multiple_rule_of_40.row.verdict_rule40_borderline","• Verdict:  🟡 borderline — close to Rule of 40"):M.label==="below — needs improvement"?r("calc_out.burn_multiple_rule_of_40.row.verdict_rule40_below","• Verdict:  🟠 below — needs improvement"):r("calc_out.burn_multiple_rule_of_40.row.verdict_rule40_fail","• Verdict:  🔴 fail — burning without growth"))+\`
+\`+r("calc_out.burn_multiple_rule_of_40.row.rule40_breakdown","• Component breakdown:  Growth "+W+" + Margin "+X+" = "+T,{growth:W,margin:X,total:T})+\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 \`+r("calc_out.section.burn_multiple_result","🩺 Burn Multiple Result:")+\`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-\`+r("calc_out.burn_multiple_rule_of_40.row.burn_ratio","• Ratio:  $"+c+" burned per $1 of new ARR",{ratio:c})+\`
-\`+(A.label==="great — <$1 burned per $1 ARR"?r("calc_out.burn_multiple_rule_of_40.row.verdict_bm_great","• Verdict:  🟢 great — <$1 burned per $1 ARR"):A.label==="good — efficient growth"?r("calc_out.burn_multiple_rule_of_40.row.verdict_bm_good","• Verdict:  🟡 good — efficient growth"):A.label==="concerning — needs tightening"?r("calc_out.burn_multiple_rule_of_40.row.verdict_bm_concerning","• Verdict:  🟠 concerning — needs tightening"):r("calc_out.burn_multiple_rule_of_40.row.verdict_bm_inefficient","• Verdict:  🔴 inefficient — too much burn"))+\`
-\`+r("calc_out.burn_multiple_rule_of_40.row.capital_efficiency","• Capital efficiency:  Each $1 of new ARR costs $"+c+" in cash",{ratio:c})+\`
+\`+r("calc_out.burn_multiple_rule_of_40.row.burn_ratio","• Ratio:  $"+p+" burned per $1 of new ARR",{ratio:p})+\`
+\`+(y.label==="great — <$1 burned per $1 ARR"?r("calc_out.burn_multiple_rule_of_40.row.verdict_bm_great","• Verdict:  🟢 great — <$1 burned per $1 ARR"):y.label==="good — efficient growth"?r("calc_out.burn_multiple_rule_of_40.row.verdict_bm_good","• Verdict:  🟡 good — efficient growth"):y.label==="concerning — needs tightening"?r("calc_out.burn_multiple_rule_of_40.row.verdict_bm_concerning","• Verdict:  🟠 concerning — needs tightening"):r("calc_out.burn_multiple_rule_of_40.row.verdict_bm_inefficient","• Verdict:  🔴 inefficient — too much burn"))+\`
+\`+r("calc_out.burn_multiple_rule_of_40.row.capital_efficiency","• Capital efficiency:  Each $1 of new ARR costs $"+p+" in cash",{ratio:p})+\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 \`+r("calc_out.section.burn_multiple_quadrant","🎯 SaaS Health Quadrant:")+\`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-\`+(a.label==="Stars (high growth + positive margin)"?r("calc_out.burn_multiple_rule_of_40.row.quadrant_stars","• Your quadrant:  🟢 Stars (high growth + positive margin)"):a.label==="Growers (high growth + negative margin)"?r("calc_out.burn_multiple_rule_of_40.row.quadrant_growers","• Your quadrant:  🟡 Growers (high growth + negative margin)"):a.label==="Profitable Plowhorses (low growth + positive margin)"?r("calc_out.burn_multiple_rule_of_40.row.quadrant_plowhorses","• Your quadrant:  🟡 Profitable Plowhorses (low growth + positive margin)"):r("calc_out.burn_multiple_rule_of_40.row.quadrant_zombies","• Your quadrant:  🔴 Zombies (low growth + negative margin)"))+\`
-\`+o+\`
+\`+(f.label==="Stars (high growth + positive margin)"?r("calc_out.burn_multiple_rule_of_40.row.quadrant_stars","• Your quadrant:  🟢 Stars (high growth + positive margin)"):f.label==="Growers (high growth + negative margin)"?r("calc_out.burn_multiple_rule_of_40.row.quadrant_growers","• Your quadrant:  🟡 Growers (high growth + negative margin)"):f.label==="Profitable Plowhorses (low growth + positive margin)"?r("calc_out.burn_multiple_rule_of_40.row.quadrant_plowhorses","• Your quadrant:  🟡 Profitable Plowhorses (low growth + positive margin)"):r("calc_out.burn_multiple_rule_of_40.row.quadrant_zombies","• Your quadrant:  🔴 Zombies (low growth + negative margin)"))+\`
+\`+n+\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 \`+r("calc_out.section.burn_multiple_benchmarks","⚖️ Capital Efficiency Benchmarks:")+\`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-\`+(S==="🟢 top-quartile for seed"?r("calc_out.burn_multiple_rule_of_40.row.bench_seed_great","• Seed:        🟢 top-quartile for seed  (median Burn Multiple 2-3)"):S==="🟡 on par for seed"?r("calc_out.burn_multiple_rule_of_40.row.bench_seed_good","• Seed:        🟡 on par for seed  (median Burn Multiple 2-3)"):S==="🟠 above median for seed"?r("calc_out.burn_multiple_rule_of_40.row.bench_seed_median","• Seed:        🟠 above median for seed  (median Burn Multiple 2-3)"):r("calc_out.burn_multiple_rule_of_40.row.bench_seed_na","• Seed:        — (no new ARR)  (median Burn Multiple 2-3)"))+\`
-\`+(B==="🟢 top-quartile for a"?r("calc_out.burn_multiple_rule_of_40.row.bench_a_great","• Series A:    🟢 top-quartile for a  (median Burn Multiple 1.5-2)"):B==="🟡 on par for a"?r("calc_out.burn_multiple_rule_of_40.row.bench_a_good","• Series A:    🟡 on par for a  (median Burn Multiple 1.5-2)"):B==="🟠 above median for a"?r("calc_out.burn_multiple_rule_of_40.row.bench_a_median","• Series A:    🟠 above median for a  (median Burn Multiple 1.5-2)"):r("calc_out.burn_multiple_rule_of_40.row.bench_a_na","• Series A:    — (no new ARR)  (median Burn Multiple 1.5-2)"))+\`
-\`+(M==="🟢 top-quartile for b"?r("calc_out.burn_multiple_rule_of_40.row.bench_b_great","• Series B+:   🟢 top-quartile for b  (median Burn Multiple 1-1.5)"):M==="🟡 on par for b"?r("calc_out.burn_multiple_rule_of_40.row.bench_b_good","• Series B+:   🟡 on par for b  (median Burn Multiple 1-1.5)"):M==="🟠 above median for b"?r("calc_out.burn_multiple_rule_of_40.row.bench_b_median","• Series B+:   🟠 above median for b  (median Burn Multiple 1-1.5)"):r("calc_out.burn_multiple_rule_of_40.row.bench_b_na","• Series B+:   — (no new ARR)  (median Burn Multiple 1-1.5)"))+\`
-\`+r("calc_out.burn_multiple_rule_of_40.row.your_ratio","• Your ratio:  $"+c+" per $1 ARR",{ratio:c})+\`
+\`+($==="🟢 top-quartile for seed"?r("calc_out.burn_multiple_rule_of_40.row.bench_seed_great","• Seed:        🟢 top-quartile for seed  (median Burn Multiple 2-3)"):$==="🟡 on par for seed"?r("calc_out.burn_multiple_rule_of_40.row.bench_seed_good","• Seed:        🟡 on par for seed  (median Burn Multiple 2-3)"):$==="🟠 above median for seed"?r("calc_out.burn_multiple_rule_of_40.row.bench_seed_median","• Seed:        🟠 above median for seed  (median Burn Multiple 2-3)"):r("calc_out.burn_multiple_rule_of_40.row.bench_seed_na","• Seed:        — (no new ARR)  (median Burn Multiple 2-3)"))+\`
+\`+(j==="🟢 top-quartile for a"?r("calc_out.burn_multiple_rule_of_40.row.bench_a_great","• Series A:    🟢 top-quartile for a  (median Burn Multiple 1.5-2)"):j==="🟡 on par for a"?r("calc_out.burn_multiple_rule_of_40.row.bench_a_good","• Series A:    🟡 on par for a  (median Burn Multiple 1.5-2)"):j==="🟠 above median for a"?r("calc_out.burn_multiple_rule_of_40.row.bench_a_median","• Series A:    🟠 above median for a  (median Burn Multiple 1.5-2)"):r("calc_out.burn_multiple_rule_of_40.row.bench_a_na","• Series A:    — (no new ARR)  (median Burn Multiple 1.5-2)"))+\`
+\`+(L==="🟢 top-quartile for b"?r("calc_out.burn_multiple_rule_of_40.row.bench_b_great","• Series B+:   🟢 top-quartile for b  (median Burn Multiple 1-1.5)"):L==="🟡 on par for b"?r("calc_out.burn_multiple_rule_of_40.row.bench_b_good","• Series B+:   🟡 on par for b  (median Burn Multiple 1-1.5)"):L==="🟠 above median for b"?r("calc_out.burn_multiple_rule_of_40.row.bench_b_median","• Series B+:   🟠 above median for b  (median Burn Multiple 1-1.5)"):r("calc_out.burn_multiple_rule_of_40.row.bench_b_na","• Series B+:   — (no new ARR)  (median Burn Multiple 1-1.5)"))+\`
+\`+r("calc_out.burn_multiple_rule_of_40.row.your_ratio","• Your ratio:  $"+p+" per $1 ARR",{ratio:p})+\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 \`+r("calc_out.section.what_if_scenarios","🔄 What-If Scenarios:")+\`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-\`+r("calc_out.burn_multiple_rule_of_40.row.whatif_double_growth","• 2× growth (new ARR $"+K+"):       Burn Multiple $"+Q+" per $1 ARR",{arr:K,ratio:Q})+\`
-\`+r("calc_out.burn_multiple_rule_of_40.row.whatif_margin_20pp","• Improve margin by 20pp:        Rule of 40 → "+W,{score:W})+\`
-\`+r("calc_out.burn_multiple_rule_of_40.row.whatif_cut_burn_50","• Cut burn 50% ($"+X+"):           Burn Multiple $"+T+" per $1 ARR",{burn:X,ratio:T})+\`
-\`+r("calc_out.burn_multiple_rule_of_40.row.whatif_add_5m_arr","• Add $5M ARR (new ARR $"+k+"):    Burn Multiple $"+rr+" per $1 ARR",{arr:k,ratio:rr})+\`
-\`+r("calc_out.burn_multiple_rule_of_40.row.whatif_aim_bm_under_1","• Aim for Burn Multiple <1:      requires net new ARR > $"+er,{arr:er})+\`
+\`+r("calc_out.burn_multiple_rule_of_40.row.whatif_double_growth","• 2× growth (new ARR $"+k+"):       Burn Multiple $"+rr+" per $1 ARR",{arr:k,ratio:rr})+\`
+\`+r("calc_out.burn_multiple_rule_of_40.row.whatif_margin_20pp","• Improve margin by 20pp:        Rule of 40 → "+er,{score:er})+\`
+\`+r("calc_out.burn_multiple_rule_of_40.row.whatif_cut_burn_50","• Cut burn 50% ($"+tr+"):           Burn Multiple $"+or+" per $1 ARR",{burn:tr,ratio:or})+\`
+\`+r("calc_out.burn_multiple_rule_of_40.row.whatif_add_5m_arr","• Add $5M ARR (new ARR $"+nr+"):    Burn Multiple $"+lr+" per $1 ARR",{arr:nr,ratio:lr})+\`
+\`+r("calc_out.burn_multiple_rule_of_40.row.whatif_aim_bm_under_1","• Aim for Burn Multiple <1:      requires net new ARR > $"+ir,{arr:ir})+\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-\`+d],nr=[{g:50,m:-20},{g:100,m:-20},{g:150,m:0},{g:200,m:10},{g:300,m:20}];for(let i=0;i<nr.length;i++){const h=nr[i],or=g(h.g,h.m),lr=v(or),ir=String(h.g),ur=String(h.m),_r=u(or),ar=lr.label.split(" — ")[0],cr=lr.emoji;tr.push(r("calc_out.burn_multiple_rule_of_40.row.comparison","Comparison: "+ir+"% growth + "+ur+"% margin = "+_r+" (Rule of 40) → "+cr+" "+ar,{growth:ir,margin:ur,score:_r,verdict:ar,emoji:cr}))}return tr},L=function(e,t,l){var n=br(e);return Array.isArray(n)?n.join(\`
-\`):String(n)};var mr=R,hr=g,Rr=v,vr=s,qr=y,Ar=$,Sr=w,Br=j,Mr=L,r=tk,sr='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',r=new Function("return "+sr)(),br=function(e){return j(e)};return[L(inputs,pick,fill)]}finally{}
+\`+h],_r=[{g:50,m:-20},{g:100,m:-20},{g:150,m:0},{g:200,m:10},{g:300,m:20}];for(let i=0;i<_r.length;i++){const A=_r[i],ar=R(A.g,A.m),cr=B(ar),a=String(A.g),c=String(A.m),s=u(ar),P=cr.label.split(" — ")[0],b=cr.emoji;ur.push(P==="PASS"?r("calc_out.burn_multiple_rule_of_40.row.comparison","Comparison: "+a+"% growth + "+c+"% margin = "+s+" (Rule of 40) → "+b+" PASS",{growth:a,margin:c,score:s,emoji:b}):P==="borderline"?r("calc_out.burn_multiple_rule_of_40.row.comparison_borderline","Comparison: "+a+"% growth + "+c+"% margin = "+s+" (Rule of 40) → "+b+" borderline",{growth:a,margin:c,score:s,emoji:b}):P==="below"?r("calc_out.burn_multiple_rule_of_40.row.comparison_below","Comparison: "+a+"% growth + "+c+"% margin = "+s+" (Rule of 40) → "+b+" below",{growth:a,margin:c,score:s,emoji:b}):r("calc_out.burn_multiple_rule_of_40.row.comparison_fail","Comparison: "+a+"% growth + "+c+"% margin = "+s+" (Rule of 40) → "+b+" fail",{growth:a,margin:c,score:s,emoji:b}))}return ur},N=function(e,t,l){var o=br(e);return Array.isArray(o)?o.join(\`
+\`):String(o)};var mr=S,hr=R,Rr=B,vr=g,qr=F,Ar=C,Sr=v,Br=G,Mr=N,r=tk,sr='function tk(c,f,p){var q={};Object.keys(p||{}).forEach(function(k){q[k]=String(p[k])});var s=Object.keys(q).length?JSON.stringify(q):"";var j=s?"{"+s.slice(1,s.length-1).replace(/[{]/g,"\\\\\\\\u007b").replace(/[}]/g,"\\\\\\\\u007d")+"}":"";return "$"+c+j+"|"+String(f).replace(/\\\\|/g,"｜")+"|"}',r=new Function("return "+sr)(),br=function(e){return G(e)};return[N(inputs,pick,fill)]}finally{}
 /* FFK-SERVER-DERIVED:end */`;
 
 // ============== Engine ==============
@@ -521,7 +561,7 @@ const engine: ToolEngine = {
   generate(inputs: Record<string, string>): string[] {
     return calculateBurnMultiple(inputs);
   },
-  staticExamples: ['$calc_out.section.burn_multiple_calculator|⏰ Burn Multiple / Rule of 40 Calculator|\n\n$calc_out.section.burn_multiple_metrics_snapshot|💰 Metrics Snapshot:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• Revenue Growth:   100.0%\n• Profit Margin:    -20.0%\n• Net Burn:         $2,000,000\n$calc_out.burn_multiple_rule_of_40.row.net_new_arr{"value":"$1,500,000"}|• Net New ARR:      $1,500,000|\n$calc_out.burn_multiple_rule_of_40.row.period_note|• Period:           implied quarterly (annualize if needed)|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.burn_multiple_rule_of_40|📐 Rule of 40 Result:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• Sum:  100.0% + -20.0% = 80.0%\n$calc_out.burn_multiple_rule_of_40.row.verdict_rule40_pass|• Verdict:  🟢 PASS — top-quartile efficiency|\n$calc_out.burn_multiple_rule_of_40.row.rule40_breakdown{"growth":"100.0%","margin":"-20.0%","total":"80.0%"}|• Component breakdown:  Growth 100.0% + Margin -20.0% = 80.0%|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.burn_multiple_result|🩺 Burn Multiple Result:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.burn_multiple_rule_of_40.row.burn_ratio{"ratio":"1.33"}|• Ratio:  $1.33 burned per $1 of new ARR|\n$calc_out.burn_multiple_rule_of_40.row.verdict_bm_good|• Verdict:  🟡 good — efficient growth|\n$calc_out.burn_multiple_rule_of_40.row.capital_efficiency{"ratio":"1.33"}|• Capital efficiency:  Each $1 of new ARR costs $1.33 in cash|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.burn_multiple_quadrant|🎯 SaaS Health Quadrant:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.burn_multiple_rule_of_40.row.quadrant_growers|• Your quadrant:  🟡 Growers (high growth + negative margin)|\n                $calc_out.burn_multiple_rule_of_40.row.quad_margin|Margin →|\n              $calc_out.burn_multiple_rule_of_40.row.quad_negative|Negative|        $calc_out.burn_multiple_rule_of_40.row.quad_positive|Positive|\n            ┌─────────────┬─────────────┐\n$calc_out.burn_multiple_rule_of_40.row.quad_growth_high|Growth High| │  $calc_out.burn_multiple_rule_of_40.row.quad_growers|Growers| ◀   │   $calc_out.burn_multiple_rule_of_40.row.quad_stars|Stars|    │\n            ├─────────────┼─────────────┤\n       $calc_out.burn_multiple_rule_of_40.row.quad_low|Low|  │  $calc_out.burn_multiple_rule_of_40.row.quad_zombies|Zombies|    │  $calc_out.burn_multiple_rule_of_40.row.quad_plowhorses|Plowhorses| │\n            └─────────────┴─────────────┘\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.burn_multiple_benchmarks|⚖️ Capital Efficiency Benchmarks:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.burn_multiple_rule_of_40.row.bench_seed_great|• Seed:        🟢 top-quartile for seed  (median Burn Multiple 2-3)|\n$calc_out.burn_multiple_rule_of_40.row.bench_a_great|• Series A:    🟢 top-quartile for a  (median Burn Multiple 1.5-2)|\n$calc_out.burn_multiple_rule_of_40.row.bench_b_good|• Series B+:   🟡 on par for b  (median Burn Multiple 1-1.5)|\n$calc_out.burn_multiple_rule_of_40.row.your_ratio{"ratio":"1.33"}|• Your ratio:  $1.33 per $1 ARR|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.what_if_scenarios|🔄 What-If Scenarios:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.burn_multiple_rule_of_40.row.whatif_double_growth{"arr":"3,000,000","ratio":"0.67"}|• 2× growth (new ARR $3,000,000):       Burn Multiple $0.67 per $1 ARR|\n$calc_out.burn_multiple_rule_of_40.row.whatif_margin_20pp{"score":"100.0%"}|• Improve margin by 20pp:        Rule of 40 → 100.0%|\n$calc_out.burn_multiple_rule_of_40.row.whatif_cut_burn_50{"burn":"1,000,000","ratio":"0.67"}|• Cut burn 50% ($1,000,000):           Burn Multiple $0.67 per $1 ARR|\n$calc_out.burn_multiple_rule_of_40.row.whatif_add_5m_arr{"arr":"7,000,000","ratio":"0.29"}|• Add $5M ARR (new ARR $7,000,000):    Burn Multiple $0.29 per $1 ARR|\n$calc_out.burn_multiple_rule_of_40.row.whatif_aim_bm_under_1{"arr":"2,000,000"}|• Aim for Burn Multiple <1:      requires net new ARR > $2,000,000|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.burn_multiple_rule_of_40.row.tip_top_quartile|💡 Tip: Top-quartile efficiency. Use this in your fundraising narrative and consider raising at premium valuation.|\n$calc_out.burn_multiple_rule_of_40.row.comparison{"growth":"50","margin":"-20","score":"30.0%","verdict":"borderline","emoji":"🟡"}|Comparison: 50% growth + -20% margin = 30.0% (Rule of 40) → 🟡 borderline|\n$calc_out.burn_multiple_rule_of_40.row.comparison{"growth":"100","margin":"-20","score":"80.0%","verdict":"PASS","emoji":"🟢"}|Comparison: 100% growth + -20% margin = 80.0% (Rule of 40) → 🟢 PASS|\n$calc_out.burn_multiple_rule_of_40.row.comparison{"growth":"150","margin":"0","score":"150.0%","verdict":"PASS","emoji":"🟢"}|Comparison: 150% growth + 0% margin = 150.0% (Rule of 40) → 🟢 PASS|\n$calc_out.burn_multiple_rule_of_40.row.comparison{"growth":"200","margin":"10","score":"210.0%","verdict":"PASS","emoji":"🟢"}|Comparison: 200% growth + 10% margin = 210.0% (Rule of 40) → 🟢 PASS|\n$calc_out.burn_multiple_rule_of_40.row.comparison{"growth":"300","margin":"20","score":"320.0%","verdict":"PASS","emoji":"🟢"}|Comparison: 300% growth + 20% margin = 320.0% (Rule of 40) → 🟢 PASS|'],
+  staticExamples: ['$calc_out.section.burn_multiple_calculator|⏰ Burn Multiple / Rule of 40 Calculator|\n\n$calc_out.section.burn_multiple_metrics_snapshot|💰 Metrics Snapshot:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• Revenue Growth:   100.0%\n• Profit Margin:    -20.0%\n• Net Burn:         $2,000,000\n$calc_out.burn_multiple_rule_of_40.row.net_new_arr{"value":"$1,500,000"}|• Net New ARR:      $1,500,000|\n$calc_out.burn_multiple_rule_of_40.row.period_note|• Period:           implied quarterly (annualize if needed)|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.burn_multiple_rule_of_40|📐 Rule of 40 Result:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• Sum:  100.0% + -20.0% = 80.0%\n$calc_out.burn_multiple_rule_of_40.row.verdict_rule40_pass|• Verdict:  🟢 PASS — top-quartile efficiency|\n$calc_out.burn_multiple_rule_of_40.row.rule40_breakdown{"growth":"100.0%","margin":"-20.0%","total":"80.0%"}|• Component breakdown:  Growth 100.0% + Margin -20.0% = 80.0%|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.burn_multiple_result|🩺 Burn Multiple Result:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.burn_multiple_rule_of_40.row.burn_ratio{"ratio":"1.33"}|• Ratio:  $1.33 burned per $1 of new ARR|\n$calc_out.burn_multiple_rule_of_40.row.verdict_bm_good|• Verdict:  🟡 good — efficient growth|\n$calc_out.burn_multiple_rule_of_40.row.capital_efficiency{"ratio":"1.33"}|• Capital efficiency:  Each $1 of new ARR costs $1.33 in cash|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.burn_multiple_quadrant|🎯 SaaS Health Quadrant:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.burn_multiple_rule_of_40.row.quadrant_growers|• Your quadrant:  🟡 Growers (high growth + negative margin)|\n                $calc_out.burn_multiple_rule_of_40.row.quad_margin|Margin →|\n              $calc_out.burn_multiple_rule_of_40.row.quad_negative|Negative|        $calc_out.burn_multiple_rule_of_40.row.quad_positive|Positive|\n            ┌─────────────┬─────────────┐\n$calc_out.burn_multiple_rule_of_40.row.quad_growth_high|Growth High| │  $calc_out.burn_multiple_rule_of_40.row.quad_growers|Growers| ◀   │   $calc_out.burn_multiple_rule_of_40.row.quad_stars|Stars|    │\n            ├─────────────┼─────────────┤\n       $calc_out.burn_multiple_rule_of_40.row.quad_low|Low|  │  $calc_out.burn_multiple_rule_of_40.row.quad_zombies|Zombies|    │  $calc_out.burn_multiple_rule_of_40.row.quad_plowhorses|Plowhorses| │\n            └─────────────┴─────────────┘\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.burn_multiple_benchmarks|⚖️ Capital Efficiency Benchmarks:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.burn_multiple_rule_of_40.row.bench_seed_great|• Seed:        🟢 top-quartile for seed  (median Burn Multiple 2-3)|\n$calc_out.burn_multiple_rule_of_40.row.bench_a_great|• Series A:    🟢 top-quartile for a  (median Burn Multiple 1.5-2)|\n$calc_out.burn_multiple_rule_of_40.row.bench_b_good|• Series B+:   🟡 on par for b  (median Burn Multiple 1-1.5)|\n$calc_out.burn_multiple_rule_of_40.row.your_ratio{"ratio":"1.33"}|• Your ratio:  $1.33 per $1 ARR|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.section.what_if_scenarios|🔄 What-If Scenarios:|\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n$calc_out.burn_multiple_rule_of_40.row.whatif_double_growth{"arr":"3,000,000","ratio":"0.67"}|• 2× growth (new ARR $3,000,000):       Burn Multiple $0.67 per $1 ARR|\n$calc_out.burn_multiple_rule_of_40.row.whatif_margin_20pp{"score":"100.0%"}|• Improve margin by 20pp:        Rule of 40 → 100.0%|\n$calc_out.burn_multiple_rule_of_40.row.whatif_cut_burn_50{"burn":"1,000,000","ratio":"0.67"}|• Cut burn 50% ($1,000,000):           Burn Multiple $0.67 per $1 ARR|\n$calc_out.burn_multiple_rule_of_40.row.whatif_add_5m_arr{"arr":"7,000,000","ratio":"0.29"}|• Add $5M ARR (new ARR $7,000,000):    Burn Multiple $0.29 per $1 ARR|\n$calc_out.burn_multiple_rule_of_40.row.whatif_aim_bm_under_1{"arr":"2,000,000"}|• Aim for Burn Multiple <1:      requires net new ARR > $2,000,000|\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n$calc_out.burn_multiple_rule_of_40.row.tip_top_quartile|💡 Tip: Top-quartile efficiency. Use this in your fundraising narrative and consider raising at premium valuation.|\n$calc_out.burn_multiple_rule_of_40.row.comparison_borderline{"growth":"50","margin":"-20","score":"30.0%","emoji":"🟡"}|Comparison: 50% growth + -20% margin = 30.0% (Rule of 40) → 🟡 borderline|\n$calc_out.burn_multiple_rule_of_40.row.comparison{"growth":"100","margin":"-20","score":"80.0%","emoji":"🟢"}|Comparison: 100% growth + -20% margin = 80.0% (Rule of 40) → 🟢 PASS|\n$calc_out.burn_multiple_rule_of_40.row.comparison{"growth":"150","margin":"0","score":"150.0%","emoji":"🟢"}|Comparison: 150% growth + 0% margin = 150.0% (Rule of 40) → 🟢 PASS|\n$calc_out.burn_multiple_rule_of_40.row.comparison{"growth":"200","margin":"10","score":"210.0%","emoji":"🟢"}|Comparison: 200% growth + 10% margin = 210.0% (Rule of 40) → 🟢 PASS|\n$calc_out.burn_multiple_rule_of_40.row.comparison{"growth":"300","margin":"20","score":"320.0%","emoji":"🟢"}|Comparison: 300% growth + 20% margin = 320.0% (Rule of 40) → 🟢 PASS|'],
   faq: [
     {
       q: 'What is the Burn Multiple?',
