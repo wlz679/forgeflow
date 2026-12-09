@@ -143,24 +143,34 @@ function globalAsserts(data) {
 }
 // ⭐⭐ 基线台账（B1~B5）—— 钉的是**当前**分类器基线，改基线必须写明理由（不许无声改数）。
 //
-// ⚠️ 2026-11-27 P168 B3-18 形态①（24 引擎 · 72 行整行令牌化 + 81 个新 zh 模板落库）后重钉：
-//   · 783 → **749**（-34）：那 72 行里 **34 行**的 zh 卡片**一个英文词都不剩** ⇒ 整行离开混排行。
-//   · VAR 681 → **708**（+27）：另外 **26 行**只剩 ROI / CTR / KB / mo / P75 等**站内保留缩写**
-//     ⇒ 按分类器口径 = 「不该译」⇒ 仍算混排但降级为 VAR；另 **1 行**（freelance-tax L16）
-//     是**保留词表变长**的副作用（新模板 dpa_cost.row.break_even_body_reduce_dpas 里带了 "quarter"）
-//     ⇒ raw 一个字没改也降级为 VAR。
-//   · TERM_ENGINE_TEXT 91 → **18**（-73）：34 行离榜 + 39 行改判（26→VAR · 12→ENUM）
-//     ⇒ 91 - 34 - 39 = 18。
-//   · TERM_ENGINE_ENUM 11 → **23**（+12）：那 **12 行**的 token **params 里带英文运行时值**
-//     （{band} → 「🟢 Excellent」· {verb} → 「drops to」/「climb to」· {trend} → 「improvement」
-//     · {tier} → 「Low」/「High」/「Manager」）⇒ 改 zh 模板不够（模板只能原样插出枚举值）
-//     ⇒ 判为 TERM_ENGINE_ENUM（留给下一批的枚举分批）。
-//   · TERM_LOCALE 仍 = 0（结构性不可达，见分类器口径告警）。
+// ⭐ 谱系（每一跳都写明「哪一行为什么动」；断言 = 最后一行）：
+//   · B3-17 基线（783）：VAR 681 · TEXT 91 · ENUM 11 · LOCALE 0
+//   · c7253ab 形态①（24 引擎 / 72 行整行令牌化 + 81 条 zh 模板落库）⇒ 749：VAR 708 · TEXT 18 · ENUM 23
+//     - 34 行离榜（zh 卡片该行一个英文词都不剩）；26 行改判 VAR（只剩 ROI / CTR / KB 等站内保留缩写）；
+//       12 行改判 ENUM（params 里带英文运行时值 {band} / {verb} / {trend} / {tier}）。
+//   · cac90a2 Task 3（枚举拆 code，6 引擎）⇒ 740：VAR 709 · TEXT 19 · ENUM 12
+//     - ENUM 23 → 12：11 行的英文枚举值从 params 挪进「按分支选不同 code」⇒ 改判 / 离榜。
+//   · **本轮（复审修复轮 1：3 条枚举字面量补译）⇒ 737：VAR 706 · TEXT 19 · ENUM 12 · LOCALE 0**
+//     - **-3 行**：attrition_cost L2（Manager → 经理层）、equity_refresh L2 / L3（High → 高）
+//       这 3 行的 zh 卡片**一个英文词都不剩** ⇒ 离开混排行 ⇒ VAR 709 → 706。
+//     - 其余三类不变（TEXT 19 / ENUM 12 / LOCALE 0）⇒ 本轮补译只影响这 3 行。
+//     - 连带效应：保留词表规则①（zh locale 现值里的英文词 ⇒ 站内保留）少了 "manager"（635 → 634 词）；
+//       余下含 "High" 的行（ai-image-cost L2）因 "high" 仍被其它模板保留 ⇒ 分类不变。
+//
+// ⚠️ 为什么曾经出现「注释 708/18、断言 707/19」这种自相矛盾（2026-11-27 复审指出，已对齐）：
+//   · 708/18 是**第一次 build**（2 条漏译修复后、**尚未重建 dist**）的实测值；
+//   · 707/19 是**第二次 build**（重建 dist 后）的实测值。
+//   · 差别来自**保留词表规则①**：「quarter」译成「季度」后它退出保留词表
+//     ⇒ freelance_tax L16 从 VAR 回到 TERM_ENGINE_TEXT ⇒ VAR −1 / TEXT +1。
+//   · ⇒ 混排的**四分类拆分**会随落库内容漂移 ⇒ **必须以「最终 dist 构建」上的实测值为准**，
+//     且落库后**必须重建 dist 再复算**，否则报出来的数字别人 checkout 后复算不出来。
+//
+// ⚠️ TERM_LOCALE 仍 = 0（结构性不可达，见分类器口径告警：保留词表规则①让模板字面英文进不了 translatable）。
 const baseAsserts = (data) => [
-  { id: 'B1 totals.mixed = 749', ok: data.totals.mixed === 749, got: data.totals.mixed },
-  { id: 'B2 totals.VAR = 707', ok: data.totals.VAR === 707, got: data.totals.VAR },
+  { id: 'B1 totals.mixed = 737', ok: data.totals.mixed === 737, got: data.totals.mixed },
+  { id: 'B2 totals.VAR = 706', ok: data.totals.VAR === 706, got: data.totals.VAR },
   { id: 'B3 totals.TERM_ENGINE_TEXT = 19', ok: data.totals.TERM_ENGINE_TEXT === 19, got: data.totals.TERM_ENGINE_TEXT },
-  { id: 'B4 totals.TERM_ENGINE_ENUM = 23', ok: data.totals.TERM_ENGINE_ENUM === 23, got: data.totals.TERM_ENGINE_ENUM },
+  { id: 'B4 totals.TERM_ENGINE_ENUM = 12', ok: data.totals.TERM_ENGINE_ENUM === 12, got: data.totals.TERM_ENGINE_ENUM },
   { id: 'B5 totals.TERM_LOCALE = 0', ok: data.totals.TERM_LOCALE === 0, got: data.totals.TERM_LOCALE },
 ];
 const deltas = (a, b) => {
@@ -234,19 +244,24 @@ const SCENARIOS = [
   },
   {
     id: 'I2',
-    name: 'params 轴：把 dscr 那一行的枚举 params 改掉（改 dist 的 raw，不改渲染卡片）',
+    name: 'params 轴：把 cmp-roi 那一行的枚举 params 改掉（改 dist 的 raw，不改渲染卡片）',
     expectFail: ['SI2 params 轴：被改枚举的那一行仍判 TERM_ENGINE_ENUM（改了 ⇒ fromParam 分支有牙）'],
-    files: [{ kind: 'dist', slug: 'solopreneur-dscr-calculator' }],
+    files: [{ kind: 'dist', slug: 'solopreneur-cmp-roi-calculator' }],
     assertRow: null,
     apply() {
-      const p = resolve(SHADOW_DIST, 'zh', 'solopreneur-dscr-calculator', 'index.html');
+      // ⚠️ 2026-11-27（复审修复轮 1）：锚点从 dscr 的 {"tag":" qualifies"} 换成 cmp-roi 的 {"band":"Excellent"}。
+      //   原因：cac90a2（Task 3 枚举拆 code）把 dscr 的英文枚举从 params 挪进了「按分支选不同 code」
+      //   ⇒ dscr 页的 raw 里已经没有 tag 参数 ⇒ 旧锚点找不到 ⇒ 场景直接抛错（不是判据变红，是台子坏了）。
+      //   ⚠️ 选 cmp-roi 的 band 值还有个好处：它是**字符串**参数 ⇒ 对齐守卫只校验 params 的**数值**
+      //   ⇒ 改它不会让分类器输出「对齐异常（不给数字）」⇒ 场景仍能测到 fromParam 分支。
+      const p = resolve(SHADOW_DIST, 'zh', 'solopreneur-cmp-roi-calculator', 'index.html');
       const html = readFileSync(p, 'utf8');
-      const out = replaceRawParam(html, '&#34;tag&#34;:&#34; qualifies&#34;', '&#34;tag&#34;:&#34; 达标&#34;');
+      const out = replaceRawParam(html, '&#34;band&#34;:&#34;Excellent&#34;', '&#34;band&#34;:&#34; 达标&#34;');
       writeFileSync(p, out, 'utf8');
     },
     // 该场景的断言单独写（要看「哪一行被改了」）
     custom(res, base) {
-      const affected = res.json.rows.find((r) => r.slug === 'solopreneur-dscr-calculator' && r.raw.includes('达标'));
+      const affected = res.json.rows.find((r) => r.slug === 'solopreneur-cmp-roi-calculator' && r.raw.includes('达标'));
       const chg = changedRows(base, res.json);
       return [{
         id: 'SI2 params 轴：被改枚举的那一行仍判 TERM_ENGINE_ENUM（改了 ⇒ fromParam 分支有牙）',
@@ -286,7 +301,7 @@ if (!existsSync(resolve(ROOT, 'dist', 'zh'))) {
   process.exit(1);
 }
 const repoZhShaBefore = sha(resolve(REPO_LOCALE, 'zh.json'));
-const repoDistShaBefore = sha(resolve(ROOT, 'dist', 'zh', 'solopreneur-dscr-calculator', 'index.html'));
+const repoDistShaBefore = sha(resolve(ROOT, 'dist', 'zh', 'solopreneur-cmp-roi-calculator', 'index.html'));
 makeSandbox();
 
 const base = runClassify(CLASSIFIER, shadowArgs());
@@ -337,11 +352,11 @@ for (const sc of SCENARIOS) {
 
 // 仓库自身必须**只读**
 const repoZhShaAfter = sha(resolve(REPO_LOCALE, 'zh.json'));
-const repoDistShaAfter = sha(resolve(ROOT, 'dist', 'zh', 'solopreneur-dscr-calculator', 'index.html'));
+const repoDistShaAfter = sha(resolve(ROOT, 'dist', 'zh', 'solopreneur-cmp-roi-calculator', 'index.html'));
 const repoUntouched = repoZhShaBefore === repoZhShaAfter && repoDistShaBefore === repoDistShaAfter;
 console.log('');
 console.log('  ⇒ 仓库只读校验：src/i18n/locales/zh.json ' + (repoZhShaBefore === repoZhShaAfter ? '✔ 未被改' : '✘ 被改了') +
-  ' · dist/zh/solopreneur-dscr-calculator ' + (repoDistShaBefore === repoDistShaAfter ? '✔ 未被改' : '✘ 被改了'));
+  ' · dist/zh/solopreneur-cmp-roi-calculator ' + (repoDistShaBefore === repoDistShaAfter ? '✔ 未被改' : '✘ 被改了'));
 if (!repoUntouched) allOk = false;
 rmSync(SANDBOX, { recursive: true, force: true });
 console.log(allOk ? '✔ 全部变异自检通过（影子沙箱已清理）' : '✗ 有变异自检未通过');

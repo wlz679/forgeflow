@@ -285,6 +285,25 @@ const TEMPLATE_FIXES: Record<string, { en: string; zh: string }> = {
     en: '• Drop lowest-margin tier (none):   refocus on profitable tiers',
     zh: '• 砍掉毛利率最低的档位（无）：   聚焦到更赚钱的档位',
   },
+  // ⭐ P168 B3-18 复审修复轮 1（2026-11-27）：3 条 zh 模板**漏译了 select 枚举字面量**（用户可见）。
+  //   · `Manager` = attrition_cost 的 role_level 枚举值（['IC','Manager']）⇒ 同引擎**既有**
+  //     attrition_cost.row.tip 已把它译作「经理层」⇒ 这里也必须译（house style）。
+  //   · `High` = equity_refresh 的 role_criticality 枚举值（['High','Med','Low']）⇒ 必须译
+  //     （与控制器上一轮已要求修的 `Low`→「低」**同枚举**：三个档位只译了 Low、漏了 High）。
+  //   ⚠️ en 值**逐字照抄** locale 现值 ⇒ 英文页一个字都不改（只改 zh）。
+  //   ⚠️ 改已落库的键一律走本工具（TEMPLATE_FIXES = 原地改值，位置不变）⇒ locale 键序不破。
+  'calc_out.attrition_cost.row.whatif_body': {
+    en: '🔄 What-If: if role is Manager, lost prod = {lost} → total = {total} ({pct})',
+    zh: '🔄 假设分析: 如果岗位是经理层，生产力损失 = {lost} → 合计 = {total}（{pct}）',
+  },
+  'calc_out.equity_refresh.row.whatif_body': {
+    en: '🔄 What-If: if criticality is High, refresh = {shares} shares ({dilution} dilution)',
+    zh: '🔄 假设分析: 若岗位关键度是高，续授 = {shares} 股（稀释率 {dilution}）',
+  },
+  'calc_out.equity_refresh.row.break_even_body': {
+    en: '⚖️ Break-Even: to hit 🟢 Excellent (≥0.20% dilution), need 20,000+ shares — bump criticality to High (target 28,125+ shares)',
+    zh: '⚖️ 盈亏平衡: 要达到 🟢 优秀（稀释率 ≥0.20%），需要 20,000+ 股 —— 把岗位关键度提到高（目标 28,125+ 股）',
+  },
 };
 function placeholders(s: string): string[] {
   const out: string[] = [];
