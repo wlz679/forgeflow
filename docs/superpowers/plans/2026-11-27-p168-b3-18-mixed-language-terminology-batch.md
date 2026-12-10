@@ -367,6 +367,8 @@ Run: `cmd.exe /c "set SKIP_INDEXNOW=1&& pnpm build:full"`（**构建期间不跑
 Then: `node tests/scripts/p168-mixed-language-classify.mjs`
 Expected: 构建 438 页；混排行 **783 → 711**（销账 72 行）；`TERM_ENGINE_TEXT 91 → 19`；`TERM_ENGINE_ENUM 11`（Task 3 再销）；`VAR 681` 不变
 
+> ⚠️ **口径订正（2026-12-10 实测 · 计划原口径作废）**：本步实测 **783 → 749**（销账 **34** 行）· `TERM_ENGINE_TEXT 91 → 19` · `TERM_ENGINE_ENUM 11 → 21` · `VAR 681 → 709`（VAR **不是**「不变」：保留词表规则①的输入 = zh locale 现值 ⇒ 补译后分类漂移）。
+
 ⚠️ **构建产物哈希会变**（zh 页内容变了）⇒ 复算脚本输出的 dist 哈希是**新基线**，不是回归。
 
 - [ ] **Step 9: 浏览器层验证**
@@ -459,12 +461,16 @@ Run: `node scripts/codegen-examples.mjs` **且** `node scripts/codegen-customfn.
 Run: 同 Task 2 Step 7 的 8 条命令
 Extra: `node tests/scripts/p168-mixed-language-classify.mjs` ⇒ 混排行 **711 → 700**；`TERM_ENGINE_ENUM 11 → 0`
 
+> ⚠️ **口径订正（2026-12-10 实测 · 计划原口径作废）**：本步实测 **749 → 740**（销账 **9** 行）· `TERM_ENGINE_ENUM 21 → 12`（**不是 0** —— 12 行是「params 带英文运行时值」的形态，**留给下一批**）· `VAR 709` 不变。
+
 ⚠️ **行数守恒断言**：6 个引擎的 zh 页卡片**行数必须与改前一致**（一行仍是一行）⇒ 构建后对比 `staticCard` 的行数。
 
 - [ ] **Step 5: 构建 + 复算 + 浏览器验证**
 
 Run: `cmd.exe /c "set SKIP_INDEXNOW=1&& pnpm build:full"` ⇒ `node tests/scripts/p168-mixed-language-classify.mjs` ⇒ 浏览器守卫
 Expected: 混排行 **700**；`TERM_ENGINE_ENUM 0`；浏览器守卫 0 类 0 处
+
+> ⚠️ **口径订正（2026-12-10 实测 · 计划原口径作废）**：本步实测 **740** · `TERM_ENGINE_ENUM 12` · `TERM_ENGINE_TEXT 19` · `VAR 709` ⇒ 浏览器守卫 0 类 0 处。
 
 - [ ] **Step 6: 提交**
 
@@ -510,9 +516,9 @@ export const MIXED_LEDGER: Record<string, { line: number; kind: string; why: str
 
 - [ ] **Step 1: 生成本批之后的台账**
 
-Run: `node tests/scripts/p168-mixed-language-classify.mjs --json` ⇒ 取 `kind !== 'VAR'` 的 700 行 ⇒ 按 slug 分组 ⇒ 写进 `MIXED_LEDGER`（每条含 `line` / `kind` / `why`）。
+Run: `node tests/scripts/p168-mixed-language-classify.mjs --json` ⇒ 取 `kind !== 'VAR'` 的 **31 行**（实测：VAR 706 + 非 VAR 31 = 737）⇒ 按 slug 分组 ⇒ 写进 `MIXED_LEDGER`（每条含 `line` / `kind` / `why`）。
 
-⚠️ **700 行**里绝大多数是 VAR 类的合法保留 ⇒ 台账只登记 **VAR 之外**的行。⚠️ 但 VAR 行**也不该无限增长** ⇒ 台账同时登记 **VAR 行的总数**（`VAR_LINES = 681`）⇒ VAR 行数涨了 ⇒ 也要红。
+⚠️ **737 行**里绝大多数是 VAR 类的合法保留 ⇒ 台账只登记 **VAR 之外**的 **31 行**。⚠️ 但 VAR 行**不是单调不增量**（保留词表规则①的输入 = zh locale 现值 ⇒ 补译会让它缩/涨）⇒ 台账同时登记 **VAR 行的总数**（`VAR_LINES = 706`，**实测现值、不是上限**）⇒ VAR 行数变了 ⇒ 也要红 ⇒ 涨或跌都要**如实登记并写明原因**（⛔ 不得为了让红变绿而放宽判据）。
 
 - [ ] **Step 2: 写守卫断言**
 
@@ -607,11 +613,11 @@ Expected: 对应 SHA 的 run `completed` / `success`（Unit tests 与 Build 全 
 1. **规格覆盖**：取证工具（Task 1）· 形态① 令牌化（Task 2）· 枚举值拆 code（Task 3）· 台账+守卫（Task 4）· 验收+文档（Task 5）—— user 授权的 83 行全部有归属 ✓
 2. **占位符扫描**：无 TBD / TODO / 「类似 Task N」/ 「补充错误处理」等 ✓
 3. **类型一致性**：code 命名 `calc_out.<alias>.row.<kind>_body`（形态①）· `calc_out.<alias>.row.<base>_<branch>`（枚举）在 Task 2 / Task 3 / Task 4 三处一致 ✓
-4. **口径一致性**：混排行数 783 → 711 → 700 在 Task 2 Step 8 / Task 3 Step 4 / Task 5 Step 3 三处一致 ✓
+4. **口径一致性**：混排行数 783 → **749** → **740** → **737** 在 Task 2 Step 8 / Task 3 Step 4 / 复审修复轮 1 / Task 5 四处一致 ✓（⚠️ 计划原写的「783 → 711 → 700」**作废** —— 那个口径假设 params 不含英文运行时值）
 
 ## 维度 3 scan 声明
 
-- **信号 ①**：`src/data/ai-pricing.json` 已含 **276 个模型/型号名** ⇒ 保留词表必须从该文件**自动提取**型号名 ⇒ 否则新型号上线时混排行数会虚增 ⇒ 本批分类器已按此实现。
+- **信号 ①**：`src/data/ai-pricing.json` 已含 **249 个模型条目**（2026-12-10 实测；计划原写的「276」是未复核的估计） ⇒ 保留词表必须从该文件**自动提取**型号名 ⇒ 否则新型号上线时混排行数会虚增 ⇒ 本批分类器已按此实现。
 - **信号 ②**：`scripts/sync-pricing.yml` 每周一 06:00 UTC **就地重生成**客户端 customFn ⇒ 引擎 customFn 是**生成副本** ⇒ 改引擎后**必须跑 `codegen-customfn`** ⇒ 否则客户端副本漂移 ⇒ G6 立刻红。
 - **信号 ③**：页面体积逼近 **200 KB/页** 阈值（本批 24 个引擎的 zh 页 127–161 KB）⇒ 长解释一律放服务端模块（不随页面下发）⇒ 客户端内联脚本只放**判据**，不放解释。
 - **信号 ④**：GitHub Actions 单 job timeout 30 min、`paths-ignore: docs/**` ⇒ 计划文档提交**不触发 CI** ⇒ 代码提交**必须** CI 绿才算完。
