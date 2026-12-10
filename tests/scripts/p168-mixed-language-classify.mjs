@@ -48,6 +48,8 @@
 // 用法（**必须从仓库根运行**；纯 .mjs ⇒ **不要**加 --import tsx）：
 //      node tests/scripts/p168-mixed-language-classify.mjs
 //      node tests/scripts/p168-mixed-language-classify.mjs --json
+//      node tests/scripts/p168-mixed-language-classify.mjs --ledger            # 输出实测台账
+//      node tests/scripts/p168-mixed-language-classify.mjs --ledger-check=<f>  # 核对一份台账文件
 //
 // ⭐ --json 的 rows[] schema（**下游台账按这个字段名取数**）：
 //      { slug, line, text, kind, code, raw, words, translatable, source_detail }
@@ -462,6 +464,81 @@ if (alignProblems.length) {
   process.exit(1);
 }
 const enHit = [...ALL_CODES].filter((c) => typeof LOCALES.en[c] === 'string').length;
+
+// ── 台账核对模式（--ledger / --ledger-check=<file>）──────────────────────
+//
+// ⭐ 为什么要有它（Task 4 第 3 件事）
+//   Task 4 的守卫（tests/scripts/p168-mixed-language-ledger.ts）消费的是本工具的 rows[]
+//   ⇒ 两边**必须共用同一份口径**，否则「台账」与「实测」会各说各话。
+//   ⇒ 本模式让分类器**独立**做同一件事（输出台账 / 核对台账）⇒
+//     · --ledger            —— 输出**实测**台账（与守卫 --emit-ledger 同构 ⇒ 可直接 diff）
+//     · --ledger-check=<f>  —— 拿一份台账文件与**实测**逐条比对 ⇒ 不一致即 exit 1
+//   ⇒ 于是「台账 vs 实测」有**两条独立路径**（守卫那条 + 本模式这条）⇒ 口径漂移会立刻暴露。
+//
+// ⚠️ 台账口径（**唯一**）：**VAR 之外**的行（slug + 卡片行号 + kind）——
+//   VAR（变量型：英文落在保留词表里 ⇒ 不该译）**不进台账** ⇒ 逐条登记 VAR 会把台账变成噪音。
+// ⚠️ 形状与守卫的 --emit-ledger **完全一致** ⇒ 两边可以逐字节 diff。
+const ledgerView = (() => {
+  const bySlug = {};
+  for (const r of rows) {
+    if (r.kind === 'VAR') continue;
+    (bySlug[r.slug] = bySlug[r.slug] || []).push({ line: r.line, kind: r.kind });
+  }
+  for (const s of Object.keys(bySlug)) bySlug[s].sort((a, b) => a.line - b.line);
+  // slug 按字典序（与守卫 --emit-ledger 的输出顺序一致 ⇒ 两边可逐字节 diff）
+  const sorted = {};
+  for (const s of Object.keys(bySlug).sort()) sorted[s] = bySlug[s];
+  return sorted;
+})();
+const ledgerPayload = {
+  var_lines: byKind.VAR.length,
+  non_var_lines: rows.length - byKind.VAR.length,
+  ledger: ledgerView,
+};
+
+const ledgerOpt = ARGV.find((a) => a.startsWith('--ledger-check='));
+if (process.argv.includes('--ledger') || ledgerOpt) {
+  if (process.argv.includes('--ledger')) {
+    console.log(JSON.stringify(ledgerPayload, null, 2));
+  }
+  if (ledgerOpt) {
+    const file = resolve(ROOT, ledgerOpt.slice('--ledger-check='.length));
+    if (!existsSync(file)) {
+      console.error('⚠️ 台账文件不存在：' + file + ' ⇒ 无法核对（退出码 1）');
+      process.exit(1);
+    }
+    let given;
+    try {
+      given = JSON.parse(readFileSync(file, 'utf8'));
+    } catch (e) {
+      console.error('⚠️ 台账文件不是合法 JSON：' + file + ' ⇒ ' + e.message + '（退出码 1）');
+      process.exit(1);
+    }
+    const key = (s, l, k) => s + '|' + l + '|' + k;
+    const measured = new Set();
+    for (const [s, arr] of Object.entries(ledgerView)) for (const e of arr) measured.add(key(s, e.line, e.kind));
+    const declared = new Set();
+    for (const [s, arr] of Object.entries(given.ledger || {})) for (const e of arr) declared.add(key(s, e.line, e.kind));
+    const missing = [...measured].filter((k) => !declared.has(k)).sort();
+    const extra = [...declared].filter((k) => !measured.has(k)).sort();
+    const probs = [];
+    if (missing.length) probs.push('未登记（实测有、台账无）：' + missing.join('、'));
+    if (extra.length) probs.push('已不存在（台账有、实测无）：' + extra.join('、'));
+    if (given.var_lines !== undefined && Number(given.var_lines) !== byKind.VAR.length) {
+      probs.push('VAR 行数变了：台账 ' + given.var_lines + ' · 实测 ' + byKind.VAR.length);
+    }
+    if (given.non_var_lines !== undefined && Number(given.non_var_lines) !== rows.length - byKind.VAR.length) {
+      probs.push('非 VAR 行数变了：台账 ' + given.non_var_lines + ' · 实测 ' + (rows.length - byKind.VAR.length));
+    }
+    if (probs.length) {
+      console.error('⚠️ 台账 ≠ 实测（退出码 1）');
+      for (const p of probs) console.error('   · ' + p);
+      process.exit(1);
+    }
+    console.log('台账 ≡ 实测 · ' + measured.size + ' 条（VAR ' + byKind.VAR.length + ' 行 · 非 VAR ' + (rows.length - byKind.VAR.length) + ' 行）');
+  }
+  process.exit(0);
+}
 
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify({

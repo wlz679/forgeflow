@@ -142,9 +142,50 @@ const DYNAMIC_VICTIMS = [
   'solopreneur-unit-economics-calculator',
 ];
 
-// ⭐ 34 个动态引擎 = AI cost 8 + BIZ_V3 8 + 受害面 24（去重后 34；6 个受害引擎已在 AI cost 组内）
-//   ⇒ 静态 15 + 动态 34 = **49 个页面**。
-const DYNAMIC = [...new Set([...DYNAMIC_AI_COST, ...DYNAMIC_BIZ_V3, ...DYNAMIC_VICTIMS])];
+// ⭐ P168 B3-18：新增**形态① 24 引擎**（Task 3 令牌化的那 24 个引擎）
+//   形态① = zh 页三段（🔄 假设分析 / ⚖️ 盈亏平衡 / 🎯 里程碑）整行英文 ⇒ Task 3 令牌化成中文。
+//   ⇒ 这 24 个引擎的**动态卡片**是本批刚改过的形态 ⇒ **必须**被浏览器层覆盖，
+//     否则「改完没验过」就又是一次假绿（Task 3 的 24 个引擎里，此前只有 kb-coverage-rate 在清单里）。
+//
+// ⚠️ 清单**硬编码**，不许在运行时从 dist 扫描推导 ——
+//   判据一旦自指，变异（把客户端分支换回旧顺序）会让清单自己变空 ⇒ **真空绿**
+//   （AGENTS.md 教训：判据不能自指）。
+const DYNAMIC_FORM1 = [
+  // knowledge（6 · Task 3 令牌化）
+  'solopreneur-article-freshness-calculator',
+  'solopreneur-article-helpfulness-calculator',
+  'solopreneur-deflection-quality-calculator',
+  'solopreneur-documentation-roi-calculator',
+  'solopreneur-kb-coverage-rate-calculator',
+  'solopreneur-search-effectiveness-calculator',
+  // legal-compliance（6）
+  'solopreneur-breach-notification-cost-calculator',
+  'solopreneur-cmp-roi-calculator',
+  'solopreneur-consent-revenue-impact-calculator',
+  'solopreneur-dpa-cost-calculator',
+  'solopreneur-dsar-cost-calculator',
+  'solopreneur-gdpr-fine-calculator',
+  // customer-support（6）
+  'solopreneur-cost-per-support-ticket-calculator',
+  'solopreneur-deflection-rate-calculator',
+  'solopreneur-first-response-time-calculator',
+  'solopreneur-resolution-time-calculator',
+  'solopreneur-support-capacity-planning-calculator',
+  'solopreneur-csat-calculator',
+  // hiring-team（6）
+  'solopreneur-attrition-cost-calculator',
+  'solopreneur-comp-banding-calculator',
+  'solopreneur-equity-refresh-calculator',
+  'solopreneur-fully-loaded-employee-cost-calculator',
+  'solopreneur-productivity-ramp-curve-calculator',
+  'solopreneur-time-to-productivity-calculator',
+];
+
+// ⭐ 57 个动态引擎 = AI cost 8 + BIZ_V3 8 + 受害面 24 + 形态① 24（去重后 57）
+//   ⇒ 静态 15 + 动态 57 = **72 个页面**。
+//   ⚠️ 去重明细：受害面 24 里已有 6 个在 AI cost 组内；形态① 24 里已有 1 个（kb-coverage-rate）在 BIZ_V3 组内
+//     ⇒ 8 + 8 + 24 + 24 - 6 - 1 = **57**。
+const DYNAMIC = [...new Set([...DYNAMIC_AI_COST, ...DYNAMIC_BIZ_V3, ...DYNAMIC_VICTIMS, ...DYNAMIC_FORM1])];
 
 // ⭐ P168 B3-17 复审 I-1 / I-2：**逐条登记**的整行英文台账
 //   旧口径 1（假绿）：英文行判定是**相对**的 —— 只有「静态卡片没有、客户端才有」才算问题
@@ -252,6 +293,95 @@ const ENGLISH_DEBT: Record<string, EnglishDebtEntry[]> = {
   'solopreneur-unit-economics-calculator': [
     { match: '🏆 Lever Impact Ranking', why: '引擎硬编码英文小节标题（valuation/unit-economics-calculator.ts）⇒ 中英混排待办' },
     { match: '🩺 Unit Economics Health:', why: '引擎硬编码英文小节标题 ⇒ 中英混排待办' },
+  ],
+  // ── P168 B3-18 Task 4：**本轮新增登记 23 条**（形态① 24 引擎首次被浏览器层覆盖时暴露）────
+  //
+  // ⭐ 这 23 条是怎么来的（**如实登记，不是为了让守卫变绿**）
+  //   B3-18 Task 4 把 DYNAMIC 清单扩到「形态① 24 引擎」⇒ 这 23 个引擎（kb-coverage-rate 此前已在清单里）
+  //   的**动态卡片首次进入浏览器层验收** ⇒ 首次暴露出它们的 <h3> Health 行是**整行英文**。
+  //   ⇒ 实测：每个引擎**恰好 1 行**整行英文（静态卡 + 动态卡各一次，内容同源）⇒ 23 行。
+  //   ⇒ 根因（已 grep 到 file:line）：这些 Health 行**在 src/engines/** 里**整行硬编码英文**，
+  //     且档位标签（Good / Excellent / Warning / Critical）也是引擎内硬编码的英文字面量
+  //     ⇒ 与 Task 4 台账里 12 条 TERM_ENGINE_ENUM（band=Good 等）**同源**。
+  //
+  // ⭐ 判断：**真漏译**（不是「已知设计保留」）
+  //   · 与 AI cost 家族的「型号名按设计保留英文」（P85a）**不同** —— 这里的中文页本该是中文，
+  //     Good/Excellent/Warning/Critical 与 fresh/stale/agents required/utilization 都是普通内容词。
+  //   · 修它要改 src/engines/** ⇒ **本批无引擎授权**（⛔ 不得改 src/engines/**）⇒ 只登记，不修。
+  //   ⇒ 登记方式**对齐 B3-17 既有做法**（见 kb-coverage-rate / unit-economics 的 Health 行条目）：
+  //     正则登记（数值随输入变 ⇒ 不能写死整行）+ 写明「需 user 拍板改 src/engines/**」。
+  //   ⇒ ⚠️ 正则**收紧到该引擎的那一行**（前缀 + 结尾锚定）⇒ 不退化成整族豁免。
+  //
+  // 📌 销账条件：下一批把该 Health 行令牌化（zh 模板 + 引擎改 makeToken）后，
+  //   本条目即不再出现 ⇒ 守卫会提示「可销账」⇒ 可从 ENGLISH_DEBT 删掉。
+  'solopreneur-article-freshness-calculator': [
+    { match: /^🩺 Article Freshness Health: .+\)$/, why: 'Health 行整行硬编码英文（knowledge/article-freshness-calculator.ts:100；档位标签 Excellent/Good/Warning/Critical 亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-article-helpfulness-calculator': [
+    { match: /^🩺 Article Helpfulness Health: .+\)$/, why: 'Health 行整行硬编码英文（knowledge/article-helpfulness-calculator.ts:116；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-deflection-quality-calculator': [
+    { match: /^🩺 Deflection Quality Health: .+\)$/, why: 'Health 行整行硬编码英文（knowledge/deflection-quality-calculator.ts:105；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-documentation-roi-calculator': [
+    { match: /^🩺 Documentation ROI Health: .+\)$/, why: 'Health 行整行硬编码英文（knowledge/documentation-roi-calculator.ts:131；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-search-effectiveness-calculator': [
+    { match: /^🩺 Search Effectiveness Health: .+\)$/, why: 'Health 行整行硬编码英文（knowledge/search-effectiveness-calculator.ts:105；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-breach-notification-cost-calculator': [
+    { match: /^🩺 Breach Notification Cost: .+\)$/, why: 'Health 行整行硬编码英文（legal-compliance/breach-notification-cost-calculator.ts:178；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-cmp-roi-calculator': [
+    { match: /^🩺 CMP ROI: .+\)$/, why: 'Health 行整行硬编码英文（legal-compliance/cmp-roi-calculator.ts:206；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-consent-revenue-impact-calculator': [
+    { match: /^🩺 Consent Revenue: .+\)$/, why: 'Health 行整行硬编码英文（legal-compliance/consent-revenue-impact-calculator.ts:143；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-dpa-cost-calculator': [
+    { match: /^🩺 DPA Cost: .+\)$/, why: 'Health 行整行硬编码英文（legal-compliance/dpa-cost-calculator.ts:192；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-dsar-cost-calculator': [
+    { match: /^🩺 DSAR Cost: .+\)$/, why: 'Health 行整行硬编码英文（legal-compliance/dsar-cost-calculator.ts:117；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-gdpr-fine-calculator': [
+    { match: /^🩺 GDPR Fine Risk: .+\)$/, why: 'Health 行整行硬编码英文（legal-compliance/gdpr-fine-calculator.ts:115；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-cost-per-support-ticket-calculator': [
+    { match: /^🩺 Cost-per-Ticket Health: .+\)$/, why: 'Health 行整行硬编码英文（customer-support/cost-per-support-ticket-calculator.ts:101；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-deflection-rate-calculator': [
+    { match: /^🩺 Deflection Health: .+\)$/, why: 'Health 行整行硬编码英文（customer-support/deflection-rate-calculator.ts:110；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-first-response-time-calculator': [
+    { match: /^🩺 First Response SLA Health: .+\)$/, why: 'Health 行整行硬编码英文（customer-support/first-response-time-calculator.ts:119；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-resolution-time-calculator': [
+    { match: /^🩺 Resolution Health: .+\)$/, why: 'Health 行整行硬编码英文（customer-support/resolution-time-calculator.ts:96；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-support-capacity-planning-calculator': [
+    { match: /^🩺 Capacity Health: .+\)$/, why: 'Health 行整行硬编码英文（customer-support/support-capacity-planning-calculator.ts:115；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-csat-calculator': [
+    { match: /^🩺 CSAT Health: .+\)$/, why: 'Health 行整行硬编码英文（customer-support/csat-calculator.ts:111；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-attrition-cost-calculator': [
+    { match: /^🩺 Attrition Cost: .+\)$/, why: 'Health 行整行硬编码英文（hiring-team/attrition-cost-calculator.ts:88；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-comp-banding-calculator': [
+    { match: /^🩺 Comp Banding: .+\)$/, why: 'Health 行整行硬编码英文（hiring-team/comp-banding-calculator.ts:109；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-equity-refresh-calculator': [
+    { match: /^🩺 Equity Refresh: .+\)$/, why: 'Health 行整行硬编码英文（hiring-team/equity-refresh-calculator.ts:100；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-fully-loaded-employee-cost-calculator': [
+    { match: /^🩺 Fully-Loaded Health: .+\)$/, why: 'Health 行整行硬编码英文（hiring-team/fully-loaded-employee-cost-calculator.ts:96；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-productivity-ramp-curve-calculator': [
+    { match: /^🩺 Ramp Health: .+P50 at month .+\)$/, why: 'Health 行整行硬编码英文（hiring-team/productivity-ramp-curve-calculator.ts:106；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
+  ],
+  'solopreneur-time-to-productivity-calculator': [
+    { match: /^🩺 Ramp Health: .+ for (IC|Manager)\)$/, why: 'Health 行整行硬编码英文（hiring-team/time-to-productivity-calculator.ts:91；档位标签亦为引擎内硬编码英文字面量）⇒ 修它要改 src/engines/** ⇒ 本批无引擎授权 ⇒ 本轮新增登记（B3-17 既有做法）' },
   ],
 };
 
