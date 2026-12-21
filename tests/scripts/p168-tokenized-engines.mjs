@@ -177,10 +177,15 @@ export const TOKENIZED = [...B3_7_PILOTS, ...B3_8_BATCH, ...B3_9_BATCH, ...B3_9_
  *
  *   ⚠️ 另有 2 个引擎（openai-token / ai-api-cost-comparison）本批**键对齐但输出不变**
  *   ⇒ 它们的基线不用动。
+ *
+ * ⭐ 2026-12-21：gemini 的基线**再次重钉**到 `9ebe8e8`（定价 bot 周更的合并提交）——
+ *   定价数据集 2026-11-09 → 2026-12-21（新增 Gemini 型号）⇒ 该引擎英文页**合法地**变了
+ *   ⇒ 原基线 `f2a9ff4` 不再代表合法的英文页状态 ⇒ 100 个试点里**只有它**越线
+ *   ⇒ 其余 99 个逐字不变（基线不动）。机制与 B3-11 相同：基线钉在「含该变化的提交」上。
  */
 export const B3_11_REANCHORED = {
   'solopreneur-claude-api-cost-calculator': 'f2a9ff4',
-  'solopreneur-gemini-api-cost-calculator': 'f2a9ff4',
+  'solopreneur-gemini-api-cost-calculator': '9ebe8e8',
   'solopreneur-deepseek-api-cost-calculator': 'f2a9ff4',
   'solopreneur-cac-calculator': 'f2a9ff4',
   'solopreneur-burn-rate-calculator': 'f2a9ff4',
