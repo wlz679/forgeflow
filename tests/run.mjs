@@ -6,6 +6,8 @@ import { resolve, relative } from 'node:path';
 // build-dep count; when the list became computed (P153-E1) the guard's
 // parser found no literal and read 0. One implementation, two callers.
 import { computeBuildDepSuites, walkTestSuites } from './build-dep-suites.mjs';
+// P168 批次 4（2026-12-21）：CI 下的日志压缩器（+ 两个上限）—— 理由见文件里的说明。
+import { compactTAP } from './helpers/compact-tap.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 // P141-B3-T2: 动态递归扫描替代硬编码白名单 — 自动发现 subdir 里的 tests/
@@ -106,19 +108,7 @@ function summarizeFailures(output) {
 //   全在截断线之后 ⇒ 红灯只剩一句「Process completed with exit code 1」，看不到任何原因。
 //   ⇒ CI 下只打「失败行 + 失败用例的 YAML 详情 + 计数摘要」（~680KB → 几 KB）；
 //     本地仍打全量（调试要细节）。截断线之内的 `::error::` 注解同时恢复可读（GitHub 无需登录可见）。
-function compactTAP(output) {
-  const keep = [];
-  let inFail = false;
-  for (const line of output.split('\n')) {
-    if (/^not ok \d+ - /.test(line)) { inFail = true; keep.push(line); continue; }
-    if (inFail) {
-      if (/^\s/.test(line)) { keep.push(line); continue; } // 失败用例的 YAML 详情块（缩进行）
-      inFail = false;
-    }
-    if (/^# (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\b/.test(line)) keep.push(line);
-  }
-  return keep.length ? keep.join('\n') + '\n' : '';
-}
+//   ⇒ 压缩逻辑与它的两个上限住在 tests/helpers/compact-tap.mjs（由 tests/ci-log-visibility-guard.test.ts 守）。
 for (let i = 0; i < tests.length; i += BATCH_SIZE) {
   const batch = tests.slice(i, i + BATCH_SIZE);
   batchNo += 1;
