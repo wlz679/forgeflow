@@ -7,7 +7,7 @@ import { resolve, relative } from 'node:path';
 // parser found no literal and read 0. One implementation, two callers.
 import { computeBuildDepSuites, walkTestSuites } from './build-dep-suites.mjs';
 // P168 批次 4（2026-12-21）：CI 下的日志压缩器（+ 两个上限）—— 理由见文件里的说明。
-import { compactTAP } from './helpers/compact-tap.mjs';
+import { compactTAP, compactStderr } from './helpers/compact-tap.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 // P141-B3-T2: 动态递归扫描替代硬编码白名单 — 自动发现 subdir 里的 tests/
@@ -124,9 +124,10 @@ for (let i = 0; i < tests.length; i += BATCH_SIZE) {
   });
   const out = r.stdout ?? '';
   const err = r.stderr ?? '';
-  // CI=true（GitHub Actions 等）⇒ 只打失败行 + 摘要，避免被每步日志上限截断（见 compactTAP 注释）
+  // CI=true（GitHub Actions 等）⇒ 只打失败行 + 摘要，stderr 也压掉头尾以外的部分
+  // （避免被每步日志上限截断 —— 见 tests/helpers/compact-tap.mjs 顶部的说明）
   if (out) process.stdout.write(process.env.CI ? compactTAP(out) : out);
-  if (err) process.stderr.write(err);
+  if (err) process.stderr.write(process.env.CI ? compactStderr(err) : err);
   const code = r.status ?? 1;
   if (code !== 0) {
     const failures = summarizeFailures(out);

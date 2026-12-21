@@ -15,7 +15,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compactTAP, MAX_LINES_PER_FAILURE, MAX_CHARS } from './helpers/compact-tap.mjs';
+import { compactTAP, compactStderr, MAX_LINES_PER_FAILURE, MAX_STDERR_LINES, MAX_CHARS } from './helpers/compact-tap.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -60,8 +60,30 @@ test('ci-log-visibility: 整体输出有字符上限（压缩结果不得重新�
   assert.ok(out.length <= MAX_CHARS + 40, '压缩结果超过字符上限：' + out.length);
 });
 
+test('ci-log-visibility: 失败块里的空行不终止详情（真实 TAP 会在块里留空行）', () => {
+  const tap = ['not ok 1 - boom', '  ---', '  error: |-', '    first detail', '', '    second detail', '  ...', '# fail 1'].join('\n');
+  const out = compactTAP(tap);
+  assert.ok(out.includes('first detail'), '空行前的详情丢了');
+  assert.ok(out.includes('second detail'), '空行后的详情丢了');
+});
+
+test('ci-log-visibility: stderr 也有上限（刷屏的构建输出不能把日志顶过截断线）', () => {
+  const err = Array.from({ length: 2000 }, (_, i) => 'noise line ' + i).join('\n');
+  const out = compactStderr(err);
+  assert.ok(out.includes('已省略'), 'stderr 没有省略标记');
+  assert.ok(out.split('\n').length <= MAX_STDERR_LINES + 1, 'stderr 行数超过上限：' + out.split('\n').length);
+  assert.ok(out.includes('noise line 0'), 'stderr 头部丢了');
+  assert.ok(out.includes('noise line 1999'), 'stderr 尾部丢了');
+});
+
+test('ci-log-visibility: stderr 未超上限时原样保留', () => {
+  const err = 'one line\n';
+  assert.equal(compactStderr(err), err);
+});
+
 test('ci-log-visibility: tests/run.mjs 在 CI=true 时使用压缩器', () => {
   const src = readFileSync(resolve(root, 'tests', 'run.mjs'), 'utf8');
   assert.ok(src.includes("process.env.CI ? compactTAP(out) : out"), 'run.mjs 没有在 CI 分支使用 compactTAP');
   assert.ok(src.includes("from './helpers/compact-tap.mjs'"), 'run.mjs 没有引用共享压缩器');
+  assert.ok(src.includes('process.env.CI ? compactStderr(err) : err'), 'run.mjs 没有压缩 stderr');
 });
