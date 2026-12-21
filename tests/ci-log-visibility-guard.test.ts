@@ -15,7 +15,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compactTAP, compactStderr, MAX_LINES_PER_FAILURE, MAX_STDERR_LINES, MAX_CHARS } from './helpers/compact-tap.mjs';
+import { compactTAP, compactStderr, MAX_LINES_PER_FAILURE, MAX_STDERR_LINES, MAX_STDERR_CHARS, MAX_CHARS } from './helpers/compact-tap.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -74,6 +74,12 @@ test('ci-log-visibility: stderr 也有上限（刷屏的构建输出不能把日
   assert.ok(out.split('\n').length <= MAX_STDERR_LINES + 1, 'stderr 行数超过上限：' + out.split('\n').length);
   assert.ok(out.includes('noise line 0'), 'stderr 头部丢了');
   assert.ok(out.includes('noise line 1999'), 'stderr 尾部丢了');
+});
+
+test('ci-log-visibility: stderr 单行超长也按字符截断（行数上限不够）', () => {
+  const err = 'x'.repeat(200_000);
+  const out = compactStderr(err);
+  assert.ok(out.length <= MAX_STDERR_CHARS + 40, '单行 stderr 没被字符上限截断：' + out.length);
 });
 
 test('ci-log-visibility: stderr 未超上限时原样保留', () => {

@@ -16,6 +16,8 @@
 export const MAX_LINES_PER_FAILURE = 60;
 /** stderr 最多保留多少行（头尾各一半） */
 export const MAX_STDERR_LINES = 40;
+/** stderr 压缩后的字符上限（**单行也可能很大** ⇒ 行数上限不够） */
+export const MAX_STDERR_CHARS = 32 * 1024;
 /** 压缩结果的总字符上限（远低于 CI 的 ~121KB 截断线） */
 export const MAX_CHARS = 64 * 1024;
 
@@ -76,10 +78,16 @@ export function compactTAP(output, opts = {}) {
  */
 export function compactStderr(text, opts = {}) {
   const maxLines = opts.maxLines ?? MAX_STDERR_LINES;
+  const maxChars = opts.maxChars ?? MAX_STDERR_CHARS;
   const lines = String(text).split('\n');
-  if (lines.length <= maxLines) return text;
-  const half = Math.floor(maxLines / 2);
-  const head = lines.slice(0, half);
-  const tail = lines.slice(lines.length - (maxLines - half));
-  return [...head, '…（stderr 中间 ' + (lines.length - maxLines) + ' 行已省略）', ...tail].join('\n');
+  let out = text;
+  if (lines.length > maxLines) {
+    const half = Math.floor(maxLines / 2);
+    const head = lines.slice(0, half);
+    const tail = lines.slice(lines.length - (maxLines - half));
+    out = [...head, '…（stderr 中间 ' + (lines.length - maxLines) + ' 行已省略）', ...tail].join('\n');
+  }
+  // ⚠️ 行数上限不够：**单行**就可能很大 ⇒ 再按字符截断
+  if (out.length > maxChars) out = out.slice(0, maxChars) + '\n…（stderr 已截断）';
+  return out;
 }
