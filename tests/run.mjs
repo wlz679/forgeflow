@@ -100,6 +100,25 @@ function summarizeFailures(output) {
   }
   return failures;
 }
+// ⭐⭐ 2026-12-21：CI 红灯**看不见原因**的根因 —— GitHub Actions 把**每一步**的日志硬截断在 ~121KB
+//   （实测 12-21 与 11-30 两次运行都切在同一行「ok 155 - Boundary fails excellent (」，
+//    连**绿色**那次都丢了 batch 2–11）⇒ batch 2 起的内容（含下面打出的 `::error::` 注解）
+//   全在截断线之后 ⇒ 红灯只剩一句「Process completed with exit code 1」，看不到任何原因。
+//   ⇒ CI 下只打「失败行 + 失败用例的 YAML 详情 + 计数摘要」（~680KB → 几 KB）；
+//     本地仍打全量（调试要细节）。截断线之内的 `::error::` 注解同时恢复可读（GitHub 无需登录可见）。
+function compactTAP(output) {
+  const keep = [];
+  let inFail = false;
+  for (const line of output.split('\n')) {
+    if (/^not ok \d+ - /.test(line)) { inFail = true; keep.push(line); continue; }
+    if (inFail) {
+      if (/^\s/.test(line)) { keep.push(line); continue; } // 失败用例的 YAML 详情块（缩进行）
+      inFail = false;
+    }
+    if (/^# (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\b/.test(line)) keep.push(line);
+  }
+  return keep.length ? keep.join('\n') + '\n' : '';
+}
 for (let i = 0; i < tests.length; i += BATCH_SIZE) {
   const batch = tests.slice(i, i + BATCH_SIZE);
   batchNo += 1;
@@ -115,7 +134,8 @@ for (let i = 0; i < tests.length; i += BATCH_SIZE) {
   });
   const out = r.stdout ?? '';
   const err = r.stderr ?? '';
-  if (out) process.stdout.write(out);
+  // CI=true（GitHub Actions 等）⇒ 只打失败行 + 摘要，避免被每步日志上限截断（见 compactTAP 注释）
+  if (out) process.stdout.write(process.env.CI ? compactTAP(out) : out);
   if (err) process.stderr.write(err);
   const code = r.status ?? 1;
   if (code !== 0) {
