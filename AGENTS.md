@@ -459,6 +459,14 @@ The two scripts together implement a `pnpm sync` convenience script.
 
 - `sync-pricing.yml` — Monday 06:00 UTC cron. Runs `pnpm sync` and commits changes if any. Workflow also runs on push to `sync-pricing.mjs`, `codegen-customfn.mjs`, `ai-pricing.json`, or the workflow file itself.
 
+### Git 远端布局（2026-12-21 起 · 只维护 GitHub）
+
+- `origin` = **GitHub**（`git@github.com:wlz679/forgeflow.git`）⇒ **默认 push / fetch / ahead-behind 对照全部走这里**
+- `gitee` = Gitee（`git@gitee.com:wlz679/calcKit.git`）⇒ **降级为可选镜像**，默认不推（要同步再显式 `git push gitee master`）
+- ⭐ **实测依据**：切换时两边 `master` **完全一致**（0 ahead / 0 behind）· gitee 独有的 **5** 个老分支逐个实测 **0 条未合并提交** ⇒ **放弃 gitee 不丢任何工作** · CI/部署**从不写 gitee**（bot push 的是 GitHub URL，不依赖 remote 名字）
+- ⭐ **理由**：gitee 侧历史上造成过 **3-way 历史分叉**（CHANGELOG「Ship drama」P43）与 **push hook 假阴性**（P44）⇒ 维护一处比维护两处更不容易出错；⚠️ **代价**：gitee 上会冻结在旧提交 ⇒ **只从 GitHub clone**
+- ⚠️ **git 自带 ssh 的 host key 校验在本机会失败**（Git for Windows 自带的 ssh 读不到 `~/.ssh/config` 的 `StrictHostKeyChecking accept-new`）⇒ 需要走 ssh 时用 `$env:GIT_SSH_COMMAND="C:/Windows/System32/OpenSSH/ssh.exe -o StrictHostKeyChecking=accept-new"`
+
 ## Directory Conventions
 
 | Directory            | Purpose                                                   |

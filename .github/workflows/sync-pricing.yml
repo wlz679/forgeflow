@@ -204,15 +204,16 @@ jobs:
           # then refuses the very first push of a brand-new branch.
           #
           # The push URL is built from GITHUB_SERVER_URL/GITHUB_REPOSITORY
-          # instead of the name `origin` on purpose: this repo uses a 3-way
-          # remote setup where the LOCAL `origin` is Gitee
-          # (git@gitee.com:wlz679/calcKit.git) and GitHub is the `github`
-          # remote, while in CI actions/checkout names the GitHub remote
-          # `origin`. Addressing the URL directly guarantees the branch
-          # lands in the SAME repo the PR is opened against
-          # (gh pr create --repo "$REPO"), whatever the remote is called.
-          # Auth: actions/checkout persists an extraheader credential for
-          # https://github.com/, which covers this URL.
+          # instead of the name `origin` on purpose: the LOCAL repo uses a
+          # 2-remote setup where `origin` is GitHub
+          # (git@github.com:wlz679/forgeflow.git — the only remote we
+          # maintain, see AGENTS.md "Git 远端布局") and Gitee is the optional
+          # `gitee` mirror (git@gitee.com:wlz679/calcKit.git), while in CI
+          # actions/checkout names the GitHub remote `origin`. Addressing the
+          # URL directly guarantees the branch lands in the SAME repo the PR
+          # is opened against (gh pr create --repo "$REPO"), whatever the
+          # remote is called. Auth: actions/checkout persists an extraheader
+          # credential for https://github.com/, which covers this URL.
           git push --force "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "$BOT_BRANCH"
           echo "message=$MSG" >> "$GITHUB_OUTPUT"
 
