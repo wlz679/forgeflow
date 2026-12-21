@@ -1,0 +1,111 @@
+{
+  "_comment": [
+    "P168 —— 上线后复审（第 2 次）实测快照（入库 · 可复算）",
+    "用途：P168 批次 3 上线后复审的**实测数字**，与 baseline.json（上线前基线）配对。",
+    "⚠️ 每个数字都带「窗口 + 取数时间 + 来源文件」—— 因为 GSC 导出的窗口决定数字的含义。",
+    "⚠️ 复算方式：GSC_INPUT_DIR=tests/fixtures/p168-gsc/postlaunch-export-2026-12-17 node tests/scripts/p168-gsc-prioritize.mjs"
+  ],
+  "launchDate": "2026-11-19",
+  "takenAt": "2026-12-17",
+  "perfWindow": "2026-11-19 → 2026-12-14（26 天 · GSC 数据延迟到 12-14）",
+  "coverageWindow": "2026-09-18 → 2026-12-11（85 天；上线后读数 23 天 = 2026-11-19 → 2026-12-11 · 覆盖率快照数据更新日 2026-12-11）",
+  "source": "GSC 性能导出（网页 / 热门查询 / 国家地区 / 设备 / 图表）+ 覆盖率导出（网页索引编制：严重问题 + 索引率逐日图表）· 原始快照见 postlaunch-export-2026-12-17/",
+  "coreUpdateEnd": "2026-11-24",
+  "measurements": {
+    "siteTotal": {
+      "clicks": 16,
+      "impressions": 8264,
+      "ctrPct": 0.194,
+      "caliber": "每日序列聚合口径（设备表口径逐个数字互证）"
+    },
+    "pageTable": {
+      "clicks": 16,
+      "impressions": 8556,
+      "pages": 289,
+      "caliber": "网页表（去重后）· 比站点聚合多 3.4% ⇒ 总量用聚合口径、网页表只用于相对排序"
+    },
+    "zhCtr": {
+      "clicks": 6,
+      "impressions": 1825,
+      "ctrPct": 0.329,
+      "baselineCtrPct": 0.239
+    },
+    "enCtr": {
+      "clicks": 10,
+      "impressions": 6734,
+      "ctrPct": 0.149,
+      "baselineCtrPct": 0.093
+    },
+    "zhEnRatio": {
+      "value": 2.21,
+      "baseline": 2.59
+    },
+    "engines12": {
+      "clicks": 1,
+      "impressions": 1175,
+      "zhImpressions": 176,
+      "enImpressions": 999,
+      "source": "B3-11 改过静态卡片的 12 个引擎（tests/fixtures/p168-codegen-defaults/legacy-defaults.json）"
+    },
+    "indexRate": {
+      "lastReading": "2026-12-11",
+      "valuePct": 35.7,
+      "baselinePct": 41.8,
+      "direction": "⬇️ 下降 6.1pp（没有恢复）",
+      "indexed": 412,
+      "notIndexed": 743,
+      "baselineIndexed": 431,
+      "baselineNotIndexed": 601,
+      "bucketDelta": {
+        "indexed": -19,
+        "notIndexed": 142,
+        "note": "指数变化几乎全部来自「未编入」桶增长"
+      },
+      "dailyShape": "台阶式下跌 · 区间 35.7% ~ 37.9% · 末读数 = 区间最低值 · 最大单步 2026-11-17（未编入 621 → 676，+55）"
+    },
+    "coverageReasons": {
+      "备用网页（有适当的规范标记）": {
+        "now": 303,
+        "baseline": 217,
+        "delta": 86
+      },
+      "未找到 (404)": {
+        "now": 236,
+        "baseline": 204,
+        "delta": 32
+      },
+      "网页会自动重定向": {
+        "now": 126,
+        "baseline": 123,
+        "delta": 3
+      },
+      "已抓取 - 尚未编入索引": {
+        "now": 70,
+        "baseline": 57,
+        "delta": 13
+      },
+      "被“noindex”标记排除了": {
+        "now": 8,
+        "baseline": null,
+        "delta": null,
+        "note": "基线无此项"
+      },
+      "已发现 - 尚未编入索引": {
+        "now": 0,
+        "baseline": 0,
+        "delta": 0
+      }
+    },
+    "b35Queries": {
+      "pinned": 10,
+      "guardClaims": 11,
+      "withClicks": 0,
+      "zeroClickWithImpressions": 0,
+      "noImpressionsInWindow": 10,
+      "note": "B3-5 点名的 10 条查询在窗口内全部 0 展示 0 点击 ⇒ §19.21.5 的 ⑤ 判据未能证成；⛔ 守卫数组实测 10 条而文件头/计划写 11 条（saas-pricing-planner 的「套餐收入计算」未进数组）⇒ 本轮不改守卫 · 登记待 user 拍板"
+    }
+  },
+  "openHypothesis": "⚠️ 假设（未验证 · 只登记）：索引率下滑的最大头是「备用网页（有适当的规范标记）」+86 —— 这类 URL 是**同一份内容在多个主机名/路径变体上被重复发现**（本站 www.forgeflowkit.com 实测返回 200 而非 301，GSC 里仍有独立记录）⇒ 修法候选 = 主机名/斜杠/http 变体一律 301 到规范 URL ⇒ ⚠️ 要改 src/** ⇒ 超出本轮红线 ⇒ 需 user 拍板。",
+  "sampleSizeWarning": "窗口内全站仅 16 次点击 ⇒ 1 次点击 = 0.012pp CTR ⇒ CTR 的百分点差异落在噪声区间 ⇒ 不据此下 CTR 结论。",
+  "growthVerdict": "⛔ 不作增长结论 —— 本轮窗口与基线窗口无重叠（可作数值对照），但基线窗口整段在 2026 年 11 月核心更新之前、本轮窗口前段仍在更新推送期内（预计 11-24 结束）⇒ 两窗口之间隔着一次核心更新 ⇒ 差异不能归因于本批修复；且窗口长度不同（26 天 vs 92 天）⇒ 绝对量不可直接比。"
+}

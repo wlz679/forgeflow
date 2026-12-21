@@ -61,6 +61,12 @@ jobs:
       - name: P168 non-ratio template parity (strict — only unexpected inconsistencies fail)
         run: pnpm exec tsx tests/scripts/p168-locale-roundtrip-nonratio.ts --strict
 
+      # P168 上线后复审：入库的 GSC 导出快照 ⇒ 实测数字可复算。
+      # 断言「快照里的数字确实出现在工具输出里」⇒ 快照 / 原始导出 / 工具逻辑任一漂移即红
+      # （与 user-value-scores.json 过期同族：生成物与真相源脱节 ⇒ 文档里的数字变成假话）。
+      - name: P168 GSC snapshot check (post-launch review numbers are reproducible)
+        run: node tests/scripts/p168-gsc-snapshot-check.mjs
+
       - name: Check engine coverage (P53)
         run: pnpm check:engine-coverage
 
