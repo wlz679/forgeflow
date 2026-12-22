@@ -167,6 +167,8 @@ export function measureEnParity(slugs: string[]): EnParityRow[] {
   const engines = getAllEngines() as any[];
   const defaults = codegenDefaults();
   const rows: EnParityRow[] = [];
+  // ⭐ 解析一次即可（8 个数据引擎各自再解析一次会重复跑 git log）
+  const dataCommit = slugs.some((s) => DATA_DEPENDENT_SLUGS.includes(s)) ? pricingDataCommit(process.cwd()) : null;
   for (const slug of slugs) {
     const file = PILOT_FILES[slug];
     const e = engines.find((x) => x.slug === slug);
@@ -192,10 +194,13 @@ export function measureEnParity(slugs: string[]): EnParityRow[] {
     // ⭐⭐ P168 批次 5：基线**自动重钉**之后，主差异为空 ⇒ 但「这次数据刷新」本身
     //   若顺带改了**文案/结构**，必须报出来 —— 否则自动重钉会变成「凡 bot 改动一律放行」的橡皮章。
     //   ⚠️ 只在基线**确实来自自动重钉**时查（人工锚点胜出时，人已经批准过那个状态 ⇒ 不重复审）。
-    if (diffs.length === 0 && DATA_DEPENDENT_SLUGS.includes(slug)) {
-      const c = pricingDataCommit(process.cwd());
-      if (c && c.parentSha && c.sha === sha) {
-        const before = baselineStaticExample(file, c.parentSha);
+    if (DATA_DEPENDENT_SLUGS.includes(slug)) {
+      if (!dataCommit) {
+        // ⚠️ 自动重钉**没生效**（浅克隆 / 无历史）⇒ 退回人工锚点。
+        //   必须**明说** —— 否则症状与「老问题」一模一样（基线失配），看不出是机制本身没跑起来。
+        diffs.push('⚠️ 定价基线自动重钉未生效（浅克隆或无历史）⇒ 已退回人工锚点');
+      } else if (diffs.length === 0 && dataCommit.sha === sha) {
+        const before = baselineStaticExample(file, dataCommit.parentSha);
         if (before !== null) {
           const sd = structuralDiffs(stripPricingBanner(before), head);
           for (const d of sd) diffs.push(d + '（数据刷新顺带改了非数值内容 ⇒ 需人工确认）');

@@ -138,8 +138,10 @@ test('pricing-baseline：数据依赖清单与「真正 import 定价数据集�
 });
 
 test('pricing-baseline：CI 必须拉全历史（浅克隆 ⇒ 解析不出数据提交 ⇒ 停更复发）', () => {
-  const ci = readFileSync(resolve(root, '.github', 'workflows', 'ci.yml'), 'utf8');
-  assert.ok(/fetch-depth:\s*0/.test(ci), 'ci.yml 不再拉全历史 ⇒ 自动重钉在 CI 里会失效');
+  for (const wf of ['ci.yml', 'sync-pricing.yml']) {
+    const src = readFileSync(resolve(root, '.github', 'workflows', wf), 'utf8');
+    assert.ok(/fetch-depth:\s*0/.test(src), wf + ' 不再拉全历史 ⇒ 自动重钉在 CI 里会失效');
+  }
 });
 
 test('pricing-baseline：8 个数据依赖引擎当前都无未记录差异（自动重钉后的绿态）', () => {
