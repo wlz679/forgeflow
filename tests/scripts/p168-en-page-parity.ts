@@ -34,6 +34,8 @@ import { getAllEngines } from '../../src/core/engines/registry.ts';
 import { renderCalcOutput } from '../../src/lib/calc-output-i18n.ts';
 import { PILOT_SLUGS, codegenDefaults } from './p168-server-client-parity.ts';
 import { TOKENIZED, baselineFor } from './p168-tokenized-engines.mjs';
+// P168 批次 5（2026-12-22）：定价数据驱动的基线**自动重钉**（+ 只放行数值变化）
+import { DATA_DEPENDENT_SLUGS, pricingDataCommit, resolveBaselineSha, structuralDiffs } from './p168-pricing-baseline.mjs';
 
 const NL = String.fromCharCode(10);
 
@@ -87,7 +89,11 @@ export const BASELINE_SHA = 'd3b3c1d';
  *  ⇒ 单值 BASELINE_SHA 降级为「默认基线」，真正的基线由**每个引擎自己**决定
  *  ⇒ 保留单值导出是为了不破坏既有 import（p168-engine-check.ts 等） */
 export function baselineShaFor(slug: string): string {
-  return baselineFor(slug);
+  // ⭐ P168 批次 5：**数据依赖**引擎的基线自动重钉到「引入当前定价数据集的那个提交」
+  //   ⇒ 定价 bot 刷新后基线自动前进 ⇒ bot 的 PR 不再被 G9 卡住（实测已连红 3 周 ⇒ 数据停更 42 天）。
+  //   ⚠️ 人工锚点比数据提交更新时**以人工为准**（人批准过的状态不被自动覆盖）。
+  //   非数据依赖的 92 个引擎：一个字都不改 ⇒ 原有判据完全不变。
+  return resolveBaselineSha(process.cwd(), slug, baselineFor(slug));
 }
 
 /**
@@ -183,9 +189,22 @@ export function measureEnParity(slugs: string[]): EnParityRow[] {
     for (let i = 0; i < Math.max(A.length, B.length); i++) {
       if (A[i] !== B[i]) diffs.push('第 ' + (i + 1) + ' 行：HEAD ' + JSON.stringify(A[i]) + ' vs 现在 ' + JSON.stringify(B[i]));
     }
+    // ⭐⭐ P168 批次 5：基线**自动重钉**之后，主差异为空 ⇒ 但「这次数据刷新」本身
+    //   若顺带改了**文案/结构**，必须报出来 —— 否则自动重钉会变成「凡 bot 改动一律放行」的橡皮章。
+    //   ⚠️ 只在基线**确实来自自动重钉**时查（人工锚点胜出时，人已经批准过那个状态 ⇒ 不重复审）。
+    if (diffs.length === 0 && DATA_DEPENDENT_SLUGS.includes(slug)) {
+      const c = pricingDataCommit(process.cwd());
+      if (c && c.parentSha && c.sha === sha) {
+        const before = baselineStaticExample(file, c.parentSha);
+        if (before !== null) {
+          const sd = structuralDiffs(stripPricingBanner(before), head);
+          for (const d of sd) diffs.push(d + '（数据刷新顺带改了非数值内容 ⇒ 需人工确认）');
+        }
+      }
+    }
     const allow = ALLOWED_DIFFS[slug] ?? [];
     const allowed = diffs.length > 0 && diffs.every((d) => allow.some((a) => d.includes(a)));
-    rows.push({ slug, same: normHead === normNow, allowed, headChars: head.length, nowChars: now.length, diffs });
+    rows.push({ slug, same: normHead === normNow && diffs.length === 0, allowed, headChars: head.length, nowChars: now.length, diffs });
   }
   return rows;
 }
