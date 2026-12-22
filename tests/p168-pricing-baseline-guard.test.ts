@@ -15,7 +15,7 @@ import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { execSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 
 import {
   DATA_DEPENDENT_SLUGS,
@@ -126,7 +126,8 @@ test('pricing-baseline：数据依赖清单与「真正 import 定价数据集�
       if (e.isDirectory()) walk(full);
       else if (e.isFile() && e.name.endsWith('.ts')) {
         const src = readFileSync(full, 'utf8');
-        if (/from ['"].*data\/ai-pricing\.json['"]/.test(src)) importers.push(full.replace(root + '\\', '').replaceAll('\\', '/'));
+        // ⚠️ 用 relative() 而不是手写分隔符替换 —— Windows 上的 `replace(root+'\\')` 在 Linux 上不匹配
+        if (/from ['"].*data\/ai-pricing\.json['"]/.test(src)) importers.push(relative(root, full).replaceAll('\\', '/'));
       }
     }
   };
