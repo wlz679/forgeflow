@@ -297,9 +297,14 @@ function resolveFaqAnswer(raw: string): string | null {
         if (kind === 'liveCacheModelCount') {
           return String(keys.filter((k) => models[k]?.supportsCache === true).length);
         }
-        return String(
-          keys.filter((k) => (models[k]?.batchInput ?? 0) > 0 && (models[k]?.batchOutput ?? 0) > 0).length,
-        );
+        if (kind === 'liveBatchModelCount') {
+          return String(
+            keys.filter((k) => (models[k]?.batchInput ?? 0) > 0 && (models[k]?.batchOutput ?? 0) > 0).length,
+          );
+        }
+        // 未知数量 token ⇒ 这条 FAQ 不可信（**不兜底成别的口径**）
+        ok = false;
+        return '';
       }
       const parts = (params ?? '').split('|').filter((x) => x !== '');
       const m = key ? modelOf(key) : undefined;

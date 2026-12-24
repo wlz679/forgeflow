@@ -1125,14 +1125,19 @@ function resolveCountToken(kind: string, payload: string): string {
     // 交互集里 supportsCache 为真的型号数
     return String(keys.filter((key) => (models[key] ?? {}).supportsCache === true).length);
   }
-  // liveBatchModelCount：交互集里**有批处理档**的型号数
-  //（判据与 lookup() 的 hasBatch 一致：输入 / 输出批价都存在且 > 0）
-  return String(
-    keys.filter((key) => {
-      const m = models[key] ?? {};
-      return Number(m.batchInput ?? 0) > 0 && Number(m.batchOutput ?? 0) > 0;
-    }).length,
-  );
+  if (kind === 'liveBatchModelCount') {
+    // 交互集里**有批处理档**的型号数
+    //（判据与 lookup() 的 hasBatch 一致：输入 / 输出批价都存在且 > 0）
+    return String(
+      keys.filter((key) => {
+        const m = models[key] ?? {};
+        return Number(m.batchInput ?? 0) > 0 && Number(m.batchOutput ?? 0) > 0;
+      }).length,
+    );
+  }
+  // ⚠️ 未知数量 token **必须报错**，不许兜底成别的口径 ——
+  //   静默返回另一个数字 = 用户看到「看着对其实错」的数（本批修的就是这一类）
+  throw new Error('Unknown count token kind "' + kind + '" — add an explicit branch');
 }
 
 /**
