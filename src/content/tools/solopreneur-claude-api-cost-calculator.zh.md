@@ -15,9 +15,11 @@ sources:
 
 ## 这个计算器衡量什么
 
-这个计算器预测 7 个 Anthropic Claude 模型的 API 成本——旗舰 Claude
-Fable 5、Claude Opus 4.8（及遗留 4.1）、Claude Sonnet 4.6、Claude
-Haiku 4.5，以及遗留的 Haiku 3.5 / Haiku 3。它建模 Anthropic 的
+这个计算器预测 {{livePopularModelCount:anthropic}} 个 Anthropic Claude
+模型的 API 成本——旗舰 Claude Fable 5，以及 Claude Opus 5.5、Claude
+Sonnet 5.5、Claude Haiku 5.5、Claude Opus 5、Claude Sonnet 5、Claude
+Mythos 5、Claude Opus 4.8、Claude Sonnet 4.6、Claude Haiku 4.5、Claude
+Opus 4.1，以及遗留的 Haiku 3.5 / Haiku 3。它建模 Anthropic 的
 Prompt Caching 经济模型（缓存写入 1.25× / 2×，缓存读取 0.1× 输入
 价格）和 Batch 定价（异步模式所有 token 5 折），并与 OpenAI、
 DeepSeek、Gemini 做跨厂商对比。
@@ -60,13 +62,13 @@ token 单独计费）。Prompt Caching 在标准层只对 ≥ 1,024 token 的前
 
 ## 案例走读
 
-一个 RAG 应用，每次请求 2,000 输入 token + 1,000 输出 token，每天
-500 次，使用 Claude Sonnet 4.6，缓存前缀 2,000 token，命中率 60%，
+一个 RAG 应用，每次请求 1,000 输入 token + 500 输出 token，每天
+500 次，使用 Claude Sonnet 4.6，缓存前缀 1,000 token，命中率 60%，
 5 分钟 TTL：
 
-1. `输入成本`（无缓存）= (2,000 / 1M) × $3.00 = **$0.006/次**
-2. `输出成本` = (1,000 / 1M) × $15.00 = **$0.015/次**
-3. `启用缓存`：非缓存 0 token + 未命中 800 × $3 × 1.25 + 命中 1,200 × $3 × 0.1 = **$0.0036/次**
-4. `单次请求成本` = $0.0036 + $0.015 = **$0.0186/次**
-5. `月成本` = $0.0186 × 500 × 30 = **$279/月**
-6. `Batch 定价` 砍到 **$139.50/月**——省下来的钱够买一个 Sonnet 席位
+1. `输入成本`（无缓存）= (1,000 / 1M) × {{liveIn:anthropic/claude-sonnet-4-6}} = **{{liveCostIn:anthropic/claude-sonnet-4-6|1000}}/次**
+2. `输出成本` = (500 / 1M) × {{liveOut:anthropic/claude-sonnet-4-6}} = **{{liveCostOut:anthropic/claude-sonnet-4-6|500}}/次**
+3. `启用缓存`：非缓存 0 token + 未命中 400 × {{liveIn:anthropic/claude-sonnet-4-6}} × 1.25 + 命中 600 × {{liveIn:anthropic/claude-sonnet-4-6}} × 0.1 ⇒ **{{liveCostIn:anthropic/claude-sonnet-4-6|400}} × 1.25 + {{liveCostIn:anthropic/claude-sonnet-4-6|600}} × 0.1** 输入/次
+4. `单次请求成本` = 第 3 条的缓存输入 + 第 2 条的输出成本
+5. `月成本`（未计缓存）= **{{liveMonthlyAt:anthropic/claude-sonnet-4-6|15000}}/月**（每天 500 次 × 30 天；按第 3 条的缓存命中还会更低）
+6. `Batch 定价` = 每百万 token {{liveBatchIn:anthropic/claude-sonnet-4-6}} / {{liveBatchOut:anthropic/claude-sonnet-4-6}}——能接受异步交付时，这是最便宜的一条路

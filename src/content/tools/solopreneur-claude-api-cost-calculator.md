@@ -16,13 +16,15 @@ sources:
 
 ## What This Calculator Measures
 
-This calculator projects API costs across 7 Anthropic Claude models —
-the flagship Claude Fable 5, Claude Opus 4.8 (and legacy 4.1), Claude
-Sonnet 4.6, Claude Haiku 4.5, and legacy Haiku 3.5 / Haiku 3. It
-models Anthropic's Prompt Caching economics (cache writes at 1.25× /
-2×, cache reads at 0.1× the input price) and Batch pricing (50% off
-all token costs in async mode), plus cross-provider comparison against
-OpenAI, DeepSeek, and Gemini baselines.
+This calculator projects API costs across {{livePopularModelCount:anthropic}}
+Anthropic Claude models — the flagship Claude Fable 5, plus Claude Opus
+5.5, Claude Sonnet 5.5, Claude Haiku 5.5, Claude Opus 5, Claude Sonnet 5,
+Claude Mythos 5, Claude Opus 4.8, Claude Sonnet 4.6, Claude Haiku 4.5,
+Claude Opus 4.1, and the legacy Haiku 3.5 / Haiku 3. It models
+Anthropic's Prompt Caching economics (cache writes at 1.25× / 2×, cache
+reads at 0.1× the input price) and Batch pricing (50% off all token
+costs in async mode), plus cross-provider comparison against OpenAI,
+DeepSeek, and Gemini baselines.
 
 ## How It Works (Methodology)
 
@@ -67,13 +69,13 @@ for short prompts. Re-run before committing — Anthropic's prices drop
 
 ## Worked Example
 
-A RAG application at 2,000 input tokens, 1,000 output tokens, 500
-requests/day on Claude Sonnet 4.6 with 2,000 cached-prefix tokens at
+A RAG application at 1,000 input tokens, 500 output tokens, 500
+requests/day on Claude Sonnet 4.6 with a 1,000-token cached prefix at
 60% cache hit rate, 5-minute TTL:
 
-1. `Input cost` (no cache) = (2,000 / 1M) × $3.00 = **$0.006/req**
-2. `Output cost` = (1,000 / 1M) × $15.00 = **$0.015/req**
-3. `With caching`: non-cached 0 token + miss 800 × $3 × 1.25 + hit 1,200 × $3 × 0.1 = **$0.0036/req**
-4. `CostPerReq` = $0.0036 + $0.015 = **$0.0186/req**
-5. `MonthlyCost` = $0.0186 × 500 × 30 = **$279/mo**
-6. `Batch pricing` cuts this to **$139.50/mo** — savings pay for a Sonnet seat
+1. `Input cost` (no cache) = (1,000 / 1M) × {{liveIn:anthropic/claude-sonnet-4-6}} = **{{liveCostIn:anthropic/claude-sonnet-4-6|1000}}/req**
+2. `Output cost` = (500 / 1M) × {{liveOut:anthropic/claude-sonnet-4-6}} = **{{liveCostOut:anthropic/claude-sonnet-4-6|500}}/req**
+3. `With caching`: non-cached 0 token + miss 400 × {{liveIn:anthropic/claude-sonnet-4-6}} × 1.25 + hit 600 × {{liveIn:anthropic/claude-sonnet-4-6}} × 0.1 ⇒ **{{liveCostIn:anthropic/claude-sonnet-4-6|400}} × 1.25 + {{liveCostIn:anthropic/claude-sonnet-4-6|600}} × 0.1** input per request
+4. `CostPerReq` = the cached input from step 3 plus the output cost from step 2
+5. `MonthlyCost` without cache = **{{liveMonthlyAt:anthropic/claude-sonnet-4-6|15000}}/mo** (500 reqs/day × 30 days; the cached input from step 3 lowers it further)
+6. `Batch pricing` = {{liveBatchIn:anthropic/claude-sonnet-4-6}} / {{liveBatchOut:anthropic/claude-sonnet-4-6}} per 1M tokens — the cheapest path when async turnaround is acceptable

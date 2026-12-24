@@ -46,6 +46,23 @@ const NEW_GUARDS = [
   'tests/engine-faq-live-price-build-guard.test.ts',
 ];
 
+/**
+ * P168 批次 7 的守卫（工具正文价格面 / 台账 / GPU 守卫）—— 期望值同样**全部派生**。
+ *
+ * ⚠️ 为什么单独一组、**不进负对照**：负对照要的是「同一批守卫的**旧版**（期望值写死）被
+ *   合法刷新撞死」⇒ 需要从 PRE_BATCH_SHA 取旧文件；而批次 7 的 tool-prose 守卫在批次 5
+ *   引入时**就已经是派生的** ⇒ 它的「旧版」也是绿的 ⇒ 放进负对照会让台子自己变红。
+ *   ⇒ 分成两组：**正向**（①②④⑥ 阶段都必须全绿）与**负对照**（⑤ 阶段必须报红）。
+ */
+const BATCH7_GUARDS = [
+  'tests/tool-prose-live-price-guard.test.ts',
+  'tests/price-claim-surface-ledger-guard.test.ts',
+  'tests/gpu-live-price-guard.test.ts',
+];
+
+/** 正向阶段要跑的守卫（期望值派生的全部） */
+const DERIVED_GUARDS = [...NEW_GUARDS, ...BATCH7_GUARDS];
+
 /** 「bot 的一次合法刷新」—— 改的是数据集里的价，不是代码 */
 const MUTATIONS = [
   {
@@ -183,7 +200,7 @@ const originalSha = sha(DATASET);
 
 try {
   // ① 基线
-  reportGuards('① 基线（未刷新）· 新守卫应全绿', NEW_GUARDS, true);
+  reportGuards('① 基线（未刷新）· 派生守卫应全绿', DERIVED_GUARDS, true);
 
   // ② 模拟一次合法刷新
   const mutated = applyMutations(original.toString('utf8'), MUTATIONS);
@@ -195,7 +212,7 @@ try {
   else console.log('  ✔ build ok');
 
   // ④ 新守卫：合法刷新后必须仍然全绿
-  reportGuards('④ 合法刷新后 · 新守卫（期望值派生）应仍全绿', NEW_GUARDS, true);
+  reportGuards('④ 合法刷新后 · 派生守卫（期望值派生）应仍全绿', DERIVED_GUARDS, true);
 
   // ⑤ 旧守卫：负对照 —— 写死的期望值必须被这次合法刷新撞死
   writeOldGuards();
@@ -220,7 +237,7 @@ try {
         problems.push(`产物里没有 "${needle}" ⇒ 这一步证明不了防护是承重的`);
       }
     }
-    reportGuards('⑥ 过期串变回现值 · 新守卫（带 refresh 防护）应仍全绿', NEW_GUARDS, true);
+    reportGuards('⑥ 过期串变回现值 · 派生守卫（带 refresh 防护）应仍全绿', DERIVED_GUARDS, true);
   }
 } finally {
   // ⑦ 还原

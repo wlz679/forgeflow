@@ -29,11 +29,11 @@ export const PRICE_CLAIM_SURFACES: PriceClaimSurface[] = [
   // 引擎 prose / customFn / 静态示例，唯独漏了 `src/content/tools/*.md`（工具页正文）。
   // 实测后果：DeepSeek V4 Flash 在两个 AI 成本工具的正文里仍写 `$0.14 / $0.28`，
   // 而数据集早已是 `$0.30 / $1.20` ⇒ **线上给用户的是错的成本**（连示例计算都错）。
-  // ⇒ 现在**已 token 化**的这 6 个文件（3 个工具 × en/zh）的价格全部走 `{{live*}}` token
+  // ⇒ 现在**已 token 化**的这 16 个文件（8 个工具 × en/zh）的价格全部走 `{{live*}}` token
   //    （由数据集派生）⇒ 漂移结构上不可能发生。
-  // ⚠️ **本层只覆盖已 token 化的文件** —— 余下 5 个工具（claude / openai / gpu /
-  //    ai-image / ai-training，共 10 个文件）**仍手写单价**，已登记为欠账
-  //    （见 CHANGELOG「批次 5」）⇒ 本层**不声称**覆盖它们的价格。
+  // ⭐ **P168 批次 7（2026-12-24）结清批次 5 登记的欠账** —— 余下 5 个工具
+  //    （claude / openai / gpu / ai-image / ai-training，共 10 个文件）也已 token 化
+  //    ⇒ 本层**覆盖全部 8 个 AI 成本工具**，不再有「只覆盖一部分」的说明。
   {
     id: 'tool-prose:ai-api-cost-comparison',
     layer: 'tool-prose',
@@ -81,6 +81,87 @@ export const PRICE_CLAIM_SURFACES: PriceClaimSurface[] = [
     locator: '{{live',
     guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
     note: '同上（中文版）；en/zh 必须成对 token 化，否则中文页会单独过期',
+  },
+  // —— P168 批次 7（2026-12-24）：批次 5 登记的欠账，本批结清 ——
+  {
+    id: 'tool-prose:claude-api-cost-calculator',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-claude-api-cost-calculator.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: 'Claude 成本工具正文：型号数量口径 + 缓存走读里的单价与成本必须走 live token',
+  },
+  {
+    id: 'tool-prose:claude-api-cost-calculator:zh',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-claude-api-cost-calculator.zh.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: '同上（中文版）',
+  },
+  {
+    id: 'tool-prose:openai-token-calculator',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-openai-token-calculator.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: 'OpenAI token 成本工具正文：型号数量口径 + 走读里的单价与成本必须走 live token',
+  },
+  {
+    id: 'tool-prose:openai-token-calculator:zh',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-openai-token-calculator.zh.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: '同上（中文版）',
+  },
+  {
+    id: 'tool-prose:gpu-cloud-cost-calculator',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-gpu-cloud-cost-calculator.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: 'GPU 云成本工具正文（P161 已 token 化厂商价；本批补上存储 / 出网单价与派生总价）',
+  },
+  {
+    id: 'tool-prose:gpu-cloud-cost-calculator:zh',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-gpu-cloud-cost-calculator.zh.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: '同上（中文版）',
+  },
+  {
+    id: 'tool-prose:ai-image-cost-calculator',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-ai-image-cost-calculator.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: 'AI 图片成本工具正文：单张价 / 订阅档位 / 月度成本必须走 live token',
+  },
+  {
+    id: 'tool-prose:ai-image-cost-calculator:zh',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-ai-image-cost-calculator.zh.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: '同上（中文版）',
+  },
+  {
+    id: 'tool-prose:ai-training-cost-estimator',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-ai-training-cost-estimator.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: 'AI 训练成本工具正文：GPU 时薪 / 存储 / 数据处理单价必须走 live token',
+  },
+  {
+    id: 'tool-prose:ai-training-cost-estimator:zh',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-ai-training-cost-estimator.zh.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: '同上（中文版）',
   },
 
   // ── 主题页（editorial content）────────────────────────────────────────

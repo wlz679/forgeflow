@@ -38,6 +38,8 @@ import PRICING from '../src/data/ai-pricing.json';
 import { POPULAR_MODEL_KEYS, COMPARISON_FLAGSHIP_KEYS } from '../src/data/ai-pricing-popular';
 import { resolveLiveTokens } from '../src/lib/live-price.ts';
 
+const DATASET = PRICING as any;
+
 const root = resolve(import.meta.dirname, '..');
 
 /** 受管文件：讲**数据集价格**的工具正文（en + zh 成对） */
@@ -48,6 +50,17 @@ const MANAGED = [
   'src/content/tools/solopreneur-deepseek-api-cost-calculator.zh.md',
   'src/content/tools/solopreneur-gemini-api-cost-calculator.md',
   'src/content/tools/solopreneur-gemini-api-cost-calculator.zh.md',
+  // —— P168 批次 7：批次 5 登记的欠账（5 个工具 / 10 个文件）——
+  'src/content/tools/solopreneur-claude-api-cost-calculator.md',
+  'src/content/tools/solopreneur-claude-api-cost-calculator.zh.md',
+  'src/content/tools/solopreneur-openai-token-calculator.md',
+  'src/content/tools/solopreneur-openai-token-calculator.zh.md',
+  'src/content/tools/solopreneur-gpu-cloud-cost-calculator.md',
+  'src/content/tools/solopreneur-gpu-cloud-cost-calculator.zh.md',
+  'src/content/tools/solopreneur-ai-image-cost-calculator.md',
+  'src/content/tools/solopreneur-ai-image-cost-calculator.zh.md',
+  'src/content/tools/solopreneur-ai-training-cost-estimator.md',
+  'src/content/tools/solopreneur-ai-training-cost-estimator.zh.md',
 ];
 
 /** en / zh 成对 */
@@ -63,6 +76,26 @@ const PAIRS: Array<[string, string]> = [
   [
     'src/content/tools/solopreneur-gemini-api-cost-calculator.md',
     'src/content/tools/solopreneur-gemini-api-cost-calculator.zh.md',
+  ],
+  [
+    'src/content/tools/solopreneur-claude-api-cost-calculator.md',
+    'src/content/tools/solopreneur-claude-api-cost-calculator.zh.md',
+  ],
+  [
+    'src/content/tools/solopreneur-openai-token-calculator.md',
+    'src/content/tools/solopreneur-openai-token-calculator.zh.md',
+  ],
+  [
+    'src/content/tools/solopreneur-gpu-cloud-cost-calculator.md',
+    'src/content/tools/solopreneur-gpu-cloud-cost-calculator.zh.md',
+  ],
+  [
+    'src/content/tools/solopreneur-ai-image-cost-calculator.md',
+    'src/content/tools/solopreneur-ai-image-cost-calculator.zh.md',
+  ],
+  [
+    'src/content/tools/solopreneur-ai-training-cost-estimator.md',
+    'src/content/tools/solopreneur-ai-training-cost-estimator.zh.md',
   ],
 ];
 
@@ -84,6 +117,15 @@ function price(value: number): string {
     s = `${int}.${frac.padEnd(2, '0')}`;
   }
   return `$${s}`;
+}
+
+/**
+ * 图片段的价：**3 位小数**（trimmed 变体去掉尾随 0 ⇒ 0.08 → "0.08"、0.12 → "0.12"）。
+ *
+ * ⚠️ 独立于被测模块 —— 与上面的 price() 同一个理由（判据与实现不同源）。
+ */
+function imagePrice(value: number): string {
+  return `$${value.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')}`;
 }
 
 /**
@@ -129,6 +171,22 @@ const EXPECTED_MODELS: Record<string, Array<[string, string]>> = {
     ['google', 'gemini-3.1-pro'],
     ['google', 'gemini-3-flash'],
   ],
+  // —— P168 批次 7 ——
+  'src/content/tools/solopreneur-claude-api-cost-calculator.md': [
+    // 正文点名的型号是 Claude Sonnet 4.6（4.5 不在策展集里，且它没有批价 ⇒ liveBatchIn 会抛错）
+    ['anthropic', 'claude-sonnet-4-6'],
+  ],
+  'src/content/tools/solopreneur-claude-api-cost-calculator.zh.md': [
+    ['anthropic', 'claude-sonnet-4-6'],
+  ],
+  'src/content/tools/solopreneur-openai-token-calculator.md': [
+    ['openai', 'gpt-5'],
+    ['openai', 'gpt-5-mini'],
+  ],
+  'src/content/tools/solopreneur-openai-token-calculator.zh.md': [
+    ['openai', 'gpt-5'],
+    ['openai', 'gpt-5-mini'],
+  ],
 };
 
 /**
@@ -151,7 +209,46 @@ const REQUIRED_TOKENS: Record<string, string[]> = {
     '{{livePopularModelCount:google}}',
     '{{liveCacheModelCount:google}}',
   ],
+  // —— P168 批次 7：这两个数量声明实测就是错的（claude 写 7 个、实际 13；openai 写 14 个、实际 18）
+  'src/content/tools/solopreneur-claude-api-cost-calculator.md': ['{{livePopularModelCount:anthropic}}'],
+  'src/content/tools/solopreneur-claude-api-cost-calculator.zh.md': ['{{livePopularModelCount:anthropic}}'],
+  'src/content/tools/solopreneur-openai-token-calculator.md': ['{{livePopularModelCount:openai}}'],
+  'src/content/tools/solopreneur-openai-token-calculator.zh.md': ['{{livePopularModelCount:openai}}'],
 };
+
+/**
+ * gpu / 图片 / 训练三个工具的价**不在 LLM 段** ⇒ EXPECTED_MODELS 那套判据套不上
+ * ⇒ 各自一段判据（期望值照样**从数据集现值派生**，不写死）。
+ */
+const SEGMENT_PRICES_EN: Record<string, Array<[string, string]>> = {
+  'src/content/tools/solopreneur-gpu-cloud-cost-calculator.md': [
+    ['{{liveGpuStoragePerGB}}', price(Number(DATASET.gpu.storagePerGB))],
+    ['{{liveGpuEgressPerGB}}', price(Number(DATASET.gpu.egressPerGB))],
+  ],
+  'src/content/tools/solopreneur-ai-image-cost-calculator.md': [
+    ['{{liveImagePerImageTrim:dalle-4}}', imagePrice(Number(DATASET.image.providers['dalle-4'].perImage))],
+    ['{{liveImagePerImageTrim:dalle-3}}', imagePrice(Number(DATASET.image.providers['dalle-3'].perImage))],
+    ['{{liveImagePerImageTrim:stable-diffusion-4}}', imagePrice(Number(DATASET.image.providers['stable-diffusion-4'].perImage))],
+    ['{{liveImagePerImageTrim:ideogram-3}}', imagePrice(Number(DATASET.image.providers['ideogram-3'].perImage))],
+    ['{{liveImagePerImageTrim:flux-pro}}', imagePrice(Number(DATASET.image.providers['flux-pro'].perImage))],
+  ],
+  'src/content/tools/solopreneur-ai-training-cost-estimator.md': [
+    ['{{liveTrainingGpuRate:H200-141GB}}', price(Number(DATASET.training.gpuTypes['H200-141GB'].hourlyRate))],
+    ['{{liveTrainingGpuRate:H100-80GB}}', price(Number(DATASET.training.gpuTypes['H100-80GB'].hourlyRate))],
+    ['{{liveTrainingGpuRate:A100-80GB}}', price(Number(DATASET.training.gpuTypes['A100-80GB'].hourlyRate))],
+    ['{{liveTrainingGpuRate:L40S-48GB}}', price(Number(DATASET.training.gpuTypes['L40S-48GB'].hourlyRate))],
+    ['{{liveTrainingGpuRate:RTX-6000}}', price(Number(DATASET.training.gpuTypes['RTX-6000'].hourlyRate))],
+    ['{{liveTrainingStorage}}', price(Number(DATASET.gpu.storagePerGB))],
+    ['{{liveTrainingDataProcess}}', price(Number(DATASET.training.dataProcessPerGB))],
+  ],
+};
+/** zh 与 en 是同一套期望（值一样，只是文件不同） */
+const SEGMENT_PRICES: Record<string, Array<[string, string]>> = Object.fromEntries(
+  Object.entries(SEGMENT_PRICES_EN).flatMap(([rel, cases]) => [
+    [rel, cases],
+    [rel.replace(/\.md$/, '.zh.md'), cases],
+  ]),
+);
 
 function readSrc(rel: string): string {
   return readFileSync(resolve(root, rel), 'utf8');
@@ -174,7 +271,9 @@ const COUNT_PHRASE_RE: Record<string, RegExp> = {
   //   （数字与计数词之间最多夹 3 个词 —— 「8 Google Gemini models」这种形态也必须抓住）
   en: /\b\d+\s+(?:[A-Za-z]+\s+){0,3}models\b/g,
   // zh: "8 个模型" / "8 个旗舰 AI 模型" / "8 个 Google Gemini 模型"
-  zh: /\d+\s*个(?:\s*[A-Za-z\u4e00-\u9fff]+){0,2}\s*模型/g,
+  // ⚠️ 否定前瞻：放行「N 个模型**规模**」—— 那是**编辑假设**（7B/13B/70B/180B/405B
+  //   五个规模），不是「目录里有多少个型号」⇒ 两者不是同一个事实，不能一刀切禁掉。
+  zh: /\d+\s*个(?:\s*[A-Za-z\u4e00-\u9fff]+){0,2}\s*模型(?!\s*规模)/g,
 };
 
 test('工具正文（AI 价格）不许再出现手写单价', () => {
@@ -195,10 +294,43 @@ test('工具正文（AI 价格）不许再出现手写单价', () => {
   );
 });
 
+/**
+ * 每个受管文件里**至少**要有多少个 live token（防「把正文删空也能通过上一条」）。
+ *
+ * ⚠️ 逐文件给下限，不用统一的 15 —— 批次 7 新增的 5 个工具里，claude / openai 的正文
+ *   本来就短（只有走读里有价）⇒ 统一下限会逼着写无意义的 token。
+ *   下限按「设计里的 token 数 − 缓冲」定；改了正文设计就要一起改这里。
+ */
+const MIN_TOKENS: Record<string, number> = {
+  'src/content/tools/solopreneur-claude-api-cost-calculator.md': 8,
+  'src/content/tools/solopreneur-claude-api-cost-calculator.zh.md': 8,
+  'src/content/tools/solopreneur-openai-token-calculator.md': 8,
+  'src/content/tools/solopreneur-openai-token-calculator.zh.md': 8,
+  'src/content/tools/solopreneur-ai-image-cost-calculator.md': 16,
+  'src/content/tools/solopreneur-ai-image-cost-calculator.zh.md': 16,
+  'src/content/tools/solopreneur-ai-training-cost-estimator.md': 12,
+  'src/content/tools/solopreneur-ai-training-cost-estimator.zh.md': 12,
+};
+
 test('工具正文（AI 价格）确实用了派生 token（反向检查：把正文删空也不能通过上一条）', () => {
   for (const rel of MANAGED) {
     const n = (readSrc(rel).match(/\{\{live/g) || []).length;
-    assert.ok(n >= 15, `${rel}: 只带 ${n} 个 live token（期望 ≥ 15）—— 手写单价可能只是换了个写法`);
+    const min = MIN_TOKENS[rel] ?? 15;
+    assert.ok(n >= min, `${rel}: 只带 ${n} 个 live token（期望 ≥ ${min}）—— 手写单价可能只是换了个写法`);
+  }
+});
+
+test('gpu / 图片 / 训练三个工具的价 = 各自分段的现值（不在 LLM 段 ⇒ 单独判据）', () => {
+  for (const [rel, cases] of Object.entries(SEGMENT_PRICES)) {
+    const src = readSrc(rel);
+    for (const [token, expected] of cases) {
+      assert.ok(src.includes(token), `${rel}: 缺 ${token} —— 这个价必须走派生 token`);
+      const resolved = resolveLiveTokens(src);
+      assert.ok(
+        resolved.includes(expected),
+        `${rel}: ${token} 的现值 "${expected}" 没出现在解析结果里（正文可能写死了旧价）`,
+      );
+    }
   }
 });
 
@@ -272,6 +404,9 @@ test('数量 token = 策展集 / 数据集的现值（期望值独立算，不�
   const cases: Array<[string, string]> = [
     ['{{livePopularModelCount:google}}', String(POPULAR_MODEL_KEYS['google']!.length)],
     ['{{livePopularModelCount:deepseek}}', String(POPULAR_MODEL_KEYS['deepseek']!.length)],
+    // —— P168 批次 7：正文原写「7 个 Claude 模型」「14 个 OpenAI 模型」⇒ 实测 13 / 18
+    ['{{livePopularModelCount:anthropic}}', String(POPULAR_MODEL_KEYS['anthropic']!.length)],
+    ['{{livePopularModelCount:openai}}', String(POPULAR_MODEL_KEYS['openai']!.length)],
     ['{{liveFlagshipModelCount}}', String(Object.keys(COMPARISON_FLAGSHIP_KEYS).length)],
     ['{{liveCacheModelCount:google}}', String(cacheCount)],
     ['{{liveBatchModelCount:google}}', String(batchCount)],

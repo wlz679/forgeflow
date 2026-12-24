@@ -86,6 +86,39 @@ const SCENARIOS = [
     from: '批量支持 {{liveBatchModelCount:google}} / {{livePopularModelCount:google}} 个当前模型',
     to: '批量支持 5 / 8 个当前模型',
   },
+  // —— P168 批次 7：新增的文件 / 新增的数量形态断言 / 只改 zh 一侧 ——
+  {
+    id: 'M6',
+    name: 'ai-image 正文的单张价 token 换成手写 ⇒ 期望报红（批次 7 新增文件被守）',
+    guard: 'tests/tool-prose-live-price-guard.test.ts',
+    file: 'src/content/tools/solopreneur-ai-image-cost-calculator.md',
+    from: '{{liveImagePerImageTrim:dalle-4}}/image',
+    to: '$0.12/image',
+  },
+  {
+    id: 'M7',
+    name: 'ai-training 正文的时薪 token 换成手写 ⇒ 期望报红（批次 7 新增文件被守）',
+    guard: 'tests/tool-prose-live-price-guard.test.ts',
+    file: 'src/content/tools/solopreneur-ai-training-cost-estimator.md',
+    from: '{{liveTrainingGpuRate:H100-80GB}}/hr',
+    to: '$2.50/hr',
+  },
+  {
+    id: 'M8',
+    name: 'openai 正文的数量声明换成手写 ⇒ 期望报红（批次 7 新增的数量形态断言）',
+    guard: 'tests/tool-prose-live-price-guard.test.ts',
+    file: 'src/content/tools/solopreneur-openai-token-calculator.md',
+    from: '{{livePopularModelCount:openai}} OpenAI models',
+    to: '18 OpenAI models',
+  },
+  {
+    id: 'M9',
+    name: '只改 claude 的 zh 一侧（en 没改）⇒ 期望报红（en/zh 种类一致性）',
+    guard: 'tests/tool-prose-live-price-guard.test.ts',
+    file: 'src/content/tools/solopreneur-claude-api-cost-calculator.zh.md',
+    from: '{{livePopularModelCount:anthropic}}',
+    to: '13',
+  },
 ];
 
 const problems = [];

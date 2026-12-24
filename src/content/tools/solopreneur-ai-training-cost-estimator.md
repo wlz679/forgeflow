@@ -18,11 +18,14 @@ sources:
 
 This calculator estimates end-to-end AI model training costs across 5
 model sizes (7B, 13B, 70B, 180B, 405B parameters) and 5 GPU types
-(H200 141GB at $3.50/hr, H100 80GB at $2.50/hr, A100 80GB at $1.50/hr,
-L40S 48GB at $0.80/hr, RTX 6000 Ada at $0.50/hr). It adds cloud
-storage ($0.10/GB/month) and data processing costs. Models flagged for
-LoRA fine-tuning (7B, 13B) get a 35% epoch-time speedup vs. full
-fine-tuning, reflecting typical LoRA efficiency gains.
+(H200 141GB at {{liveTrainingGpuRate:H200-141GB}}/hr, H100 80GB at
+{{liveTrainingGpuRate:H100-80GB}}/hr, A100 80GB at
+{{liveTrainingGpuRate:A100-80GB}}/hr, L40S 48GB at
+{{liveTrainingGpuRate:L40S-48GB}}/hr, RTX 6000 Ada at
+{{liveTrainingGpuRate:RTX-6000}}/hr). It adds cloud storage
+({{liveTrainingStorage}}/GB/month) and data processing costs. Models
+flagged for LoRA fine-tuning (7B, 13B) get a 35% epoch-time speedup
+vs. full fine-tuning, reflecting typical LoRA efficiency gains.
 
 ## How It Works (Methodology)
 
@@ -36,17 +39,21 @@ EffectiveHoursPerEpoch = HoursPerEpoch × (isLoRA ? 0.35 : 1.0)
 TotalGpuHours          = EffectiveHoursPerEpoch × Epochs
 GpuCost                = TotalGpuHours × GpuCount × HourlyRate
 TrainingMonths         = (TotalGpuHours / 24) / 30
-StorageCost            = CloudStorageGB × 0.10 × TrainingMonths
+StorageCost            = CloudStorageGB × {{liveTrainingStorage}} × TrainingMonths
 TotalCost              = GpuCost + StorageCost + DataProcessCost
 ```
 
-| Model Size | Type        | GPU Hours (24h × 3 epochs, 8× A100) | Approx Cost |
-| ---------- | ----------- | ----------------------------------- | ----------- |
-| 7B         | LoRA        | 25.2                                | ~$300       |
-| 13B        | LoRA        | 50.4                                | ~$600       |
-| 70B        | Full FT     | 1,152                               | ~$17K       |
-| 180B       | Full FT     | 4,608                               | ~$69K       |
-| 405B       | Full FT     | 92,160 (128× H200, 720h)            | ~$322K      |
+| Model Size | Type        | GPU Hours (24h × 3 epochs, 8× A100) | Cost Formula (GPU-hours × GPUs × rate) |
+| ---------- | ----------- | ----------------------------------- | ---------------------------------------- |
+| 7B         | LoRA        | 25.2                                | 25.2 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
+| 13B        | LoRA        | 50.4                                | 50.4 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
+| 70B        | Full FT     | 1,152                               | 1,152 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
+| 180B       | Full FT     | 4,608                               | 4,608 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
+| 405B       | Full FT     | 92,160 (128× H200, 720h)            | 720 h × 128 × {{liveTrainingGpuRate:H200-141GB}} |
+
+Each row's total is what the calculator returns — the table gives the
+formula (GPU-hours × GPU count × that model's hourly rate), not a fixed
+price, so every number follows the live pricing dataset.
 
 Spot / reserved instances can cut GPU cost by 40-60%. The pessimistic
 range adds 50% overhead; the optimistic range assumes full
@@ -67,11 +74,13 @@ short-run pilot before committing to a multi-week job.
 ## Worked Example
 
 Fine-tuning a 7B model with LoRA on 2× H100 GPUs, 8 hours/epoch,
-3 epochs, 50 GB cloud storage, $20 data processing:
+3 epochs, 50 GB cloud storage, and data processing over the same
+50 GB of data (editorial assumption — processed volume = stored volume):
 
 1. `EffectiveHoursPerEpoch` = 8 × 0.35 = **2.8 hrs** (LoRA speedup)
 2. `TotalGpuHours` = 2.8 × 3 = **8.4 GPU-hours**
-3. `GpuCost` = 8.4 × 2 × $2.50 = **$42**
+3. `GpuCost` = 8.4 × 2 × {{liveTrainingGpuRate:H100-80GB}} = **{{liveTrainingGpuCost:H100-80GB|8.4|2}}**
 4. `TrainingMonths` ≈ (8.4 × 2 / 24) / 30 ≈ 0.023 mo
-5. `StorageCost` = 50 × $0.10 × 0.023 ≈ **$0.12**
-6. `TotalCost` = $42 + $0.12 + $20 = **$62.12** — a complete LoRA fine-tune for under $65
+5. `StorageCost` = 50 GB × {{liveTrainingStorage}}/GB × 0.023 mo
+6. `DataProcessCost` = 50 GB × {{liveTrainingDataProcess}}/GB (editorial assumption: processed volume = stored volume)
+7. `TotalCost` = the GPU cost from step 3 + the storage cost from step 5 + the data-processing cost from step 6 — a complete LoRA fine-tune; the calculator returns the total for this run

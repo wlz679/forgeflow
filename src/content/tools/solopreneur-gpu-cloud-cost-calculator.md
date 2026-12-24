@@ -20,7 +20,7 @@ This calculator compares GPU rental costs across {{liveGpuProviderCount}} cloud 
 ({{liveGpuProviderList}}) for {{liveGpuTypeCount}} GPU types ({{liveGpuTypeList}}). It models three pricing tiers per
 provider — spot/preemptible ({{liveGpuOffSpot}}% off, interruptible), on-demand
 (full price, no commitment), and reserved 1-year ({{liveGpuOffReserved}}% off, capacity
-guaranteed). Add storage ($0.10/GB/month SSD) and egress ($0.08/GB)
+guaranteed). Add storage ({{liveGpuStoragePerGB}}/GB/month SSD) and egress ({{liveGpuEgressPerGB}}/GB)
 to get a complete monthly bill.
 
 ## How It Works (Methodology)
@@ -33,8 +33,8 @@ estimated at 50 GB/month for typical training-data downloads.
 DailyGpuHours    = HoursPerDay × GpuCount
 EffectiveRate    = BaseRate × TierMultiplier
 MonthlyGpuCost   = DailyGpuHours × EffectiveRate × 30
-StorageMonthly   = StorageGB × $0.10
-EgressMonthly    = 50 × $0.08 (estimated)
+StorageMonthly   = StorageGB × {{liveGpuStoragePerGB}}
+EgressMonthly    = 50 × {{liveGpuEgressPerGB}} (estimated)
 TotalMonthly     = MonthlyGpuCost + StorageMonthly + EgressMonthly
 ```
 
@@ -72,6 +72,6 @@ reserved 1-year tier, with 500 GB SSD storage:
 1. `Daily GPU hours` = 4 × 24 = **96 GPU-hrs/day**
 2. `Effective rate` = {{liveGpuRate:lambdalabs|A100}} on-demand, {{liveGpuOffReserved:lambdalabs}}% off on the reserved 1-year tier = **{{liveGpuReserved:lambdalabs|A100}}/hr**
 3. `Monthly GPU cost` = 96 × {{liveGpuReserved:lambdalabs|A100}} × 30 = **{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}}/mo**
-4. `Storage` = 500 GB × $0.10/GB = **$50/mo**
-5. `Egress` = 50 GB × $0.08/GB = **$4/mo**
-6. `Total monthly` = {{liveGpuMonthly:lambdalabs|A100|reserved|4|24}} + $50 + $4 = **$2,905.20/mo** — equivalent to owning ~$120K of A100 hardware amortized over 3 years
+4. `Storage` = **500 GB × {{liveGpuStoragePerGB}}/GB**
+5. `Egress` = **50 GB × {{liveGpuEgressPerGB}}/GB**
+6. `Total monthly` = **{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}} + 500 GB × {{liveGpuStoragePerGB}}/GB + 50 GB × {{liveGpuEgressPerGB}}/GB** — equivalent to the 3-year amortized cost of owning an equivalent A100 cluster

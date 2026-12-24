@@ -102,26 +102,11 @@ const WHITELIST_EN: Array<{ pattern: RegExp; reason: string }> = [
     pattern: /\$900\/month/,
     reason: '10TB 跨区出口的示例金额 —— 同样落在市场出口价区间里（数据集不拥有）',
   },
-  {
-    pattern: /\$0\.10/,
-    reason: '计算器自己的存储建模假设（公式常量 + 正文说明），不是市场报价',
-  },
-  {
-    pattern: /\$0\.08/,
-    reason: '计算器自己的出口建模假设（公式常量 + 正文说明），不是市场报价',
-  },
-  {
-    pattern: /\$50(?![,\d])/,
-    reason: '500 GB × $0.10/GB 的存储月费（建模假设的算术结果）',
-  },
-  {
-    pattern: /\$4(?![,\d])/,
-    reason: '50 GB × $0.08/GB 的出口月费（建模假设的算术结果）',
-  },
-  {
-    pattern: /\$2,905\.20\/mo/,
-    reason: 'GPU 费 + 存储 + 出口的合计（守卫会独立重算它，见下面的断言）',
-  },
+  // ⚠️ P168 批次 7：这 5 条白名单**已删除**（$0.10 / $0.08 / $50 / $4 / $2,905.20/mo）
+  //   —— 存储 / 出口单价与它们的合计数全部改成 `{{liveGpuStoragePerGB}}` /
+  //   `{{liveGpuEgressPerGB}}` 派生 token（判据③：复合算式的合计数从正文消失）
+  //   ⇒ 白名单腐烂 ⇒ **删掉白名单，而不是把句子找回来**。
+  //   ⭐ 删掉之后**判据变严**：正文里再手写 $0.10 / $0.08 / $50 / $4 / $2,905.20 会直接红。
   {
     pattern: /\$0(?![\d.])/,
     reason: '专用云出口免费 —— "$0" 是「免费」而不是一个单价',
@@ -137,26 +122,8 @@ const WHITELIST_ZH: Array<{ pattern: RegExp; reason: string }> = [
     pattern: /\$900\/月/,
     reason: '10TB 跨区出口的示例金额 —— 同样落在市场出口价区间里（数据集不拥有）',
   },
-  {
-    pattern: /\$0\.10/,
-    reason: '计算器自己的存储建模假设（公式常量 + 正文说明），不是市场报价',
-  },
-  {
-    pattern: /\$0\.08/,
-    reason: '计算器自己的出口建模假设（公式常量 + 正文说明），不是市场报价',
-  },
-  {
-    pattern: /\$50(?![,\d])/,
-    reason: '500 GB × $0.10/GB 的存储月费（建模假设的算术结果）',
-  },
-  {
-    pattern: /\$4(?![,\d])/,
-    reason: '50 GB × $0.08/GB 的出口月费（建模假设的算术结果）',
-  },
-  {
-    pattern: /\$2,905\.20\/月/,
-    reason: 'GPU 费 + 存储 + 出口的合计（守卫会独立重算它，见下面的断言）',
-  },
+  // ⚠️ P168 批次 7：这 5 条白名单**已删除**（与上面 EN 同因：存储 / 出口单价与合计数
+  //   全部改成派生 token ⇒ 白名单腐烂 ⇒ 删掉；删掉之后判据变严）。
   {
     pattern: /\$0(?![\d.])/,
     reason: '专用云出口免费 —— "$0" 是「免费」而不是一个单价',
@@ -282,7 +249,7 @@ test('P161: every whitelist entry still appears in the content (whitelist does n
   );
 });
 
-test('P161: the worked example total equals the derived GPU bill plus the modelling assumptions', () => {
+test('P161: the worked example publishes its bill as derived parts that reproduce the recomputed total', () => {
   // 独立重算：4 GPU × 24 小时/天 × 30 天 × Lambda Labs A100 预留档价 + 500GB×$0.10 + 50GB×$0.08
   const lambda = GPU_PROVIDERS['lambdalabs']!;
   const rate = lambda.rates['A100']! * lambda.reservedMult; // 1.10 × 0.90 = 0.99
@@ -292,15 +259,42 @@ test('P161: the worked example total equals the derived GPU bill plus the modell
   const total = gpuBill + storage + egress;
   assert.equal(gpuBill.toFixed(2), '2851.20');
   assert.equal(total.toFixed(2), '2905.20');
+  // ⚠️ P168 批次 7：合计数**不再印在正文里**（判据③：复合算式的结果从正文消失）
+  //   ⇒ 守卫不再要求正文出现 "$2,905.20/mo"，改成核对「三个部件的**渲染值**相加
+  //   == 独立重算的总额」—— 覆盖没有丢，只是判据跟上了新的正文形态。
   const en = readMd(MD_EN);
   const zh = readMd(MD_ZH);
-  assert.ok(
-    en.includes('$2,905.20/mo'),
-    'the en worked example must publish the recomputed total $2,905.20/mo',
-  );
-  assert.ok(
-    zh.includes('$2,905.20/月'),
-    'the zh worked example must publish the recomputed total $2,905.20/月',
+  const pairs: Array<[string, string]> = [
+    ['en', en],
+    ['zh', zh],
+  ];
+  for (const [lang, text] of pairs) {
+    assert.ok(
+      text.includes('{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}}'),
+      `${lang}: the worked example must publish the GPU bill as a derived token`,
+    );
+    assert.ok(
+      text.includes('{{liveGpuStoragePerGB}}'),
+      `${lang}: the worked example must publish the storage rate as a derived token`,
+    );
+    assert.ok(
+      text.includes('{{liveGpuEgressPerGB}}'),
+      `${lang}: the worked example must publish the egress rate as a derived token`,
+    );
+    assert.ok(
+      !text.includes('2,905.20'),
+      `${lang}: the total must not be typed by hand any more — it is derived from the parts`,
+    );
+  }
+  const money = (s: string) => Number(s.replace(/[$,]/g, ''));
+  const renderedTotal =
+    money(resolveLiveTokens('{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}}')) +
+    500 * money(resolveLiveTokens('{{liveGpuStoragePerGB}}')) +
+    50 * money(resolveLiveTokens('{{liveGpuEgressPerGB}}'));
+  assert.equal(
+    renderedTotal.toFixed(2),
+    total.toFixed(2),
+    'the rendered parts must add up to the independently recomputed total',
   );
 });
 
@@ -378,6 +372,9 @@ const PINNED_GPU_TOKEN_KINDS = [
   'liveGpuBlendBand',
   'liveGpuCheapest',
   'liveGpuPriceiest',
+  // —— P168 批次 7：正文改用存储 / 出口单价的派生 token ⇒ 这两种也必须被钉住 ——
+  'liveGpuStoragePerGB',
+  'liveGpuEgressPerGB',
 ] as const;
 
 test('P161: every GPU token kind used in the content is implemented', () => {
@@ -415,9 +412,13 @@ test('P161: every pinned GPU token kind is actually implemented, not just listed
     liveGpuBlendBand: 'H100|0.7|0.3',
     liveGpuCheapest: 'H100|on',
     liveGpuPriceiest: 'H100|on',
+    // —— P168 批次 7：这两个是**无 payload** 的 token ——
+    liveGpuStoragePerGB: '',
+    liveGpuEgressPerGB: '',
   };
   for (const kind of PINNED_GPU_TOKEN_KINDS) {
-    const token = `{{${kind}:${samples[kind]!}}}`;
+    const sample = samples[kind]!;
+    const token = sample ? `{{${kind}:${sample}}}` : `{{${kind}}}`;
     const resolved = resolveLiveTokens(token);
     assert.ok(
       !resolved.includes('{{'),
@@ -473,6 +474,15 @@ test('P161: each pinned GPU token resolves to the expected value', () => {
     { token: '{{liveGpuMonthlyRange:H100|on|4|24}}', expected: '$4,867.20-$12,096.00' },
     { token: '{{liveGpuMonthlyBlendRange:H100|0.7|0.3|4|24}}', expected: '$3,455.71-$7,983.36' },
     { token: '{{liveGpuBlendBand:H100|0.7|0.3}}', expected: '61-84' },
+    // —— P168 批次 7：存储 / 出口单价 —— 期望值**从数据集现值派生**（不写死）——
+    {
+      token: '{{liveGpuStoragePerGB}}',
+      expected: `$${Number((PRICING as any).gpu.storagePerGB).toFixed(2)}`,
+    },
+    {
+      token: '{{liveGpuEgressPerGB}}',
+      expected: `$${Number((PRICING as any).gpu.egressPerGB).toFixed(2)}`,
+    },
   ];
   for (const { token, expected } of cases) {
     assert.equal(resolveLiveTokens(token), expected, `token ${token} should resolve to "${expected}"`);

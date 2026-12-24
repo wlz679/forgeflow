@@ -15,13 +15,14 @@ sources:
 
 ## 这个计算器衡量什么
 
-这个计算器横向对比 14 个 OpenAI 模型的每 token API 成本——GPT-5.5、
-GPT-5.2、GPT-5、GPT-5 Mini、GPT-5 Nano、GPT-4.1 全家（4.1、4.1 Mini、
-4.1 Nano）、o-series（o3、o4 Mini）以及 GPT-4o / GPT-4 Turbo / GPT-3.5
-Turbo 等遗留模型。它基于你的输入/输出 token 数和请求量预测每日、每
-月、每年的开销，并给出省钱的杠杆：批量定价（5 折）、Prompt Caching
-（缓存命中输入 5 折）、模型分层。适用于上线前做预算评估，或给生产
-环境的烧钱 App 做成本归因。
+这个计算器横向对比 {{livePopularModelCount:openai}} 个 OpenAI 模型的每
+token API 成本——GPT-6.1 Sol、GPT-6 Astra、GPT-6 Sol、GPT-6 Luna、
+GPT-5.5、GPT-5.2、GPT-5、GPT-5 Mini、GPT-5 Nano、GPT-4.1 全家（4.1、
+4.1 Mini、4.1 Nano）、o-series（o3、o4 Mini）以及 GPT-4o / GPT-4o Mini
+/ GPT-4 Turbo / GPT-3.5 Turbo 等遗留模型。它基于你的输入/输出 token 数
+和请求量预测每日、每月、每年的开销，并给出省钱的杠杆：批量定价（5 折）、
+Prompt Caching（缓存命中输入 5 折）、模型分层。适用于上线前做预算评估，
+或给生产环境的烧钱 App 做成本归因。
 
 ## 计算方法
 
@@ -61,16 +62,16 @@ Prompt Caching 把缓存命中的输入 token 砍掉一半费用，但只缓存�
 ≈ 4 字符英文 / ≈1.5 字符中文，o-series 略多 10–15%（推理 token 按
 输出费率计费）。Prompt Caching 仅对 ≥1024 token 前缀生效，缓存命中
 输入 5 折；Batch API 5 折但 24h SLA、速率上限减半；微调（fine-tuning）
-按 \$25/百万输入 token 单独计费，不与推理费率合并。
+的训练 token 单独计费、不与推理费率合并（本工具不建模）。
 
 ## 案例走读
 
 一个客服聊天机器人，每次请求 1,000 输入 token + 500 输出 token，每
 天 100 次，使用 GPT-5：
 
-1. `输入成本` = (1,000 / 1,000,000) × $1.25 = **$0.00125/次**
-2. `输出成本` = (500 / 1,000,000) × $10.00 = **$0.005/次**
-3. `单次请求成本` = $0.00125 + $0.005 = **$0.0063/次**
-4. `月成本` = $0.0063 × 100 × 30 = **$18.75/月**（$225/年）
-5. `批量定价` 减半至 **$9.38/月**（异步，5 折）
-6. `切换到 GPT-5 Mini`（$0.25 输入 / $2.00 输出）成本降至 **$3.75/月**——常规查询便宜 5 倍
+1. `输入成本` = (1,000 / 1,000,000) × {{liveIn:openai/gpt-5}} = **{{liveCostIn:openai/gpt-5|1000}}/次**
+2. `输出成本` = (500 / 1,000,000) × {{liveOut:openai/gpt-5}} = **{{liveCostOut:openai/gpt-5|500}}/次**
+3. `单次请求成本` = 第 1 条的输入成本 + 第 2 条的输出成本
+4. `月成本` = **{{liveMonthlyAt:openai/gpt-5|3000}}/月**（每天 100 次 × 30 天）——年成本是月成本的 12 倍
+5. `批量定价` = {{liveBatchIn:openai/gpt-5}} / {{liveBatchOut:openai/gpt-5}} 每百万 token（异步，5 折）
+6. `切换到 GPT-5 Mini` = {{live:openai/gpt-5-mini}} → **{{liveMonthlyAt:openai/gpt-5-mini|3000}}/月**——GPT-5 成本的 {{liveShareMix:openai/gpt-5-mini|openai/gpt-5}}（约五分之一），常规查询更划算

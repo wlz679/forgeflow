@@ -37,7 +37,7 @@ const LAYERS = new Set([
 ]);
 
 /**
- * 独立写死的**期望入口清单**（35 个）。
+ * 独立写死的**期望入口清单**（45 个）。
  *
  * 为什么不能只靠「反向全仓扫文件」：那张表是**文件级**的 —— 同一个文件登记了
  * 3 条（faq / prose / customFn），删掉其中 1 条，另外 2 条还在 ⇒ 文件级扫描
@@ -55,6 +55,17 @@ const EXPECTED_SURFACE_IDS = [
   'tool-prose:deepseek-api-cost-calculator:zh',
   'tool-prose:gemini-api-cost-calculator',
   'tool-prose:gemini-api-cost-calculator:zh',
+  // —— P168 批次 7：结清批次 5 登记的欠账（余下 5 个工具 / 10 个文件）——
+  'tool-prose:claude-api-cost-calculator',
+  'tool-prose:claude-api-cost-calculator:zh',
+  'tool-prose:openai-token-calculator',
+  'tool-prose:openai-token-calculator:zh',
+  'tool-prose:gpu-cloud-cost-calculator',
+  'tool-prose:gpu-cloud-cost-calculator:zh',
+  'tool-prose:ai-image-cost-calculator',
+  'tool-prose:ai-image-cost-calculator:zh',
+  'tool-prose:ai-training-cost-estimator',
+  'tool-prose:ai-training-cost-estimator:zh',
   // 主题页（editorial content）
   'topic-compare:llm-provider-comparison',
   'topic-guide:llm-api-cost-optimization',

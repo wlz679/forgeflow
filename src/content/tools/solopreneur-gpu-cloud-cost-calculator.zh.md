@@ -18,8 +18,8 @@ sources:
 这个计算器对比 {{liveGpuProviderCount}} 家云厂商的 GPU 租赁成本（{{liveGpuProviderList}}）和
 {{liveGpuTypeCount}} 种 GPU（{{liveGpuTypeList}}）。它建模每个供应商的三档定价——spot/preemptible
 （低 {{liveGpuOffSpot}}%，可中断）、on-demand（无折扣、无承诺）、reserved 1 年
-（低 {{liveGpuOffReserved}}%，保证容量）。加上存储（$0.10/GB/月 SSD）和 egress
-（$0.08/GB），得到完整月度账单。
+（低 {{liveGpuOffReserved}}%，保证容量）。加上存储（{{liveGpuStoragePerGB}}/GB/月 SSD）和 egress
+（{{liveGpuEgressPerGB}}/GB），得到完整月度账单。
 
 ## 计算方法
 
@@ -30,8 +30,8 @@ GPU 算力是大头：`小时/天 × GPU 数 × 小时费率 × 30 天/月`。�
 每日 GPU 小时 = 小时/天 × GPU 数
 有效费率    = 基础费率 × 档位乘数
 月度 GPU 费  = 每日 GPU 小时 × 有效费率 × 30
-存储月费    = 存储 GB × $0.10
-Egress 月费 = 50 × $0.08（估算）
+存储月费    = 存储 GB × {{liveGpuStoragePerGB}}
+Egress 月费 = 50 × {{liveGpuEgressPerGB}}（估算）
 月度总成本  = GPU 费 + 存储费 + Egress 费
 ```
 
@@ -65,6 +65,6 @@ on-demand 或 reserved。区域定价各异——欧盟、亚太、美国主权�
 1. `每日 GPU 小时` = 4 × 24 = **96 GPU 小时/天**
 2. `有效费率` = {{liveGpuRate:lambdalabs|A100}} 按需，预留 1 年档低 {{liveGpuOffReserved:lambdalabs}}% = **{{liveGpuReserved:lambdalabs|A100}}/小时**
 3. `月度 GPU 费` = 96 × {{liveGpuReserved:lambdalabs|A100}} × 30 = **{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}}/月**
-4. `存储` = 500 GB × $0.10/GB = **$50/月**
-5. `Egress` = 50 GB × $0.08/GB = **$4/月**
-6. `月度总成本` = {{liveGpuMonthly:lambdalabs|A100|reserved|4|24}} + $50 + $4 = **$2,905.20/月**——相当于 3 年摊销下自购 ~$120K A100 硬件
+4. `存储` = **500 GB × {{liveGpuStoragePerGB}}/GB**
+5. `Egress` = **50 GB × {{liveGpuEgressPerGB}}/GB**
+6. `月度总成本` = **{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}} + 500 GB × {{liveGpuStoragePerGB}}/GB + 50 GB × {{liveGpuEgressPerGB}}/GB**——相当于自购同等 A100 集群的 3 年摊销成本
