@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+// P168 批次 6 —— **刷新模拟台子**：证明「bot 的合法刷新不再让 CI 变红」。
+//
+// 为什么需要它
+// ------------
+// 本批把 P158 主题页 / P160 引擎 FAQ / P163 图片训练三个**源守卫**与两个
+// **build 守卫**里**写死**的期望值改成了**从数据集现值派生**。但「改完还是绿的」
+// 只能证明**没把断言改坏**，证明不了「bot 的下一次合法刷新会把 CI 弄红」这件事
+// 已经**消失**了 —— 那才是本批的目标。
+//
+// ⇒ 本台子做一次**真的刷新**：
+//   ① 基线：五个守卫全绿
+//   ② 改数据集里的三个价（gpt-5 输入 / claude-haiku-4-5 输入 / dalle-3 单张价）
+//      —— 这正是 bot 每周会做的事（**合法**变更，不是缺陷注入）
+//   ③ 重建 dist（页面上的价格要跟着变，否则 build 守卫看不到变化）
+//   ④ **新守卫**（期望值派生）⇒ 必须仍然全绿  ← 本批要证明的那件事
+//   ⑤ **旧守卫**（期望值写死，取自 git HEAD）⇒ 必须报红  ← 负对照：
+//      证明「写死期望值」这条形态**确实**会被合法刷新撞死（不是假想）
+//   ⑥ 还原：数据集逐字节还原（sha256 校验）+ 临时文件删掉 + dist 重建回原状
+//
+// 跑法（必须从**仓库根**跑）：
+//   node tests/scripts/p168b6-guard-refresh-simulation.mjs
+//
+// ⚠️ 本脚本会**临时改数据集并重建 dist** ⇒ 每个阶段都还原 ⇒ 跑完仓库与跑之前一致
+//    （数据集用 sha256 逐字节校验）。
+//
+// Build dependency: 需要 dist/（脚本自己重建）· 源守卫不需要。
+
+import { readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+
+const ROOT = resolve(import.meta.dirname, '..', '..');
+const DATASET = resolve(ROOT, 'src/data/ai-pricing.json');
+
+/** 本批重新派生期望值的五个守卫 */
+const NEW_GUARDS = [
+  'tests/topic-live-price-guard.test.ts',
+  'tests/engine-faq-live-price-guard.test.ts',
+  'tests/image-training-faq-live-price-guard.test.ts',
+  'tests/topic-live-price-build-guard.test.ts',
+  'tests/engine-faq-live-price-build-guard.test.ts',
+];
+
+/** 「bot 的一次合法刷新」—— 改的是数据集里的价，不是代码 */
+const MUTATIONS = [
+  {
+    label: 'openai/gpt-5 输入价 1.25 → 1.3',
+    from: '"gpt-5": {\n          "input": 1.25,',
+    to: '"gpt-5": {\n          "input": 1.3,',
+  },
+  {
+    label: 'anthropic/claude-haiku-4-5 输入价 1 → 1.1',
+    from: '"claude-haiku-4-5": {\n          "input": 1,',
+    to: '"claude-haiku-4-5": {\n          "input": 1.1,',
+  },
+  {
+    label: 'image/dalle-3 单张价 0.08 → 0.09',
+    from: '"dalle-3": {\n        "name": "DALL-E 3",\n        "perImage": 0.08,',
+    to: '"dalle-3": {\n        "name": "DALL-E 3",\n        "perImage": 0.09,',
+  },
+];
+
+const problems = [];
+const tempFiles = [];
+
+const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+
+function runGuard(rel) {
+  const r = spawnSync(process.execPath, ['--import', 'tsx', '--test', rel], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, RUN_BUILD_TESTS: '1' },
+  });
+  const out = (r.stdout || '') + (r.stderr || '');
+  const pick = (re) => {
+    const m = out.match(re);
+    return m ? Number(m[1]) : -1;
+  };
+  return { pass: pick(/# pass (\d+)/), fail: pick(/# fail (\d+)/), code: r.status };
+}
+
+function rebuildDist() {
+  const r = spawnSync('pnpm', ['exec', 'astro', 'build'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    shell: process.platform === 'win32',
+  });
+  if (r.status !== 0) {
+    console.log((r.stdout || '').slice(-2000));
+    console.log((r.stderr || '').slice(-2000));
+  }
+  return r.status === 0;
+}
+
+/** 取 git HEAD 里的旧守卫（期望值写死的那一版）⇒ 负对照 */
+function writeOldGuards() {
+  for (const rel of NEW_GUARDS) {
+    const base = rel.split('/').pop().replace('.test.ts', '');
+    const out = resolve(ROOT, 'tests', `p168b6-old-${base}.ts`);
+    const r = spawnSync('git', ['show', `HEAD:${rel}`], { cwd: ROOT, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git show HEAD:${rel} 失败`);
+    writeFileSync(out, r.stdout, 'utf8');
+    tempFiles.push(out);
+  }
+}
+
+function reportGuards(label, rels, expectGreen) {
+  console.log(`\n== ${label} ==`);
+  for (const rel of rels) {
+    const res = runGuard(rel);
+    const green = res.fail === 0 && res.pass > 0;
+    const ok = expectGreen ? green : !green;
+    console.log(
+      `  ${ok ? '✔' : '✘'} ${rel} · pass=${res.pass} fail=${res.fail}` +
+        `${expectGreen ? '' : '（期望报红）'}`,
+    );
+    if (!ok) {
+      problems.push(
+        `${label}：${rel} 的结果与期望不符（pass=${res.pass} fail=${res.fail}，期望 ` +
+          `${expectGreen ? '全绿' : '报红'}）`,
+      );
+    }
+  }
+}
+
+const original = readFileSync(DATASET);
+const originalSha = sha(DATASET);
+
+try {
+  // ① 基线
+  reportGuards('① 基线（未刷新）· 新守卫应全绿', NEW_GUARDS, true);
+
+  // ② 模拟一次合法刷新
+  let mutated = original.toString('utf8');
+  for (const m of MUTATIONS) {
+    const hits = mutated.split(m.from).length - 1;
+    if (hits !== 1) throw new Error(`锚点不唯一（命中 ${hits} 次）：${m.label}`);
+    mutated = mutated.replace(m.from, m.to);
+    console.log(`  ↻ ${m.label}`);
+  }
+  writeFileSync(DATASET, mutated, 'utf8');
+
+  // ③ 重建 dist
+  console.log('\n== ③ 重建 dist（页面上的价格要跟着变）==');
+  if (!rebuildDist()) problems.push('astro build 失败');
+  else console.log('  ✔ build ok');
+
+  // ④ 新守卫：合法刷新后必须仍然全绿
+  reportGuards('④ 合法刷新后 · 新守卫（期望值派生）应仍全绿', NEW_GUARDS, true);
+
+  // ⑤ 旧守卫：负对照 —— 写死的期望值必须被这次合法刷新撞死
+  writeOldGuards();
+  reportGuards(
+    '⑤ 负对照 · 旧守卫（期望值写死）应报红',
+    tempFiles.map((p) => p.slice(ROOT.length + 1).replace(/\\/g, '/')),
+    false,
+  );
+} finally {
+  // ⑥ 还原
+  writeFileSync(DATASET, original, 'utf8');
+  for (const p of tempFiles) {
+    if (existsSync(p)) rmSync(p);
+  }
+  if (sha(DATASET) !== originalSha) {
+    problems.push('数据集还原后 sha256 与刷新前不一致 ⇒ 仓库没还原干净');
+  }
+  console.log('\n== ⑥ 还原 ==');
+  console.log(`  ${sha(DATASET) === originalSha ? '✔' : '✘'} 数据集 sha256 ${sha(DATASET) === originalSha ? '一致' : '不一致'}`);
+  console.log('  ↻ 重建 dist 回原状');
+  if (!rebuildDist()) problems.push('还原后的 astro build 失败');
+}
+
+if (problems.length) {
+  console.log('\n❌ 刷新模拟发现问题：');
+  for (const p of problems) console.log('  - ' + p);
+  process.exit(1);
+}
+console.log('\n✅ 刷新模拟通过：合法刷新后新守卫全绿、旧守卫（写死期望值）精确报红');

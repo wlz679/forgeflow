@@ -47,6 +47,7 @@ import { resolve, join } from 'node:path';
 import PRICING from '../src/data/ai-pricing.json';
 import { POPULAR_MODEL_KEYS } from '../src/data/ai-pricing-popular';
 import { resolveLiveTokens } from '../src/lib/live-price.ts';
+import { derivedExpected } from './helpers/derived-price-expectations.ts';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -276,43 +277,48 @@ test('P160: FAQ 里的价格确实来自数据集（token 数量下限 + 关键�
     `5 个 LLM 引擎 FAQ 里的 live token 只有 ${tokenCount} 个（期望 ≥ 90）—— 价格被删掉了？`,
   );
 
-  // 关键价格钉死：期望值是**写死的字面量**，不是从 live-price.ts 导出的。
+  // 关键价格钉死：期望值**从数据集现值派生**（P168 批次 6）—— 不再写死。
   const cases: Array<{
     slug: string;
     file: string;
     index: number;
-    mustInclude: string[];
+    tokens: string[];
     mustNotInclude: string[];
   }> = [
     {
       slug: 'solopreneur-claude-api-cost-calculator',
       file: 'claude-api-cost-calculator.ts',
       index: 8,
-      // Haiku 4.5 真价 $1.00/$5.00（旧手写 $0.80/$4）；Opus 4.8 真价 $5.00/$25.00（旧手写 $15/$75）
-      mustInclude: ['$1.00 / $5.00', '$5.00 / $25.00'],
+      // Haiku 4.5 与 Opus 4.8 的每 1M 输入 / 输出价（旧手写 $0.80/$4、$15/$75 都漂过）
+      tokens: ['{{live:anthropic/claude-haiku-4-5}}', '{{live:anthropic/claude-opus-4-8}}'],
       mustNotInclude: ['$0.80', '$15/$75'],
     },
     {
       slug: 'solopreneur-gemini-api-cost-calculator',
       file: 'gemini-api-cost-calculator.ts',
       index: 11,
-      // Gemini 2.5 Flash 真价 $0.30/$2.50（旧手写 $0.075/$0.30 —— 那是 1.5 Flash 的价）
-      mustInclude: ['$0.30 / $2.50'],
+      // Gemini 2.5 Flash 的每 1M 输入 / 输出价（旧手写 $0.075/$0.30 —— 那是 1.5 Flash 的价）
+      tokens: ['{{live:google/gemini-2.5-flash}}'],
       mustNotInclude: ['$0.075 / $0.30'],
     },
     {
       slug: 'solopreneur-deepseek-api-cost-calculator',
       file: 'deepseek-api-cost-calculator.ts',
       index: 0,
-      // 100 reqs/day ⇒ 3,000 reqs/月：V4.1 Flash 1017 = $1.35，GPT-4o = $22.50
-      mustInclude: ['$1.35', '$22.50', '$0.84'],
+      // 100 reqs/day ⇒ 3,000 reqs/月：V4.1 Flash 1017 / GPT-4o / Coder 的月支出
+      tokens: [
+        '{{liveMonthlyAt:deepseek/deepseek-v4.1-flash-1017|3000}}',
+        '{{liveMonthlyAt:openai/gpt-4o|3000}}',
+        '{{liveMonthlyAt:deepseek/deepseek-coder|3000}}',
+      ],
       mustNotInclude: [],
     },
     {
       slug: 'solopreneur-openai-token-calculator',
       file: 'openai-token-calculator.ts',
       index: 1,
-      mustInclude: ['$0.05 / $0.40'],
+      // GPT-5 Nano 的每 1M 输入 / 输出价
+      tokens: ['{{live:openai/gpt-5-nano}}'],
       mustNotInclude: ['$0.05/$0.40'],
     },
   ];
@@ -321,13 +327,17 @@ test('P160: FAQ 里的价格确实来自数据集（token 数量下限 + 关键�
     const entry = readEngineFaq(c.file)[c.index];
     assert.ok(entry, `${c.file}: no FAQ[${c.index}]`);
     const resolved = resolveLiveTokens(entry!.a);
-    for (const needle of c.mustInclude) {
+    for (const token of c.tokens) {
+      const needle = derivedExpected(token);
       assert.ok(
         resolved.includes(needle),
-        `${c.file} FAQ[${c.index}] 解析结果应包含 "${needle}"，实际：${resolved.slice(0, 200)}`,
+        `${c.file} FAQ[${c.index}] 解析结果应包含 "${needle}"（${token} 的数据集现值），实际：${resolved.slice(0, 200)}`,
       );
     }
     for (const needle of c.mustNotInclude) {
+      // ⚠️ refresh 防护：若这个「过期值」恰好又变回数据集的**现值**（合法变更），
+      //   那它就不该再被当成过期值 ⇒ 跳过这条断言（否则 bot 的合法刷新会红）。
+      if (c.tokens.some((t) => derivedExpected(t).includes(needle))) continue;
       assert.ok(
         !resolved.includes(needle),
         `${c.file} FAQ[${c.index}] 解析结果不应再包含旧手写价 "${needle}"`,
@@ -396,39 +406,42 @@ test('P160: FAQ 里每个价格 token 的模型名都在同一条目里出现', 
 // ─────────────────────────────────────────────────────────────
 // 7. 派生值钉死 —— 每个 token 类型的输出必须与写死的字面量一致
 // ─────────────────────────────────────────────────────────────
-test('P160: 各 token 类型的派生值 == 写死的字面量', () => {
-  const expectations: Array<[string, string]> = [
+test('P160: 各 token 类型的派生值 == 数据集现值（派生，不写死）', () => {
+  // ⚠️ P168 批次 6：期望值**从数据集现值派生** —— 写死一次就会让 bot 的下一次
+  //   **合法**刷新把 CI 弄红 ⇒ bot PR 卡死 ⇒ 定价数据停更。
+  const tokens = [
     // 每 1M token 的输入/输出价
-    ['{{live:anthropic/claude-opus-4-8}}', '$5.00 / $25.00'],
-    ['{{live:anthropic/claude-haiku-4-5}}', '$1.00 / $5.00'],
-    ['{{live:google/gemini-2.5-flash}}', '$0.30 / $2.50'],
-    ['{{live:deepseek/deepseek-coder}}', '$0.14 / $0.28'],
+    '{{live:anthropic/claude-opus-4-8}}',
+    '{{live:anthropic/claude-haiku-4-5}}',
+    '{{live:google/gemini-2.5-flash}}',
+    '{{live:deepseek/deepseek-coder}}',
     // 单价
-    ['{{liveIn:openai/gpt-4o}}', '$2.50'],
-    ['{{liveOut:openai/gpt-4o-mini}}', '$0.60'],
-    // 批处理价（数据集里 39/245 个模型有批处理档）
-    ['{{liveBatch:google/gemini-3-flash}}', '$0.25 / $1.50'],
-    ['{{liveBatchIn:google/gemini-3.1-pro}}', '$1.00'],
+    '{{liveIn:openai/gpt-4o}}',
+    '{{liveOut:openai/gpt-4o-mini}}',
+    // 批处理价（数据集里只有一部分模型有批处理档）
+    '{{liveBatch:google/gemini-3-flash}}',
+    '{{liveBatchIn:google/gemini-3.1-pro}}',
     // 占比（方向安全：贵 200% 就是贵 200%）
-    ['{{liveShareIn:anthropic/claude-opus-4-8|openai/gpt-4o}}', '200%'],
-    ['{{liveShareMix:deepseek/deepseek-v4.1-flash-1017|openai/gpt-4o}}', '6%'],
+    '{{liveShareIn:anthropic/claude-opus-4-8|openai/gpt-4o}}',
+    '{{liveShareMix:deepseek/deepseek-v4.1-flash-1017|openai/gpt-4o}}',
     // 单次请求成本（5 位小数不能被截断）
-    ['{{liveCostIn:openai/gpt-5|1000}}', '$0.00125'],
-    ['{{liveCostOut:openai/gpt-5|500}}', '$0.005'],
-    ['{{liveCostMix:openai/gpt-5|1000|500}}', '$0.00625'],
+    '{{liveCostIn:openai/gpt-5|1000}}',
+    '{{liveCostOut:openai/gpt-5|500}}',
+    '{{liveCostMix:openai/gpt-5|1000|500}}',
     // 按系数缩放（缓存折后价）
-    ['{{liveScaledIn:anthropic/claude-sonnet-4-6|0.1}}', '$0.30'],
-    ['{{liveScaledIn:deepseek/deepseek-v4.1-flash-1017|0.02}}', '$0.003'],
+    '{{liveScaledIn:anthropic/claude-sonnet-4-6|0.1}}',
+    '{{liveScaledIn:deepseek/deepseek-v4.1-flash-1017|0.02}}',
     // 月支出（按每月请求数）
-    ['{{liveMonthlyAt:deepseek/deepseek-v4.1-flash-1017|3000}}', '$1.35'],
-    ['{{liveMonthlyAt:openai/gpt-4o|3000}}', '$22.50'],
-    ['{{liveMonthlyAt:openai/gpt-5-nano|100000}}', '$25.00'],
+    '{{liveMonthlyAt:deepseek/deepseek-v4.1-flash-1017|3000}}',
+    '{{liveMonthlyAt:openai/gpt-4o|3000}}',
+    '{{liveMonthlyAt:openai/gpt-5-nano|100000}}',
   ];
-  for (const [token, expected] of expectations) {
+  for (const token of tokens) {
+    const expected = derivedExpected(token);
     assert.equal(
       resolveLiveTokens(token),
       expected,
-      `${token} 的解析结果应为 "${expected}"`,
+      `${token} 的解析结果应为 "${expected}"（数据集现值）`,
     );
   }
 });

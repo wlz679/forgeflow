@@ -18,7 +18,7 @@
 //   · 基准页 / 对比页 / guide 页（en + zh）渲染出的价格 == 数据集实时值；
 //   · P158 修掉的那批过期价格串在产物里已经消失。
 //
-// ⚠️ 期望值全部是本文件里**独立写死**的字面量。数据集本身是真相源，
+// ⚠️ 期望值**从数据集现值派生**（P168 批次 6，见 tests/helpers/derived-price-expectations.ts）：
 //    直接读它比对 —— 不调 `live-price.ts` 的导出函数（那会让判据与实现同源）。
 //
 // Build dependency:
@@ -31,6 +31,7 @@ import { resolve, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import PRICING from '../src/data/ai-pricing.json';
+import { derivedExpected } from './helpers/derived-price-expectations.ts';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -40,34 +41,35 @@ if (!process.env.RUN_BUILD_TESTS) {
 }
 
 /**
- * 期望的实时价格 —— 独立写死。
+ * 期望的实时价格 —— **从数据集现值派生**（P168 批次 6）。
  *
- * 数据集（2026-10-28）里的实际值：
- *   openai/gpt-5                 $1.25 / $10.00   （旧文案写的是 $2.50 / $10.00 ← 漂了）
- *   anthropic/claude-sonnet-4-5   $3.00 / $15.00
- *   google/gemini-2.5-pro        $1.25 / $10.00   （旧文案写的是 $1.25 / $5.00  ← 漂了）
- *   openai/gpt-4o                $2.50 / $10.00
- *   anthropic/claude-haiku-4-5   $1.00 / $5.00
- *   deepseek/deepseek-v3         $0.27 / $1.10
- *   deepseek/deepseek-r1         $0.55 / $2.19
- *   google/gemini-2.5-flash      $0.30 / $2.50    （旧文案写的是 $0.075 / $0.30 ← 漂了 8.33×）
+ * ⚠️ **不再写死价格**：写死一次（哪怕今天是对的）⇒ bot 的下一次**合法**刷新就把
+ *   CI 弄红 ⇒ bot PR 卡死 ⇒ **定价数据停更**（11-09 → 12-21 停更 42 天的事故形态）。
+ *   ⇒ 这里只写**型号**（钉住「必须出现哪几个型号的价格」），价格由派生器现算。
  *
- *   anthropic/claude-sonnet-5    $2.00 / $10.00   （旧文案 $3 / $15   ← 漂了）
- *   google/gemini-3.1-pro        $2.00 / $12.00   （旧文案 $2.50 / $10 ← 漂了）
- *   deepseek/deepseek-v4-flash   $0.30 / $1.20    （旧文案 $0.14 / $0.28 ← 漂了）
+ *   P158 修掉的漂移（历史事实）：gpt-5 曾写 $2.50/$10.00、gemini-2.5-pro 曾写
+ *   $1.25/$5.00、gemini-2.5-flash 曾写 $0.075/$0.30（输出差 8.33×）、claude-sonnet-5
+ *   曾写 $3/$15、gemini-3.1-pro 曾写 $2.50/$10、deepseek-v4-flash 曾写 $0.14/$0.28。
  */
-const BENCHMARK_ROW_PRICES = [
-  '$1.25 / $10.00',
-  '$3.00 / $15.00',
-  '$1.25 / $10.00',
-  '$2.50 / $10.00',
-  '$1.00 / $5.00',
-  '$0.27 / $1.10',
-  '$0.55 / $2.19',
-  '$0.30 / $2.50',
-];
+const BENCHMARK_ROW_MODELS = [
+  'openai/gpt-5',
+  'anthropic/claude-sonnet-4-5',
+  'google/gemini-2.5-pro',
+  'openai/gpt-4o',
+  'anthropic/claude-haiku-4-5',
+  'deepseek/deepseek-v3',
+  'deepseek/deepseek-r1',
+  'google/gemini-2.5-flash',
+] as const;
+const BENCHMARK_ROW_PRICES = BENCHMARK_ROW_MODELS.map((m) => derivedExpected(`{{live:${m}}}`));
 
-const COMPARE_PRICING_CELLS = ['$2.00 / $10.00', '$1.25 / $10.00', '$2.00 / $12.00', '$0.30 / $1.20'];
+const COMPARE_MODELS = [
+  'anthropic/claude-sonnet-5',
+  'openai/gpt-5',
+  'google/gemini-3.1-pro',
+  'deepseek/deepseek-v4-flash',
+] as const;
+const COMPARE_PRICING_CELLS = COMPARE_MODELS.map((m) => derivedExpected(`{{live:${m}}}`));
 
 /** P158 修掉后必须从产物里消失的过期串 */
 const STALE_BENCHMARK_PRICES = ['$0.075 / $0.30', '$1.25 / $5.00'];
@@ -83,32 +85,47 @@ const STALE_RATIO_CLAIMS = ['40x cheaper', '50x cheaper', '10-40x cheaper', '3-7
  * guide 正文里被修掉的旧单价（en / zh 分开 —— zh 用全角括号和「入」）。
  * guide 行的括注是「模型名（单价）」形态，所以括号内的单价必须逐语言断言。
  */
+/** guide 正文里带括注单价的那几个型号 + 主力对照型号（价格派生，型号写死） */
+const GUIDE_INPUT_MODELS = [
+  'google/gemini-2.5-flash',
+  'openai/gpt-4o-mini',
+  'deepseek/deepseek-v3',
+  'anthropic/claude-haiku-4-5',
+  'openai/gpt-5',
+  'anthropic/claude-sonnet-4-5',
+] as const;
+const GUIDE_MAIN = 'anthropic/claude-sonnet-4-5';
+
 const GUIDE_EXPECTATIONS: Record<string, { live: string[]; stale: string[] }> = {
   en: {
     live: [
-      '($0.30 in)',
-      '($0.15 in)',
-      '($0.27 in)',
-      '($1.00 in)',
-      '($1.25 in)',
-      '($3.00 in)',
-      'costs $15.00/M vs $3.00/M input',
+      ...GUIDE_INPUT_MODELS.map((m) => `(${derivedExpected(`{{liveIn:${m}}}`)} in)`),
+      `costs ${derivedExpected(`{{liveOut:${GUIDE_MAIN}}}`)}/M vs ${derivedExpected(`{{liveIn:${GUIDE_MAIN}}}`)}/M input`,
     ],
     stale: ['($0.075 in)', '($0.075/$0.30)', 'costs $3.00/M vs $0.30/M input'],
   },
   zh: {
     live: [
-      '（$0.30 入）',
-      '（$0.15 入）',
-      '（$0.27 入）',
-      '（$1.00 入）',
-      '（$1.25 入）',
-      '（$3.00 入）',
-      '每百万 $15.00，输入仅 $3.00',
+      ...GUIDE_INPUT_MODELS.map((m) => `（${derivedExpected(`{{liveIn:${m}}}`)} 入）`),
+      `每百万 ${derivedExpected(`{{liveOut:${GUIDE_MAIN}}}`)}，输入仅 ${derivedExpected(`{{liveIn:${GUIDE_MAIN}}}`)}`,
     ],
     stale: ['（$0.075 入）', '（$0.075/$0.30）', '每百万 $3.00，输入仅 $0.30'],
   },
 };
+
+/**
+ * 「过期串」若恰好是数据集的**现值**（合法刷新把它带回来了）⇒ 不该再判它过期
+ * ⇒ 跳过这条断言。否则 bot 的合法刷新会红 ⇒ bot PR 卡死 ⇒ 数据停更。
+ *
+ * ⚠️ 只对**实现输出格式**的过期串有意义（成对价格）；旧文案形态的过期串
+ *   （如 '$3 / $15 per 1M'、'40x cheaper'）实现根本产生不出来 ⇒ 永远不会被刷新撞上。
+ */
+function staleStillCurrent(stale: string, models: readonly string[]): boolean {
+  return models.some((m) => {
+    const now = derivedExpected(`{{live:${m}}}`);
+    return now.includes(stale) || stale.includes(now);
+  });
+}
 
 const BENCHMARK_PAGES = [
   '/en/ai-cost-tools/llm-api-cost-optimization-benchmark',
@@ -207,6 +224,8 @@ test('P158: the drifted LLM benchmark prices are gone from the product', () => {
   for (const page of BENCHMARK_PAGES) {
     const text = stripTags(readPage(page));
     for (const stale of STALE_BENCHMARK_PRICES) {
+      // ⚠️ refresh 防护：过期值若又变回数据集的现值（合法变更）⇒ 不该再判它过期
+      if (staleStillCurrent(stale, BENCHMARK_ROW_MODELS)) continue;
       assert.ok(
         !text.includes(stale),
         `${page} still shows the stale price "${stale}" — the benchmark rows must be rendered from the live dataset`,

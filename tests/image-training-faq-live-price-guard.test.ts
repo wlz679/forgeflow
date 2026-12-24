@@ -29,6 +29,7 @@ import { resolve } from 'node:path';
 
 import PRICING from '../src/data/ai-pricing.json';
 import { resolveLiveTokens, IMAGE_TRAINING_TOKEN_KINDS } from '../src/lib/live-price.ts';
+import { derivedExpected } from './helpers/derived-price-expectations.ts';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -108,12 +109,12 @@ function readLocale(locale: 'en' | 'zh'): Record<string, string> {
  *   · 使用侧 —— FAQ 文本里用到的每一种 token 都必须在这张表里
  *              （反向：文本里出现一个没实现的 token ⇒ 它会原样印到线上）
  */
-const TOKEN_EXPECTATIONS: Array<[string, string]> = [
-  ['{{liveImagePerImage:dalle-3}}', '$0.080'],
-  ['{{liveImagePerImageTrim:dalle-3}}', '$0.08'],
-  ['{{liveImageSubRange:midjourney-v7}}', '$10-$120/mo'],
-  ['{{liveImageSubTier:midjourney-v7|1}}', '$30'],
-  ['{{liveImageMonthly:stable-diffusion-4|1000}}', '$3.00'],
+const EXPECTED_TOKENS: string[] = [
+  '{{liveImagePerImage:dalle-3}}',
+  '{{liveImagePerImageTrim:dalle-3}}',
+  '{{liveImageSubRange:midjourney-v7}}',
+  '{{liveImageSubTier:midjourney-v7|1}}',
+  '{{liveImageMonthly:stable-diffusion-4|1000}}',
   // —— P164 补齐的 3 种 ——
   // ⚠️ 这 3 种在 src/lib/live-price.ts 里**早就实现了**，是这张表漏了它们。
   //    漏项的后果不是「token 没实现」，而是**更隐蔽的**：守卫的「反向检查」
@@ -121,18 +122,28 @@ const TOKEN_EXPECTATIONS: Array<[string, string]> = [
   //    谁想把它们放进 FAQ 答案都会被守卫挡住，只能躲进**问句**（问句不被扫）。
   //    ⇒ 于是「画质倍率要加价」这句话被塞进标题、正文却不回答它。
   //    补齐这张表 + 加一条「表必须与实现同集合」的结构断言（见下）才能根治。
-  ['{{liveImageAdvMult:hd}}', '1.3'],
-  ['{{liveImageCheapest:stable-diffusion-4}}', 'SD 4 (API)'],
-  ['{{liveTrainingDataProcess}}', '$1.50'],
-  ['{{liveTrainingGpuRate:A100-80GB}}', '$1.50'],
-  ['{{liveTrainingGpuName:A100-80GB}}', 'A100 80GB'],
-  ['{{liveTrainingStorage}}', '$0.10'],
-  ['{{liveTrainingStorageFor:100}}', '$10.00'],
-  ['{{liveTrainingGpuCost:H100-80GB|4|4}}', '$40.00'],
-  ['{{liveTrainingFullFtMult}}', '3'],
-  ['{{liveTrainingSpotOff}}', '30-60'],
-  ['{{liveTrainingReservedOff}}', '10-30'],
+  '{{liveImageAdvMult:hd}}',
+  '{{liveImageCheapest:stable-diffusion-4}}',
+  '{{liveTrainingDataProcess}}',
+  '{{liveTrainingGpuRate:A100-80GB}}',
+  '{{liveTrainingGpuName:A100-80GB}}',
+  '{{liveTrainingStorage}}',
+  '{{liveTrainingStorageFor:100}}',
+  '{{liveTrainingGpuCost:H100-80GB|4|4}}',
+  '{{liveTrainingFullFtMult}}',
+  '{{liveTrainingSpotOff}}',
+  '{{liveTrainingReservedOff}}',
 ];
+
+/**
+ * 期望值**从数据集现值派生**（P168 批次 6）—— 不再写死。
+ *
+ * ⚠️ 这张表同时是「哪些 kind 已实现」的登记表 ⇒ token 列表必须保持完整。
+ *   派生器**不 import** src/lib/live-price.ts ⇒ 判据与实现不同源。
+ */
+const TOKEN_EXPECTATIONS: Array<[string, string]> = EXPECTED_TOKENS.map(
+  (token) => [token, derivedExpected(token)] as [string, string],
+);
 
 /** FAQ 文本里出现的 image / training token 的 kind（`{{liveImagePerImage:xxx}}` → `liveImagePerImage`） */
 function tokenKind(token: string): string {

@@ -47,6 +47,7 @@ import {
   TOPIC_BENCHMARK_CONTENT,
 } from '../src/data/topic-content.ts';
 import { resolveLiveTokens, resolveLiveTokensDeep, hasUnresolvedToken, referencedModels, liveDatasetDate } from '../src/lib/live-price.ts';
+import { derivedExpected } from './helpers/derived-price-expectations.ts';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -323,27 +324,27 @@ test('P158: every pinned token kind is actually implemented, not just listed', (
 });
 
 test('P158: each pinned token kind resolves to the expected value', () => {
-  // 期望值在这里独立算出来（读数据集、照公式手算），不是调被测模块的导出函数。
-  // openai/gpt-5 = $1.25 in / $10.00 out；anthropic/claude-opus-5 = $5.00 in / $25.00 out
-  // google/gemini-2.5-pro = $1.25 in / $10.00 out
-  const cases: Array<{ token: string; expected: string }> = [
-    { token: '{{live:openai/gpt-5}}', expected: '$1.25 / $10.00' },
-    { token: '{{liveIn:openai/gpt-5}}', expected: '$1.25' },
-    { token: '{{liveOut:openai/gpt-5}}', expected: '$10.00' },
-    { token: '{{liveName:openai/gpt-5}}', expected: 'GPT 5' },
-    // 100M requests × (1000 in / 500 out) tokens = 100M in + 50M out
-    // → 100 × $1.25 + 50 × $10.00 = $125 + $500 = $625
-    { token: '{{liveMonthly:openai/gpt-5}}', expected: '$625,000' },
-    { token: '{{liveRatioIn:openai/gpt-5|anthropic/claude-opus-5}}', expected: '4' },
-    { token: '{{liveRatioOut:openai/gpt-5|anthropic/claude-opus-5}}', expected: '3' },
-    { token: '{{liveBandIn:openai/gpt-5|anthropic/claude-opus-5}}', expected: '$1.25-$5.00' },
-    { token: '{{liveBandOut:openai/gpt-5|anthropic/claude-opus-5}}', expected: '$10.00-$25.00' },
-    // opus5 / gpt-5 = 4；gemini-2.5-pro / gpt-5 = 1 → 区间 1-4
-    { token: '{{liveRatioBandIn:openai/gpt-5|anthropic/claude-opus-5|google/gemini-2.5-pro}}', expected: '1-4' },
-    // opus5 / gpt-5 = round(25/10) = 3；gemini-2.5-pro / gpt-5 = 1 → 区间 1-3
-    { token: '{{liveRatioBandOut:openai/gpt-5|anthropic/claude-opus-5|google/gemini-2.5-pro}}', expected: '1-3' },
+  // ⚠️ P168 批次 6：**期望值一律从数据集现值派生**，不再写死。
+  //   写死一次（哪怕今天是对的）⇒ bot 的下一次**合法**刷新就把 CI 弄红
+  //   ⇒ bot PR 卡死 ⇒ **定价数据停更**（11-09 → 12-21 停更 42 天的事故形态）。
+  //   派生器（tests/helpers/derived-price-expectations.ts）**不 import**
+  //   src/lib/live-price.ts ⇒ 判据与实现不同源 ⇒ 实现算错时这里算对、照样红。
+  const tokens = [
+    '{{live:openai/gpt-5}}',
+    '{{liveIn:openai/gpt-5}}',
+    '{{liveOut:openai/gpt-5}}',
+    '{{liveName:openai/gpt-5}}',
+    // 场景（每月 1 亿次请求 × 1000 输入 / 500 输出 token）下的月支出
+    '{{liveMonthly:openai/gpt-5}}',
+    '{{liveRatioIn:openai/gpt-5|anthropic/claude-opus-5}}',
+    '{{liveRatioOut:openai/gpt-5|anthropic/claude-opus-5}}',
+    '{{liveBandIn:openai/gpt-5|anthropic/claude-opus-5}}',
+    '{{liveBandOut:openai/gpt-5|anthropic/claude-opus-5}}',
+    '{{liveRatioBandIn:openai/gpt-5|anthropic/claude-opus-5|google/gemini-2.5-pro}}',
+    '{{liveRatioBandOut:openai/gpt-5|anthropic/claude-opus-5|google/gemini-2.5-pro}}',
   ];
-  for (const { token, expected } of cases) {
+  for (const token of tokens) {
+    const expected = derivedExpected(token);
     assert.equal(resolveLiveTokens(token), expected, `token ${token} should resolve to "${expected}"`);
   }
 });

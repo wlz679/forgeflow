@@ -21,7 +21,7 @@
 //   · 关键价格 == 写死字面量（= 数据集实时值）；
 //   · P160 修掉的那批过期价格串在对应产物里已经消失。
 //
-// ⚠️ 期望值全部是本文件里**独立写死**的字面量，不是从被测模块导出的常量。
+// ⚠️ 期望值**从数据集现值派生**（P168 批次 6，见 tests/helpers/derived-price-expectations.ts）：
 //    数据集本身（`src/data/ai-pricing.json`）是真相源，直接读它比对 ——
 //    不调 `live-price.ts` 的导出函数（那会让判据与实现同源）。
 //
@@ -36,6 +36,7 @@ import { spawnSync } from 'node:child_process';
 
 import PRICING from '../src/data/ai-pricing.json';
 import { POPULAR_MODEL_KEYS, COMPARISON_FLAGSHIP_KEYS } from '../src/data/ai-pricing-popular';
+import { derivedExpected } from './helpers/derived-price-expectations.ts';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -54,37 +55,47 @@ const ENGINE_SLUGS = [
 ] as const;
 
 /**
- * 每个引擎页面必须出现的**关键价格**（独立写死 = 数据集实时值）。
+ * 每个引擎页面必须出现的**关键价格** —— **从数据集现值派生**（P168 批次 6）。
  *
- *   claude  FAQ[8]  Haiku 4.5 = $1.00/$5.00（旧文案 $0.80/$4 ← 漂了）
- *                   Opus 4.8  = $5.00/$25.00（旧文案 $15/$75 ← 差 3 倍）
- *   gemini  FAQ[11] Gemini 2.5 Flash = $0.30/$2.50（旧文案 $0.075/$0.30 ← 输出差 8.33 倍）
- *   deepseek FAQ[0] V4.1 Flash 1017 = $0.15/$0.60；3,000 reqs/月 ⇒ $1.35
- *   openai  FAQ[1]  GPT-5 Nano = $0.05/$0.40
- *   compare FAQ[0]  DeepSeek Coder = $0.14/$0.28
+ * ⚠️ 不再写死价格（写死 ⇒ bot 的下一次**合法**刷新就把 CI 弄红 ⇒ bot PR 卡死
+ *   ⇒ **定价数据停更**）：这里只写 **token**（钉住「必须出现哪些型号的价格」），
+ *   价格由派生器现算。
+ *
+ *   P160 修掉的漂移（历史事实）：Haiku 4.5 曾写 $0.80/$4、Opus 4.8 曾写 $15/$75、
+ *   Gemini 2.5 Flash 曾写 $0.075/$0.30（输出差 8.33 倍）。
  */
-const PAGE_EXPECTATIONS: Record<string, { live: string[]; stale: string[] }> = {
-  'solopreneur-claude-api-cost-calculator': {
-    live: ['$1.00 / $5.00', '$5.00 / $25.00'],
-    stale: ['$0.80/$4', '$15/$75'],
-  },
-  'solopreneur-gemini-api-cost-calculator': {
-    live: ['$0.30 / $2.50'],
-    stale: ['$0.075/$0.30'],
-  },
-  'solopreneur-deepseek-api-cost-calculator': {
-    live: ['$0.15 / $0.60', '$1.35'],
-    stale: [],
-  },
-  'solopreneur-openai-token-calculator': {
-    live: ['$0.05 / $0.40'],
-    stale: [],
-  },
-  'solopreneur-ai-api-cost-comparison': {
-    live: ['$0.14 / $0.28', '$0.15 / $0.60'],
-    stale: [],
-  },
+const PAGE_TOKENS: Record<string, string[]> = {
+  'solopreneur-claude-api-cost-calculator': [
+    '{{live:anthropic/claude-haiku-4-5}}',
+    '{{live:anthropic/claude-opus-4-8}}',
+  ],
+  'solopreneur-gemini-api-cost-calculator': ['{{live:google/gemini-2.5-flash}}'],
+  'solopreneur-deepseek-api-cost-calculator': [
+    '{{live:deepseek/deepseek-v4.1-flash-1017}}',
+    '{{liveMonthlyAt:deepseek/deepseek-v4.1-flash-1017|3000}}',
+  ],
+  'solopreneur-openai-token-calculator': ['{{live:openai/gpt-5-nano}}'],
+  'solopreneur-ai-api-cost-comparison': [
+    '{{live:deepseek/deepseek-coder}}',
+    '{{live:deepseek/deepseek-v4.1-flash-1017}}',
+  ],
 };
+
+/** 过期串（旧手写价）—— 旧文案形态，实现产生不出来 ⇒ 刷新也撞不上 */
+const PAGE_STALE: Record<string, string[]> = {
+  'solopreneur-claude-api-cost-calculator': ['$0.80/$4', '$15/$75'],
+  'solopreneur-gemini-api-cost-calculator': ['$0.075/$0.30'],
+  'solopreneur-deepseek-api-cost-calculator': [],
+  'solopreneur-openai-token-calculator': [],
+  'solopreneur-ai-api-cost-comparison': [],
+};
+
+const PAGE_EXPECTATIONS: Record<string, { live: string[]; stale: string[] }> = Object.fromEntries(
+  Object.entries(PAGE_TOKENS).map(([slug, tokens]) => [
+    slug,
+    { live: tokens.map((t) => derivedExpected(t)), stale: PAGE_STALE[slug] ?? [] },
+  ]),
+);
 
 function ensureBuilt(): void {
   const probe = resolve(root, 'dist', 'en', 'about', 'index.html');
@@ -179,22 +190,9 @@ test('P160: 页面上的价格 == 数据集实时值，且 P160 修掉的过期�
   ensureBuilt();
   const violations: string[] = [];
 
-  // 先用数据集核对「写死字面量」确实是数据集当前的值（防止数据集变了而字面量没跟上）
-  const expectationsAgainstDataset: Array<[string, number, number]> = [
-    ['anthropic/claude-haiku-4-5', 1, 5],
-    ['anthropic/claude-opus-4-8', 5, 25],
-    ['google/gemini-2.5-flash', 0.3, 2.5],
-    ['deepseek/deepseek-v4.1-flash-1017', 0.15, 0.6],
-    ['openai/gpt-5-nano', 0.05, 0.4],
-    ['deepseek/deepseek-coder', 0.14, 0.28],
-  ];
-  for (const [key, input, output] of expectationsAgainstDataset) {
-    const [provider, model] = key.split('/');
-    const m = (PRICING as any).llm?.[provider]?.models?.[model];
-    assert.ok(m, `数据集里没有 ${key}`);
-    assert.equal(Number(m.input), input, `数据集里 ${key} 的输入价不再是 ${input}`);
-    assert.equal(Number(m.output), output, `数据集里 ${key} 的输出价不再是 ${output}`);
-  }
+  // ⚠️ P168 批次 6：原先这里有一张「写死字面量 vs 数据集现值」的对照表
+  //   （如 claude-haiku-4-5 = 1 / 5）—— 那张表**每次刷新都会红**（数据集一变就红）
+  //   ⇒ bot PR 卡死 ⇒ 定价数据停更。现在期望值**从数据集派生** ⇒ 对照表不需要了。
 
   for (const slug of ENGINE_SLUGS) {
     const exp = PAGE_EXPECTATIONS[slug];
