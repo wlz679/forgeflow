@@ -1,0 +1,298 @@
+#!/usr/bin/env node
+// P168 批次 5 —— **工具页正文的「价格声明面」守卫**（source-only）。
+//
+// 为什么需要它：AI 成本工具的正文（`src/content/tools/*.md`，**页面上真实渲染**）里
+// **手写了模型单价** ⇒ 定价数据一刷新就过期 —— 实测两处现役错价：
+//
+//   DeepSeek V4 Flash  写 `$0.14 / $0.28`，数据集早已是 `$0.30 / $1.20`
+//     ⇒ 同一页的「案例走读」还据此算出 `$0.84/月`（真实是 `$2.70/月`）
+//   Gemini 3.1 Pro      写 `$2.50 / $15.00`，数据集现值是 `$2.00 / $12.00`
+//
+// ⭐ 为什么以前没人看见：`src/data/price-claim-surface-ledger.ts`（价格主张覆盖面台账）
+//   登记了主题页 / 引擎 FAQ / 引擎 prose / 引擎 customFn / 静态示例，**唯独没有工具正文**
+//   ⇒ 这一整个面**从来没被机器看过**（P161 只把 GPU 工具页 token 化了，LLM 四个工具页漏了）。
+//
+// 修法沿用 P158 的既有模式：**价格不再手写** —— 正文里写 `{{live*}}` token，
+// 构建期从 `src/data/ai-pricing.json` 解析 ⇒ bot 每周同步价格 ⇒ 正文自动跟随
+// ⇒ 漂移结构上不可能（不是「把数字改对」）。
+//
+// ⚠️⚠️ **期望值一律不许写死**（本文件最重要的一条纪律）
+//   定价数据集**每周**被 bot 刷新 ⇒ 守卫里写死一个价格（哪怕是今天正确的那个）
+//   ⇒ 下一次**合法**刷新就会把 CI 弄红 ⇒ bot PR 卡死 ⇒ **定价数据停更**
+//   —— 这正是 2026-11-09 → 12-21 那次「定价数据停更 42 天」的事故形态。
+//   ⇒ 本守卫的期望值**全部从数据集 / 策展集现值派生**（直接读 JSON 与策展文件，
+//   **不调被测模块 `live-price.ts` 的导出函数** —— 否则判据与实现同源，
+//   实现坏了测试照样绿）。
+//
+// ⚠️ 本守卫只管**讲数据集价格**的工具正文：其余工具正文里的 `$50,000`、`$8,000` 之类
+//   是**用户自己的业务数字**（ACV 档位 / 招聘成本），不是数据集价格 ⇒ 不在管辖范围。
+//
+// Build dependency: none (source-only).
+
+import { test } from 'node:test';
+import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import PRICING from '../src/data/ai-pricing.json';
+import { POPULAR_MODEL_KEYS, COMPARISON_FLAGSHIP_KEYS } from '../src/data/ai-pricing-popular';
+import { resolveLiveTokens } from '../src/lib/live-price.ts';
+
+const root = resolve(import.meta.dirname, '..');
+
+/** 受管文件：讲**数据集价格**的工具正文（en + zh 成对） */
+const MANAGED = [
+  'src/content/tools/solopreneur-ai-api-cost-comparison.md',
+  'src/content/tools/solopreneur-ai-api-cost-comparison.zh.md',
+  'src/content/tools/solopreneur-deepseek-api-cost-calculator.md',
+  'src/content/tools/solopreneur-deepseek-api-cost-calculator.zh.md',
+  'src/content/tools/solopreneur-gemini-api-cost-calculator.md',
+  'src/content/tools/solopreneur-gemini-api-cost-calculator.zh.md',
+];
+
+/** en / zh 成对 */
+const PAIRS: Array<[string, string]> = [
+  [
+    'src/content/tools/solopreneur-ai-api-cost-comparison.md',
+    'src/content/tools/solopreneur-ai-api-cost-comparison.zh.md',
+  ],
+  [
+    'src/content/tools/solopreneur-deepseek-api-cost-calculator.md',
+    'src/content/tools/solopreneur-deepseek-api-cost-calculator.zh.md',
+  ],
+  [
+    'src/content/tools/solopreneur-gemini-api-cost-calculator.md',
+    'src/content/tools/solopreneur-gemini-api-cost-calculator.zh.md',
+  ],
+];
+
+/** `$<数字>` 且**没有** K/M/B 后缀 = 手写的单价；带后缀的是聚合支出，允许（P158 同款判据） */
+const PRICE_RE = /\$[ ]?\d+(?:[.,]\d+)?([KMBkmb])?/g;
+
+/**
+ * 价格显示格式 —— **独立于被测模块**。
+ *
+ * ⚠️ 为什么不调 `live-price.ts` 的 `formatPrice`：那会让判据与实现同源
+ *    （实现坏了测试照样绿）。这里照同样的约定**另写一遍**。
+ */
+function price(value: number): string {
+  let s = value.toFixed(4).replace(/0+$/, '');
+  if (!s.includes('.')) {
+    s = `${s}.00`;
+  } else {
+    const [int, frac] = s.split('.');
+    s = `${int}.${frac.padEnd(2, '0')}`;
+  }
+  return `$${s}`;
+}
+
+/**
+ * 每个受管文件里**必须出现**的型号 —— 它们的输入价与输出价必须出现在解析结果里。
+ *
+ * 期望值**从数据集现值派生**（下面那条断言），所以这条清单只钉「哪些型号必须被讲到」，
+ * 不钉价格 —— 价格变了不用改这里。
+ */
+const EXPECTED_MODELS: Record<string, Array<[string, string]>> = {
+  'src/content/tools/solopreneur-ai-api-cost-comparison.md': [
+    ['openai', 'gpt-5-mini'],
+    ['anthropic', 'claude-haiku-3'],
+    ['google', 'gemini-1.5-flash'],
+    ['deepseek', 'deepseek-v4.1-flash-1017'],
+  ],
+  'src/content/tools/solopreneur-ai-api-cost-comparison.zh.md': [
+    ['openai', 'gpt-5-mini'],
+    ['anthropic', 'claude-haiku-3'],
+    ['google', 'gemini-1.5-flash'],
+    ['deepseek', 'deepseek-v4.1-flash-1017'],
+  ],
+  'src/content/tools/solopreneur-deepseek-api-cost-calculator.md': [
+    ['deepseek', 'deepseek-v4-flash'],
+    ['deepseek', 'deepseek-v4-pro'],
+    ['deepseek', 'deepseek-v4-pro-promo'],
+    ['deepseek', 'deepseek-v4.1-flash-1017'],
+    ['deepseek', 'deepseek-r1'],
+  ],
+  'src/content/tools/solopreneur-deepseek-api-cost-calculator.zh.md': [
+    ['deepseek', 'deepseek-v4-flash'],
+    ['deepseek', 'deepseek-v4-pro'],
+    ['deepseek', 'deepseek-v4-pro-promo'],
+    ['deepseek', 'deepseek-v4.1-flash-1017'],
+    ['deepseek', 'deepseek-r1'],
+  ],
+  'src/content/tools/solopreneur-gemini-api-cost-calculator.md': [
+    ['google', 'gemini-3.5-flash'],
+    ['google', 'gemini-3.1-pro'],
+    ['google', 'gemini-3-flash'],
+  ],
+  'src/content/tools/solopreneur-gemini-api-cost-calculator.zh.md': [
+    ['google', 'gemini-3.5-flash'],
+    ['google', 'gemini-3.1-pro'],
+    ['google', 'gemini-3-flash'],
+  ],
+};
+
+/**
+ * 每个文件里**必须用**的派生 token —— 钉住「型号数量声明也是派生的」。
+ *
+ * ⚠️ 为什么数量也要管：数量声明同样会漂 —— 实测（2026-12-22）Gemini 正文写
+ *    「6 个型号」而交互集实际 8 个、「缓存支持 3 个型号」而实际 5 个；
+ *    对比页写「15 个型号」而工具实际只比 4 个（每家一个旗舰）。
+ */
+const REQUIRED_TOKENS: Record<string, string[]> = {
+  'src/content/tools/solopreneur-ai-api-cost-comparison.md': ['{{liveFlagshipModelCount}}'],
+  'src/content/tools/solopreneur-ai-api-cost-comparison.zh.md': ['{{liveFlagshipModelCount}}'],
+  'src/content/tools/solopreneur-deepseek-api-cost-calculator.md': ['{{livePopularModelCount:deepseek}}'],
+  'src/content/tools/solopreneur-deepseek-api-cost-calculator.zh.md': ['{{livePopularModelCount:deepseek}}'],
+  'src/content/tools/solopreneur-gemini-api-cost-calculator.md': [
+    '{{livePopularModelCount:google}}',
+    '{{liveCacheModelCount:google}}',
+  ],
+  'src/content/tools/solopreneur-gemini-api-cost-calculator.zh.md': [
+    '{{livePopularModelCount:google}}',
+    '{{liveCacheModelCount:google}}',
+  ],
+};
+
+function readSrc(rel: string): string {
+  return readFileSync(resolve(root, rel), 'utf8');
+}
+
+/**
+ * 手写的「型号数量声明」形态：**数字 + 计数词**。
+ *
+ * ⚠️ 为什么需要这一条（实测出来的洞，不是假想）：
+ *   「REQUIRED_TOKENS 里有这个 token」只断言**存在性** ⇒ 同一个 token 在一个文件里
+ *   出现两次时，把**其中一处**换成手写数字仍能过。
+ *   变异实测：把 Gemini 正文的 `{{livePopularModelCount:google}}` 换成 "8" ⇒
+ *   旧守卫 **7/7 全绿**（洞是真的）⇒ 本条按**形态**判定，不按字符串。
+ *
+ * ⚠️ 判据必须限定到「计数词」：中文里「50 个 prompt 的评估」是**编辑建议**、
+ *    不是型号数量 ⇒ 不能一刀切禁掉一切「数字 + 个」。
+ */
+const COUNT_PHRASE_RE: Record<string, RegExp> = {
+  // en: "8 models" / "4 flagship AI models" / "8 Google Gemini models"
+  //   （数字与计数词之间最多夹 3 个词 —— 「8 Google Gemini models」这种形态也必须抓住）
+  en: /\b\d+\s+(?:[A-Za-z]+\s+){0,3}models\b/g,
+  // zh: "8 个模型" / "8 个旗舰 AI 模型" / "8 个 Google Gemini 模型"
+  zh: /\d+\s*个(?:\s*[A-Za-z\u4e00-\u9fff]+){0,2}\s*模型/g,
+};
+
+test('工具正文（AI 价格）不许再出现手写单价', () => {
+  const offenders: string[] = [];
+  for (const rel of MANAGED) {
+    const src = readSrc(rel);
+    for (const m of src.matchAll(PRICE_RE)) {
+      if (m[1]) continue; // 带 K/M/B → 聚合支出，不是单价
+      offenders.push(`${rel}: ${m[0]}`);
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    '工具正文里还有手写的模型单价。价格必须走 {{live*}} token（由 src/data/ai-pricing.json 派生），\n' +
+      '否则每次定价刷新都会留下一批过期的「正确-looking」错误数字。Offenders:\n' +
+      offenders.join('\n'),
+  );
+});
+
+test('工具正文（AI 价格）确实用了派生 token（反向检查：把正文删空也不能通过上一条）', () => {
+  for (const rel of MANAGED) {
+    const n = (readSrc(rel).match(/\{\{live/g) || []).length;
+    assert.ok(n >= 15, `${rel}: 只带 ${n} 个 live token（期望 ≥ 15）—— 手写单价可能只是换了个写法`);
+  }
+});
+
+test('工具正文里的每个 live token 都能解析（未知型号必须报错而不是留在正文里）', () => {
+  for (const rel of MANAGED) {
+    const src = readSrc(rel);
+    let resolved = '';
+    assert.doesNotThrow(() => { resolved = resolveLiveTokens(src); }, `${rel}: live token 解析抛错（多半是型号 key 不在数据集里）`);
+    const left = [...resolved.matchAll(/\{\{live[^}]*\}\}/g)].map((m) => m[0]);
+    assert.deepEqual(left, [], `${rel}: 有 token 没被解析：${left.join(', ')}`);
+  }
+});
+
+test('工具正文解析后的价格 = 数据集现值（期望值从数据集派生，不写死）', () => {
+  for (const [rel, models] of Object.entries(EXPECTED_MODELS)) {
+    const resolved = resolveLiveTokens(readSrc(rel));
+    for (const [provider, key] of models) {
+      const model = (PRICING as any).llm?.[provider]?.models?.[key];
+      assert.ok(model, `数据集里没有 ${provider}/${key} —— 期望清单要跟着数据集一起改`);
+      const inPrice = price(Number(model.input));
+      const outPrice = price(Number(model.output));
+      assert.ok(
+        resolved.includes(inPrice),
+        `${rel}: ${provider}/${key} 的输入价 ${inPrice} 没出现在解析结果里（正文可能写死了旧价）`,
+      );
+      assert.ok(
+        resolved.includes(outPrice),
+        `${rel}: ${provider}/${key} 的输出价 ${outPrice} 没出现在解析结果里（正文可能写死了旧价）`,
+      );
+    }
+  }
+});
+
+test('型号数量声明走派生 token（不许手写「6 个型号」这种数字）', () => {
+  for (const [rel, tokens] of Object.entries(REQUIRED_TOKENS)) {
+    const src = readSrc(rel);
+    for (const token of tokens) {
+      assert.ok(src.includes(token), `${rel}: 缺 ${token} —— 型号数量必须是派生的`);
+    }
+  }
+});
+
+test('工具正文不许出现手写的「型号数量声明」（数字 + 计数词）', () => {
+  const offenders: string[] = [];
+  for (const rel of MANAGED) {
+    const lang = rel.endsWith('.zh.md') ? 'zh' : 'en';
+    for (const m of readSrc(rel).matchAll(COUNT_PHRASE_RE[lang])) {
+      offenders.push(`${rel}: ${m[0]}`);
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    '工具正文里出现了手写的型号数量声明。数量必须走派生 token（livePopularModelCount / ' +
+      'liveFlagshipModelCount / liveCacheModelCount）—— 一个手写的「8 个型号」会与旁边的 ' +
+      '派生数字自相矛盾，而数据集随时会变。Offenders:\n' +
+      offenders.join('\n'),
+  );
+});
+
+test('数量 token = 策展集 / 数据集的现值（期望值独立算，不调被测模块）', () => {
+  const googleModels = (PRICING as any).llm.google.models as Record<string, {
+    supportsCache?: boolean;
+    batchInput?: number;
+    batchOutput?: number;
+  }>;
+  const cacheCount = POPULAR_MODEL_KEYS['google']!.filter((k) => googleModels[k]?.supportsCache === true).length;
+  const batchCount = POPULAR_MODEL_KEYS['google']!.filter(
+    (k) => (googleModels[k]?.batchInput ?? 0) > 0 && (googleModels[k]?.batchOutput ?? 0) > 0,
+  ).length;
+  const cases: Array<[string, string]> = [
+    ['{{livePopularModelCount:google}}', String(POPULAR_MODEL_KEYS['google']!.length)],
+    ['{{livePopularModelCount:deepseek}}', String(POPULAR_MODEL_KEYS['deepseek']!.length)],
+    ['{{liveFlagshipModelCount}}', String(Object.keys(COMPARISON_FLAGSHIP_KEYS).length)],
+    ['{{liveCacheModelCount:google}}', String(cacheCount)],
+    ['{{liveBatchModelCount:google}}', String(batchCount)],
+  ];
+  for (const [token, expected] of cases) {
+    assert.equal(resolveLiveTokens(token), expected, `token ${token} 应解析为 "${expected}"`);
+  }
+});
+
+test('工具正文的 en / zh 用的是同一套 token 种类（改了一边没改另一边会被抓住）', () => {
+  const kindsOf = (rel: string): Set<string> =>
+    new Set([...readSrc(rel).matchAll(/\{\{(live[A-Za-z]*)/g)].map((m) => m[1]!));
+  for (const [en, zh] of PAIRS) {
+    const enKinds = kindsOf(en);
+    const zhKinds = kindsOf(zh);
+    const onlyEn = [...enKinds].filter((k) => !zhKinds.has(k));
+    const onlyZh = [...zhKinds].filter((k) => !enKinds.has(k));
+    assert.deepEqual(
+      { onlyEn, onlyZh },
+      { onlyEn: [], onlyZh: [] },
+      `${en} 与 ${zh} 必须用同一套 token 种类 —— 一边改了另一边没改会被抓住`,
+    );
+  }
+});

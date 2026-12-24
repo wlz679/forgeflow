@@ -35,6 +35,7 @@ import { resolve, join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import PRICING from '../src/data/ai-pricing.json';
+import { POPULAR_MODEL_KEYS, COMPARISON_FLAGSHIP_KEYS } from '../src/data/ai-pricing-popular';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -241,6 +242,9 @@ function escapeForHtml(s: string): string {
  *   liveShareIn / liveShareOut / liveShareMix
  *   liveCostIn / liveCostOut / liveCostMix
  *   liveScaledIn / liveScaledOut / liveMonthlyAt
+ *   livePopularModelCount / liveCacheModelCount / liveBatchModelCount / liveFlagshipModelCount
+ *     （P168 批次 5：数量口径 —— payload 是 **provider 名**（旗舰数没有 payload），
+ *       不是模型引用 ⇒ 必须在 modelOf() 之前分流）
  */
 function resolveFaqAnswer(raw: string): string | null {
   const pricing = PRICING as any;
@@ -272,10 +276,33 @@ function resolveFaqAnswer(raw: string): string | null {
   const mixed = (m: any): number => (1000 * Number(m.input) + 500 * Number(m.output)) / 1e6;
 
   const out = raw.replace(
-    /\{\{(live|liveIn|liveOut|liveBatch|liveBatchIn|liveBatchOut|liveShareIn|liveShareOut|liveShareMix|liveCostIn|liveCostOut|liveCostMix|liveScaledIn|liveScaledOut|liveMonthlyAt):([^}|]+)(?:\|([^}]*))?\}\}/g,
-    (_m, kind: string, key: string, params?: string) => {
+    /\{\{(live|liveIn|liveOut|liveBatch|liveBatchIn|liveBatchOut|liveShareIn|liveShareOut|liveShareMix|liveCostIn|liveCostOut|liveCostMix|liveScaledIn|liveScaledOut|liveMonthlyAt|livePopularModelCount|liveCacheModelCount|liveBatchModelCount|liveFlagshipModelCount)(?::([^}|]+)(?:\|([^}]*))?)?\}\}/g,
+    (_m, kind: string, key?: string, params?: string) => {
+      // —— 数量口径 token（P168 批次 5）——
+      //    payload 是 provider 名（旗舰数干脆没有 payload）⇒ 必须**先于** modelOf() 分流：
+      //    否则 modelOf('google') 取不到模型 ⇒ ok=false ⇒ 这条 FAQ 会被整个跳过
+      if (kind.endsWith('ModelCount')) {
+        if (kind === 'liveFlagshipModelCount') {
+          return String(Object.keys(COMPARISON_FLAGSHIP_KEYS).length);
+        }
+        const keys = POPULAR_MODEL_KEYS[key ?? ''];
+        if (!keys) {
+          ok = false;
+          return '';
+        }
+        if (kind === 'livePopularModelCount') {
+          return String(keys.length);
+        }
+        const models = pricing.llm?.[key ?? '']?.models ?? {};
+        if (kind === 'liveCacheModelCount') {
+          return String(keys.filter((k) => models[k]?.supportsCache === true).length);
+        }
+        return String(
+          keys.filter((k) => (models[k]?.batchInput ?? 0) > 0 && (models[k]?.batchOutput ?? 0) > 0).length,
+        );
+      }
       const parts = (params ?? '').split('|').filter((x) => x !== '');
-      const m = modelOf(key);
+      const m = key ? modelOf(key) : undefined;
       if (!m) {
         ok = false;
         return '';

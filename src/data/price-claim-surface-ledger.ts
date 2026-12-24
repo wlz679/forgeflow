@@ -16,7 +16,7 @@
 
 export interface PriceClaimSurface {
   id: string;
-  layer: 'topic-page' | 'engine-faq' | 'engine-prose' | 'engine-customfn' | 'engine-static-example';
+  layer: 'topic-page' | 'engine-faq' | 'engine-prose' | 'engine-customfn' | 'engine-static-example' | 'tool-prose';
   file: string;
   locator: string;
   guardedBy: string[];
@@ -24,6 +24,65 @@ export interface PriceClaimSurface {
 }
 
 export const PRICE_CLAIM_SURFACES: PriceClaimSurface[] = [
+  // ── 工具页正文（P168 批次 5 · 2026-12-22）────────────────────────────────
+  // 为什么要登记：**这一整个面此前从未被机器看过** —— 台账覆盖了主题页 / 引擎 FAQ /
+  // 引擎 prose / customFn / 静态示例，唯独漏了 `src/content/tools/*.md`（工具页正文）。
+  // 实测后果：DeepSeek V4 Flash 在两个 AI 成本工具的正文里仍写 `$0.14 / $0.28`，
+  // 而数据集早已是 `$0.30 / $1.20` ⇒ **线上给用户的是错的成本**（连示例计算都错）。
+  // ⇒ 现在**已 token 化**的这 6 个文件（3 个工具 × en/zh）的价格全部走 `{{live*}}` token
+  //    （由数据集派生）⇒ 漂移结构上不可能发生。
+  // ⚠️ **本层只覆盖已 token 化的文件** —— 余下 5 个工具（claude / openai / gpu /
+  //    ai-image / ai-training，共 10 个文件）**仍手写单价**，已登记为欠账
+  //    （见 CHANGELOG「批次 5」）⇒ 本层**不声称**覆盖它们的价格。
+  {
+    id: 'tool-prose:ai-api-cost-comparison',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-ai-api-cost-comparison.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: 'AI 成本对比工具正文的价格表 + 案例走读；价格与月度成本必须走 live token',
+  },
+  {
+    id: 'tool-prose:ai-api-cost-comparison:zh',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-ai-api-cost-comparison.zh.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: '同上（中文版）；en/zh 必须成对 token 化，否则中文页会单独过期',
+  },
+  {
+    id: 'tool-prose:deepseek-api-cost-calculator',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-deepseek-api-cost-calculator.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: 'DeepSeek 成本工具正文的型号单价与案例走读；必须走 live token',
+  },
+  {
+    id: 'tool-prose:deepseek-api-cost-calculator:zh',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-deepseek-api-cost-calculator.zh.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: '同上（中文版）',
+  },
+  {
+    id: 'tool-prose:gemini-api-cost-calculator',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-gemini-api-cost-calculator.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: 'Gemini 成本工具正文：型号单价 + 案例走读 + 型号数量口径全部走 live token',
+  },
+  {
+    id: 'tool-prose:gemini-api-cost-calculator:zh',
+    layer: 'tool-prose',
+    file: 'src/content/tools/solopreneur-gemini-api-cost-calculator.zh.md',
+    locator: '{{live',
+    guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
+    note: '同上（中文版）；en/zh 必须成对 token 化，否则中文页会单独过期',
+  },
+
   // ── 主题页（editorial content）────────────────────────────────────────
   {
     id: 'topic-compare:llm-provider-comparison',

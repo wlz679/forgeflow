@@ -16,11 +16,14 @@ sources:
 
 ## What This Calculator Measures
 
-This calculator projects API costs for 6 Google Gemini models — Gemini
-3.5 Flash ($1.50 / $9.00), Gemini 3.1 Pro ($2.50 / $15.00), Gemini
-3 Flash ($0.50 / $3.00), and the legacy Gemini 2.5 Flash / 1.5 Pro /
-1.5 Flash. It models Gemini's Context Caching (90% discount on cached
-reads of system prompts) and Batch Mode (50% discount, async, 24-hour
+This calculator projects API costs for {{livePopularModelCount:google}} Google Gemini models —
+{{liveName:google/gemini-3.5-flash}} ({{liveIn:google/gemini-3.5-flash}} / {{liveOut:google/gemini-3.5-flash}}),
+{{liveName:google/gemini-3.1-pro}} ({{liveIn:google/gemini-3.1-pro}} / {{liveOut:google/gemini-3.1-pro}}),
+{{liveName:google/gemini-3-flash}} ({{liveIn:google/gemini-3-flash}} / {{liveOut:google/gemini-3-flash}}),
+plus {{liveName:google/gemini-4-argon}}, {{liveName:google/gemini-3.8-flash}} and the legacy
+{{liveName:google/gemini-2.5-flash}} / {{liveName:google/gemini-1.5-pro}} / {{liveName:google/gemini-1.5-flash}}.
+It models Gemini's Context Caching (90% discount on cached reads of
+system prompts) and Batch Mode (50% discount, async, 24-hour
 turnaround). Compare against OpenAI, Anthropic, and DeepSeek baselines
 to find the cheapest provider for your workload shape.
 
@@ -41,12 +44,12 @@ MonthlyCost   = CostPerReq × RequestsPerDay × 30
 
 | Variable          | Meaning                                                       |
 | ----------------- | ------------------------------------------------------------- |
-| `Gemini 3.5 Flash`| $1.50 / $9.00 — frontier multimodal, 1M context                |
-| `Gemini 3.1 Pro`  | $2.50 / $15.00 — strongest reasoning, 1M context               |
-| `Gemini 3 Flash`  | $0.50 / $3.00 — budget frontier-quality, 1M context            |
+| `Gemini 3.5 Flash`| {{liveIn:google/gemini-3.5-flash}} / {{liveOut:google/gemini-3.5-flash}} — frontier multimodal, 1M context                |
+| `Gemini 3.1 Pro`  | {{liveIn:google/gemini-3.1-pro}} / {{liveOut:google/gemini-3.1-pro}} — strongest reasoning, 1M context               |
+| `Gemini 3 Flash`  | {{liveIn:google/gemini-3-flash}} / {{liveOut:google/gemini-3-flash}} — budget frontier-quality, 1M context            |
 | `CACHE_READ_MULT` | 0.1 — cached reads cost 10% of standard input                  |
 | `Batch discount`  | 50% off all rates (realtime → batch); 24-hour SLA              |
-| `Cache support`   | 3.5 Flash / 3.1 Pro / 3 Flash only — legacy 1.5/2.5 do not     |
+| `Cache support`   | {{liveCacheModelCount:google}} of the {{livePopularModelCount:google}} models — legacy 1.5/2.5 do not     |
 
 Context Caching and Batch are mutually exclusive — pick one. Batch
 gives a flat 50% off everything; caching is variable depending on
@@ -66,12 +69,12 @@ rates every few months.
 
 ## Worked Example
 
-A long-context RAG app at 5,000 input tokens, 1,000 output tokens,
-1,000 reqs/day on Gemini 3 Flash with 80% cache hit rate:
+A RAG app at 1,000 input tokens, 500 output tokens, 1,000 reqs/day on
+{{liveName:google/gemini-3-flash}} with an 80% cache hit rate:
 
-1. `Input cost` (no cache) = (5,000 / 1M) × $0.50 = **$0.0025/req**
-2. `With caching`: uncached 1,000 × $0.50 + cached 4,000 × $0.50 × 0.1 = **$0.0007/req** input
-3. `Output cost` = (1,000 / 1M) × $3.00 = **$0.003/req**
-4. `CostPerReq` = $0.0007 + $0.003 = **$0.0037/req**
-5. `MonthlyCost` = $0.0037 × 1,000 × 30 = **$111/mo**
-6. `Batch mode` (no cache) = $0.00125 + $0.0015 = $0.00275/req = **$82.50/mo** — caching wins at high hit rates
+1. `Input cost` (no cache) = (1,000 / 1M) × {{liveIn:google/gemini-3-flash}} = **{{liveCostIn:google/gemini-3-flash|1000}}/req**
+2. `With caching`: uncached 200 × {{liveIn:google/gemini-3-flash}} + cached 800 × {{liveIn:google/gemini-3-flash}} × 0.1 ⇒ **{{liveCostIn:google/gemini-3-flash|200}} + {{liveCostIn:google/gemini-3-flash|800}} × 0.1** input per request
+3. `Output cost` = (500 / 1M) × {{liveOut:google/gemini-3-flash}} = **{{liveCostOut:google/gemini-3-flash|500}}/req**
+4. `CostPerReq` = the cached input from step 2 plus the output cost from step 3
+5. `MonthlyCost` without cache = **{{liveMonthlyAt:google/gemini-3-flash|30000}}/mo** (1,000 reqs/day × 30 days; the cached input from step 2 lowers it further)
+6. `Batch mode` (no cache) = {{liveBatchIn:google/gemini-3-flash}} / {{liveBatchOut:google/gemini-3-flash}} per 1M tokens — caching wins at high hit rates

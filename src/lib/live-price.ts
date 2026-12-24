@@ -41,7 +41,16 @@
 //   {{liveCostOut:provider/key|tokens}}            → "$0.005"（N 个 token 的输出成本）
 //   {{liveScaledIn:provider/key|factor}}           → "$0.30"（factor × 输入价，用于缓存折后价）
 //   {{liveScaledOut:provider/key|factor}}          → "$2.50"（factor × 输出价）
-//   {{liveMonthlyAt:provider/key|reqsPerDay}}      → "$1.35"（按 reqs/day 的月支出，1000 in + 500 out）
+//   {{liveMonthlyAt:provider/key|requests}}      → 按**该周期内请求数**的支出（1000 in + 500 out 的混合负载）
+//     ⚠️ 参数是「周期内的请求数」，不是「每天的请求数」—— 现有消费者都按「每月请求数」用
+//        （引擎 FAQ：`{{liveMonthlyAt:...|300000}}/month`）⇒ 每天 100 次 ⇒ 一个月传 3000。
+//
+// P168 批次 5 新增（数量口径 —— 「本工具覆盖几个型号」同样会漂）
+// ------------------------------------------------------------------
+//   {{livePopularModelCount:provider}}                 → "8"（该 provider 在**交互模型集**里的型号数）
+//   {{liveFlagshipModelCount}}                         → "4"（对比页的旗舰型号数：每家一个）
+//   {{liveCacheModelCount:provider}}                   → "5"（交互集里**支持缓存**的型号数）
+//   {{liveBatchModelCount:provider}}                   → "5"（交互集里**有批处理档**的型号数）
 //
 // P161 新增（GPU 段 —— 数据集 `gpu.providers`）
 // ------------------------------------------
@@ -124,6 +133,7 @@
 //   zh: "的价格是 GPT-4o 的 60%"
 
 import PRICING from '../data/ai-pricing.json';
+import { POPULAR_MODEL_KEYS, COMPARISON_FLAGSHIP_KEYS } from '../data/ai-pricing-popular';
 
 export interface LiveModel {
   provider: string;
@@ -184,6 +194,11 @@ const TOKEN_KINDS = [
   'liveScaledIn',
   'liveScaledOut',
   'liveMonthlyAt',
+  // —— P168 批次 5: 数量口径 ——
+  'livePopularModelCount',
+  'liveFlagshipModelCount',
+  'liveCacheModelCount',
+  'liveBatchModelCount',
   // —— P161: GPU 段 ——
   'liveGpuProviderCount',
   'liveGpuProviderList',
@@ -270,6 +285,20 @@ export const GPU_TOKEN_KINDS = new Set<string>([
   'liveGpuProviderRange',
   'liveGpuStoragePerGB',
   'liveGpuEgressPerGB',
+]);
+
+/**
+ * P168 批次 5: 数量类 token 的种类。
+ *
+ * 它们的 payload 是 **provider 名**（`liveFlagshipModelCount` 干脆没有 payload）
+ * —— 不是模型引用 ⇒ `referencedModels` 必须跳过它们，否则 LLM 守卫的
+ * 「两个观察器对齐」会误报。
+ */
+export const COUNT_TOKEN_KINDS = new Set<string>([
+  'livePopularModelCount',
+  'liveFlagshipModelCount',
+  'liveCacheModelCount',
+  'liveBatchModelCount',
 ]);
 
 /**
@@ -1060,6 +1089,53 @@ function resolveImageTrainingToken(kind: string, payload: string): string {
 }
 
 /**
+ * P168 批次 5：解析一个**数量口径** token。
+ *
+ * 为什么数量也要派生：工具正文里「本工具覆盖 N 个型号」这类声明同样会漂 ——
+ * 实测（2026-12-22）：Gemini 正文写「6 个型号」而交互集实际是 8 个；
+ * 对比页正文写「15 个型号」而工具实际只比 4 个（每家一个旗舰）；
+ * Gemini 的「缓存支持 3 个型号」实际是 5 个。
+ *
+ * ⚠️ 交互集（`POPULAR_MODEL_KEYS`）与数据集（`ai-pricing.json`）是**两份**：
+ *    「这个工具能选哪几个型号」由前者决定，「这些型号多少钱 / 支不支持缓存」
+ *    由后者决定 —— 两个来源各自负责一件事，不许互相推。
+ */
+function resolveCountToken(kind: string, payload: string): string {
+  if (kind === 'liveFlagshipModelCount') {
+    if (payload !== '') {
+      throw new Error(`Malformed ${kind} token — it takes no payload, got "${payload}"`);
+    }
+    return String(Object.keys(COMPARISON_FLAGSHIP_KEYS).length);
+  }
+  const provider = payload.trim();
+  if (!provider) {
+    throw new Error(`Malformed ${kind} token — expected a provider key`);
+  }
+  const keys = POPULAR_MODEL_KEYS[provider];
+  if (!keys) {
+    throw new Error(
+      `Unknown provider "${provider}" — not in src/data/ai-pricing-popular.json (popularModelKeys)`,
+    );
+  }
+  if (kind === 'livePopularModelCount') {
+    return String(keys.length);
+  }
+  const models = (PRICING as any).llm?.[provider]?.models ?? {};
+  if (kind === 'liveCacheModelCount') {
+    // 交互集里 supportsCache 为真的型号数
+    return String(keys.filter((key) => (models[key] ?? {}).supportsCache === true).length);
+  }
+  // liveBatchModelCount：交互集里**有批处理档**的型号数
+  //（判据与 lookup() 的 hasBatch 一致：输入 / 输出批价都存在且 > 0）
+  return String(
+    keys.filter((key) => {
+      const m = models[key] ?? {};
+      return Number(m.batchInput ?? 0) > 0 && Number(m.batchOutput ?? 0) > 0;
+    }).length,
+  );
+}
+
+/**
  * 解析一段文本里的所有 token。
  * 未知的 provider/key 会**抛错** —— 构建期失败，而不是把 `{{live:...}}` 原样发到线上。
  */
@@ -1078,6 +1154,11 @@ export function resolveLiveTokens(text: string): string {
     // —— 图片段 / 训练段（P163）——
     if (IMAGE_TRAINING_TOKEN_KINDS.has(kind)) {
       return resolveImageTrainingToken(kind, payload);
+    }
+
+    // —— 数量口径（P168 批次 5）——
+    if (COUNT_TOKEN_KINDS.has(kind)) {
+      return resolveCountToken(kind, payload);
     }
 
     // —— 比值类（A 比 B 便宜几倍）——
@@ -1252,6 +1333,9 @@ export function referencedModels(text: string): Array<{ provider: string; key: s
     // P163：图片段 / 训练段的 token 引用的是图片供应商 / 训练 GPU —— 同样不是
     // LLM 模型，不进这个列表（否则 LLM 守卫的「名实一致」会误报）。
     if (IMAGE_TRAINING_TOKEN_KINDS.has(kind)) continue;
+    // P168 批次 5：数量类 token 的 payload 是 provider 名（或没有 payload）——
+    // 不是模型引用，同样不进这个列表。
+    if (COUNT_TOKEN_KINDS.has(kind)) continue;
     if (multiRefKinds.has(kind)) {
       for (const ref of m[2]!.split('|')) {
         const { provider, key } = splitRef(ref);

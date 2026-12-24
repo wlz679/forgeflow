@@ -16,9 +16,11 @@ sources:
 
 ## What This Calculator Measures
 
-This calculator prices out DeepSeek's API across 4 models — V4 Flash
-($0.14 input / $0.28 output per 1M tokens), V4 Pro and its 75% promo
-($0.435 / $0.87), and the legacy R1 reasoning model ($0.55 / $2.19).
+This calculator prices out DeepSeek's API across {{livePopularModelCount:deepseek}} models — V4 Flash
+({{liveIn:deepseek/deepseek-v4-flash}} input / {{liveOut:deepseek/deepseek-v4-flash}} output per 1M tokens), V4 Pro
+({{live:deepseek/deepseek-v4-pro}}) and its 75% promo
+({{live:deepseek/deepseek-v4-pro-promo}}), V4.1 Flash
+({{live:deepseek/deepseek-v4.1-flash-1017}}), and the legacy R1 reasoning model ({{live:deepseek/deepseek-r1}}).
 DeepSeek's standout feature is automatic prefix caching — every repeated
 prefix in the conversation is auto-cached at 0.02× input price (98%
 discount) with zero code changes. Use this calculator to model
@@ -42,10 +44,11 @@ MonthlyCost  = CostPerReq × RequestsPerDay × 30
 
 | Variable          | Meaning                                                       |
 | ----------------- | ------------------------------------------------------------- |
-| `V4 Flash`        | $0.14 / $0.28 — general chat, RAG, code completion            |
-| `V4 Pro`          | $0.435 / $0.87 — multi-step reasoning, complex code           |
-| `V4 Pro Promo`    | 75% off V4 Pro (limited-time promotion)                        |
-| `DeepSeek R1`     | $0.55 / $2.19 — legacy reasoning model                        |
+| `V4 Flash`        | {{live:deepseek/deepseek-v4-flash}} — general chat, RAG, code completion            |
+| `V4 Pro`          | {{live:deepseek/deepseek-v4-pro}} — multi-step reasoning, complex code           |
+| `V4 Pro Promo`    | {{live:deepseek/deepseek-v4-pro-promo}} — 75% off V4 Pro (limited-time promotion)                        |
+| `V4.1 Flash`      | {{live:deepseek/deepseek-v4.1-flash-1017}} — newest flash tier                          |
+| `DeepSeek R1`     | {{live:deepseek/deepseek-r1}} — legacy reasoning model                        |
 | `CacheReadMult`   | 0.02 — automatic prefix cache reads cost 2% of input price    |
 | `No batch API`    | DeepSeek does not offer a batch pricing tier                   |
 
@@ -65,12 +68,12 @@ specific calls. Always check the latest pricing before committing.
 
 ## Worked Example
 
-A RAG app at 2,000 input tokens, 1,000 output tokens, 500 reqs/day on
+A RAG app at 1,000 input tokens, 500 output tokens, 500 reqs/day on
 DeepSeek V4 Flash with 60% cache hit rate:
 
-1. `Input cost` (no cache) = (2,000 / 1M) × $0.14 = **$0.00028/req**
-2. `With caching`: uncached 800 × $0.14 + cached 1,200 × $0.14 × 0.02 = **$0.000115/req** input
-3. `Output cost` = (1,000 / 1M) × $0.28 = **$0.00028/req**
-4. `CostPerReq` = $0.000115 + $0.00028 = **$0.000395/req**
-5. `MonthlyCost` = $0.000395 × 500 × 30 = **$5.93/mo**
-6. `Same workload on GPT-5 Mini` = $13.13/mo — DeepSeek is **2.2× cheaper**
+1. `Input cost` (no cache) = (1,000 / 1M) × {{liveIn:deepseek/deepseek-v4-flash}} = **{{liveCostIn:deepseek/deepseek-v4-flash|1000}}/req**
+2. `With caching`: uncached 400 × {{liveIn:deepseek/deepseek-v4-flash}} + cached 600 × {{liveIn:deepseek/deepseek-v4-flash}} × 0.02 ⇒ **{{liveCostIn:deepseek/deepseek-v4-flash|400}} + {{liveCostIn:deepseek/deepseek-v4-flash|600}} × 0.02** input per request
+3. `Output cost` = (500 / 1M) × {{liveOut:deepseek/deepseek-v4-flash}} = **{{liveCostOut:deepseek/deepseek-v4-flash|500}}/req**
+4. `CostPerReq` = the cached input from step 2 plus the output cost from step 3
+5. `MonthlyCost` without cache = **{{liveMonthlyAt:deepseek/deepseek-v4-flash|15000}}/mo** (500 reqs/day × 30 days; the cached input from step 2 lowers it further)
+6. `Same workload on GPT-5 Mini` = **{{liveMonthlyAt:openai/gpt-5-mini|15000}}/mo** — DeepSeek is cheaper per request and per month

@@ -45,6 +45,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
 import PRICING from '../src/data/ai-pricing.json';
+import { POPULAR_MODEL_KEYS } from '../src/data/ai-pricing-popular';
 import { resolveLiveTokens } from '../src/lib/live-price.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -450,4 +451,70 @@ test('P160: 白名单条目必须仍然存在于对应 FAQ 里（否则白名单
     assert.ok(allowed.reason.length > 10, `白名单条目 ${allowed.slug}[${allowed.index}] 必须写明理由`);
   }
   assert.equal(violations.length, 0, violations.join('\n'));
+});
+
+// ─────────────────────────────────────────────────────────────
+// 8. P168 批次 5：型号数量声明也走派生 token
+// ─────────────────────────────────────────────────────────────
+/**
+ * 引擎 FAQ 里「支持缓存 / 有批处理档的型号数」也是**会漂的事实**。
+ *
+ * 实测（2026-12-24）：Gemini 引擎 FAQ 写「缓存只支持 3 个型号」「Batch 只有最新
+ * 3 款支持」，而交互集里 supportsCache 的有 **5** 个、有批处理档的也是 **5** 个 ——
+ * 同一页的 Tip 已经写「5 个型号支持」⇒ 页面自相矛盾。
+ *
+ * ⚠️ 期望值**从数据集 / 策展集现值派生**（不写死）—— 与 tool-prose 守卫同一纪律：
+ *   写死一次，bot 的下一次**合法**刷新就会把 CI 弄红 ⇒ bot PR 卡死 ⇒ 定价数据停更。
+ */
+test('P168 批次 5: Gemini 引擎 FAQ 的型号数量声明走派生 token', () => {
+  const googleKeys = POPULAR_MODEL_KEYS['google']!;
+  const googleModels = (PRICING as any).llm.google.models as Record<string, {
+    supportsCache?: boolean;
+    batchInput?: number;
+    batchOutput?: number;
+  }>;
+  const cacheCount = googleKeys.filter((k) => googleModels[k]?.supportsCache === true).length;
+  const batchCount = googleKeys.filter(
+    (k) => (googleModels[k]?.batchInput ?? 0) > 0 && (googleModels[k]?.batchOutput ?? 0) > 0,
+  ).length;
+  const total = googleKeys.length;
+
+  const en = readLocale('en');
+  const zh = readLocale('zh');
+  const slug = 'solopreneur-gemini-api-cost-calculator';
+  const entries = readEngineFaq('gemini-api-cost-calculator.ts');
+  const cases: Array<{ index: number; token: string; count: number }> = [
+    { index: 1, token: '{{liveCacheModelCount:google}}', count: cacheCount },
+    { index: 2, token: '{{liveBatchModelCount:google}}', count: batchCount },
+  ];
+
+  for (const c of cases) {
+    const entry = entries[c.index];
+    assert.ok(entry, `gemini-api-cost-calculator.ts: no FAQ[${c.index}]`);
+    // ① 三处（引擎源 / en.json / zh.json）都必须带这个 token —— 少一处 = 某个语言的
+    //    页面还在渲染旧的手写数字
+    assert.ok(entry!.a.includes(c.token), `引擎源 FAQ[${c.index}] 缺 ${c.token}`);
+    assert.ok(
+      (en[`tools.${slug}.faq.${c.index}.a`] ?? '').includes(c.token),
+      `en.json FAQ[${c.index}] 缺 ${c.token}`,
+    );
+    assert.ok(
+      (zh[`tools.${slug}.faq.${c.index}.a`] ?? '').includes(c.token),
+      `zh.json FAQ[${c.index}] 缺 ${c.token}`,
+    );
+    // ② 解析后必须落成**现值**（不是旧的手写数字）
+    const resolved = resolveLiveTokens(entry!.a);
+    assert.ok(
+      resolved.includes(`${c.count} of the ${total} current models`),
+      `FAQ[${c.index}] 解析结果应含 "${c.count} of the ${total} current models"，实际：${resolved.slice(-160)}`,
+    );
+    assert.ok(
+      resolveLiveTokens(zh[`tools.${slug}.faq.${c.index}.a`]!).includes(`${c.count} / ${total}`),
+      `zh FAQ[${c.index}] 解析结果应含 "${c.count} / ${total}"`,
+    );
+  }
+
+  // ③ token 本身解析成现值
+  assert.equal(resolveLiveTokens('{{liveCacheModelCount:google}}'), String(cacheCount));
+  assert.equal(resolveLiveTokens('{{liveBatchModelCount:google}}'), String(batchCount));
 });

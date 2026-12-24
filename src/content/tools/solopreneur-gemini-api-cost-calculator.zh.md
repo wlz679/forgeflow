@@ -15,13 +15,15 @@ sources:
 
 ## 这个计算器衡量什么
 
-这个计算器预测 6 个 Google Gemini 模型的 API 成本——Gemini 3.5 Flash
-（$1.50 / $9.00）、Gemini 3.1 Pro（$2.50 / $15.00）、Gemini 3 Flash
-（$0.50 / $3.00），以及遗留的 Gemini 2.5 Flash / 1.5 Pro / 1.5
-Flash。它建模 Gemini 的 Context Caching（系统 prompt 缓存读取 9
-折）和 Batch 模式（异步、24 小时内交付，全 token 5 折）。与
-OpenAI、Anthropic、DeepSeek 基线对比，找到工作负载形状下最便宜的
-供应商。
+这个计算器预测 {{livePopularModelCount:google}} 个 Google Gemini 模型的 API 成本——
+{{liveName:google/gemini-3.5-flash}}（{{liveIn:google/gemini-3.5-flash}} / {{liveOut:google/gemini-3.5-flash}}）、
+{{liveName:google/gemini-3.1-pro}}（{{liveIn:google/gemini-3.1-pro}} / {{liveOut:google/gemini-3.1-pro}}）、
+{{liveName:google/gemini-3-flash}}（{{liveIn:google/gemini-3-flash}} / {{liveOut:google/gemini-3-flash}}），
+外加 {{liveName:google/gemini-4-argon}}、{{liveName:google/gemini-3.8-flash}}，以及遗留的
+{{liveName:google/gemini-2.5-flash}} / {{liveName:google/gemini-1.5-pro}} / {{liveName:google/gemini-1.5-flash}}。
+它建模 Gemini 的 Context Caching（系统 prompt 缓存读取 9 折）和 Batch
+模式（异步、24 小时内交付，全 token 5 折）。与 OpenAI、Anthropic、
+DeepSeek 基线对比，找到工作负载形状下最便宜的供应商。
 
 ## 计算方法
 
@@ -39,12 +41,12 @@ Gemini 按每百万输入和输出 token 计费。启用 Context Caching 后，
 
 | 变量          | 含义                                                |
 | ------------- | --------------------------------------------------- |
-| `Gemini 3.5 Flash`| $1.50 / $9.00——前沿多模态，1M 上下文           |
-| `Gemini 3.1 Pro`| $2.50 / $15.00——最强推理，1M 上下文              |
-| `Gemini 3 Flash`| $0.50 / $3.00——预算级前沿质量，1M 上下文         |
+| `Gemini 3.5 Flash`| {{liveIn:google/gemini-3.5-flash}} / {{liveOut:google/gemini-3.5-flash}}——前沿多模态，1M 上下文           |
+| `Gemini 3.1 Pro`| {{liveIn:google/gemini-3.1-pro}} / {{liveOut:google/gemini-3.1-pro}}——最强推理，1M 上下文              |
+| `Gemini 3 Flash`| {{liveIn:google/gemini-3-flash}} / {{liveOut:google/gemini-3-flash}}——预算级前沿质量，1M 上下文         |
 | `缓存读取倍数`| 0.1——缓存读取按标准输入的 10% 计费                 |
 | `Batch 折扣`  | 全费率 5 折（实时 → 批量）；24 小时 SLA             |
-| `缓存支持`    | 仅 3.5 Flash / 3.1 Pro / 3 Flash——遗留 1.5/2.5 不支持|
+| `缓存支持`    | {{liveCacheModelCount:google}} / {{livePopularModelCount:google}} 个模型支持——遗留 1.5/2.5 不支持|
 
 Context Caching 和 Batch 互斥——二选一。Batch 全 token 直接 5 折；
 缓存命中率可变（通常 >60%）。
@@ -60,12 +62,12 @@ AI Studio 的免费层有独立的限速（部分模型 1,500 次/天），此�
 
 ## 案例走读
 
-一个长上下文 RAG 应用，每次请求 5,000 输入 token + 1,000 输出
-token，每天 1,000 次，使用 Gemini 3 Flash，缓存命中率 80%：
+一个 RAG 应用，每次请求 1,000 输入 token + 500 输出 token，每天
+1,000 次，使用 {{liveName:google/gemini-3-flash}}，缓存命中率 80%：
 
-1. `输入成本`（无缓存）= (5,000 / 1M) × $0.50 = **$0.0025/次**
-2. `启用缓存`：未缓存 1,000 × $0.50 + 命中 4,000 × $0.50 × 0.1 = **$0.0007/次**输入
-3. `输出成本` = (1,000 / 1M) × $3.00 = **$0.003/次**
-4. `单次请求成本` = $0.0007 + $0.003 = **$0.0037/次**
-5. `月成本` = $0.0037 × 1,000 × 30 = **$111/月**
-6. `Batch 模式`（无缓存）= $0.00125 + $0.0015 = $0.00275/次 = **$82.50/月**——高命中率时缓存胜出
+1. `输入成本`（无缓存）= (1,000 / 1M) × {{liveIn:google/gemini-3-flash}} = **{{liveCostIn:google/gemini-3-flash|1000}}/次**
+2. `启用缓存`：未缓存 200 × {{liveIn:google/gemini-3-flash}} + 命中 800 × {{liveIn:google/gemini-3-flash}} × 0.1 ⇒ **{{liveCostIn:google/gemini-3-flash|200}} + {{liveCostIn:google/gemini-3-flash|800}} × 0.1** 输入/次
+3. `输出成本` = (500 / 1M) × {{liveOut:google/gemini-3-flash}} = **{{liveCostOut:google/gemini-3-flash|500}}/次**
+4. `单次请求成本` = 第 2 条的缓存输入 + 第 3 条的输出成本
+5. `月成本`（未计缓存）= **{{liveMonthlyAt:google/gemini-3-flash|30000}}/月**（每天 1,000 次 × 30 天；按第 2 条的缓存命中还会更低）
+6. `Batch 模式`（无缓存）= 每百万 token {{liveBatchIn:google/gemini-3-flash}} / {{liveBatchOut:google/gemini-3-flash}}——高命中率时缓存胜出
