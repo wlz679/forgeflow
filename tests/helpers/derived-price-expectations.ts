@@ -231,6 +231,11 @@ export function derivedExpected(token: string): string {
       const mm = modelOf(parts[0]!);
       return `$${fmtMoneyExact(Number(parts[1]) * mixedCost(mm))}`;
     }
+    case 'liveDate': {
+      const d = DATA.lastUpdated;
+      if (d === undefined) throw new Error('数据集里没有 lastUpdated');
+      return String(d);
+    }
   }
 
   // —— 图片段 ——
@@ -335,7 +340,44 @@ export function derivedExpected(token: string): string {
   throw new Error(`未支持的 token kind "${kind}" —— 派生器要跟着实现一起长`);
 }
 
-/** 某个模型的「输入价 / 输出价」对（build 守卫用：页面上的价格格） */
-export function derivedPricePair(provider: string, key: string): string {
-  return derivedExpected(`{{live:${provider}/${key}}}`);
+/** 一段文本里所有 live token 的**派生值**（build 守卫用：某页的「当前值」全集） */
+export function derivedValuesIn(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/\{\{(live[A-Za-z]*)(?::([^{}]+))?\}\}/g)) {
+    const kind = m[1]!;
+    const payload = m[2];
+    // ⚠️ 用拼接而不是模板字符串 —— 模板里的 '{{' / '}}' 极易把 payload 拼到花括号外面。
+    out.push(derivedExpected('{{' + kind + (payload === undefined ? '' : ':' + payload) + '}}'));
+  }
+  return out;
+}
+
+/** 文本里的数字序列（'$0.075 / $0.30' → [0.075, 0.3]；'$1,234.00' → [1234]） */
+export function numberSequence(s: string): number[] {
+  return (s.match(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g) ?? []).map((t) =>
+    Number(t.replace(/,/g, '')),
+  );
+}
+
+/**
+ * 「过期串」是否其实已经是数据集的**现值**（合法刷新把它带回来了）⇒ 不该再判它过期。
+ *
+ * 判据 = **数字序列从头逐位相同**（不是字符串相同）：
+ *   过期串 '$0.80 / $4.00' 与现值 '$0.80 / $4.00' ⇒ [0.8, 4] ⇒ 是现值
+ *   过期串 '$3 / $15 per 1M' 与现值 '$3.00 / $15.00 per 1M' ⇒ [3, 15, 1] ⇒ 是现值
+ *     （现值允许比过期串多出尾巴数字 —— 散文里的 "per 1M"、型号名里的 "GPT-5" 都在内）
+ *   过期串 '40x cheaper' 与现值 '40' ⇒ [40] ⇒ 是现值
+ *
+ * ⚠️ 只在**同一页的当前值集合**里比 ⇒ 不会因为别处的巧合而放过一条断言。
+ * ⚠️ 现值的数字个数必须 **≥** 过期串的 ⇒ 单个价格（'$3.00'）不会被误当成
+ *   「$3.00 / $0.30」这种两段式过期串。
+ */
+export function staleIsCurrent(stale: string, currentValues: string[]): boolean {
+  const staleNums = numberSequence(stale);
+  if (staleNums.length === 0) return false;
+  return currentValues.some((v) => {
+    const nums = numberSequence(v);
+    if (nums.length < staleNums.length) return false;
+    return nums.slice(0, staleNums.length).every((n, i) => n === staleNums[i]);
+  });
 }

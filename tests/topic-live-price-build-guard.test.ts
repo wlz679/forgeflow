@@ -31,7 +31,12 @@ import { resolve, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import PRICING from '../src/data/ai-pricing.json';
-import { derivedExpected } from './helpers/derived-price-expectations.ts';
+import {
+  TOPIC_BENCHMARK_CONTENT,
+  TOPIC_COMPARE_CONTENT,
+  TOPIC_GUIDE_CONTENT,
+} from '../src/data/topic-content.ts';
+import { derivedExpected, derivedValuesIn, staleIsCurrent } from './helpers/derived-price-expectations.ts';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -73,11 +78,18 @@ const COMPARE_PRICING_CELLS = COMPARE_MODELS.map((m) => derivedExpected(`{{live:
 
 /** P158 修掉后必须从产物里消失的过期串 */
 const STALE_BENCHMARK_PRICES = ['$0.075 / $0.30', '$1.25 / $5.00'];
+/**
+ * 对比页那 4 格 —— 只留**价格本体**（" per 1M" 是散文，不参与数字比对）。
+ *
+ * ⚠️ 为什么要截短：产物里那一格是「$X / $Y per 1M (型号)」，过期串若带
+ *   " per 1M"，它的数字序列就多出一个 1（"1M" 的 1）⇒ 与现值（只有两个数）
+ *   对不上 ⇒ refresh 防护失效 ⇒ bot 的合法刷新会红。
+ */
 const STALE_COMPARE_CELLS = [
-  '$3 / $15 per 1M',
-  '$5 / $15 per 1M',
-  '$2.50 / $10 per 1M',
-  '$0.14 / $0.28 per 1M',
+  '$3 / $15',
+  '$5 / $15',
+  '$2.50 / $10',
+  '$0.14 / $0.28',
 ];
 /** 旧文案里那些按旧价格算出来的倍数说法 */
 const STALE_RATIO_CLAIMS = ['40x cheaper', '50x cheaper', '10-40x cheaper', '3-7x', '20x pricing differential'];
@@ -113,19 +125,36 @@ const GUIDE_EXPECTATIONS: Record<string, { live: string[]; stale: string[] }> = 
   },
 };
 
+// ─────────────────────────────────────────────────────────────
+// refresh 防护用的「本页现值」全集
+// ─────────────────────────────────────────────────────────────
+
+/** P158 覆盖的两个主题 id（与源守卫一致） */
+const LLM_GUIDE_TOPIC = 'llm-api-cost-optimization';
+const LLM_COMPARE_TOPIC = 'llm-provider-comparison';
+
 /**
- * 「过期串」若恰好是数据集的**现值**（合法刷新把它带回来了）⇒ 不该再判它过期
- * ⇒ 跳过这条断言。否则 bot 的合法刷新会红 ⇒ bot PR 卡死 ⇒ 数据停更。
+ * 某一页的**现值**全集：把该主题内容里所有 live token 都解析成现值。
  *
- * ⚠️ 只对**实现输出格式**的过期串有意义（成对价格）；旧文案形态的过期串
- *   （如 '$3 / $15 per 1M'、'40x cheaper'）实现根本产生不出来 ⇒ 永远不会被刷新撞上。
+ * ⚠️ 这不是「期望值」，只是**判过期串的参照系**：一条过期串若与本页某个现值
+ *   数字相同（合法的刷新把旧价带回来了）⇒ 就不该再判它过期 ⇒ 跳过那条断言。
+ *   （否则 bot 的合法刷新把 CI 弄红 ⇒ bot PR 卡死 ⇒ 定价数据停更 —— 11-09 → 12-21
+ *   停更 42 天的同款形态，只是这次藏在守卫里。）
+ *
+ * ⚠️ 用**整页**的 token（不是只钉几个型号）：页面上任何一处 live token 都可能
+ *   渲染出那条过期串 ⇒ 只钉型号会漏。
  */
-function staleStillCurrent(stale: string, models: readonly string[]): boolean {
-  return models.some((m) => {
-    const now = derivedExpected(`{{live:${m}}}`);
-    return now.includes(stale) || stale.includes(now);
-  });
+function pageValues(content: unknown): string[] {
+  return derivedValuesIn(JSON.stringify(content));
 }
+const BENCHMARK_VALUES = pageValues(TOPIC_BENCHMARK_CONTENT[LLM_GUIDE_TOPIC]);
+const COMPARE_VALUES = pageValues(TOPIC_COMPARE_CONTENT[LLM_COMPARE_TOPIC]);
+const GUIDE_VALUES = pageValues(TOPIC_GUIDE_CONTENT[LLM_GUIDE_TOPIC]);
+
+/** 价格现值（渲染成 "$…"）—— 判价格类过期串用 */
+const prices = (values: string[]): string[] => values.filter((v) => v.startsWith('$'));
+/** 倍数现值（渲染成裸数字 / 数字带）—— 判倍数类过期串用 */
+const ratios = (values: string[]): string[] => values.filter((v) => !v.startsWith('$'));
 
 const BENCHMARK_PAGES = [
   '/en/ai-cost-tools/llm-api-cost-optimization-benchmark',
@@ -225,13 +254,16 @@ test('P158: the drifted LLM benchmark prices are gone from the product', () => {
     const text = stripTags(readPage(page));
     for (const stale of STALE_BENCHMARK_PRICES) {
       // ⚠️ refresh 防护：过期值若又变回数据集的现值（合法变更）⇒ 不该再判它过期
-      if (staleStillCurrent(stale, BENCHMARK_ROW_MODELS)) continue;
+      if (staleIsCurrent(stale, prices(BENCHMARK_VALUES))) continue;
       assert.ok(
         !text.includes(stale),
         `${page} still shows the stale price "${stale}" — the benchmark rows must be rendered from the live dataset`,
       );
     }
     for (const claim of STALE_RATIO_CLAIMS) {
+      // ⚠️ 倍数说法是 **live 模板形态**（正文里就是「{{liveRatioIn:…}}x cheaper than …」）
+      //   ⇒ 一次合法刷新就能让它变成任意倍数 ⇒ 同样要防护，否则刷新即红。
+      if (staleIsCurrent(claim, ratios(BENCHMARK_VALUES))) continue;
       assert.ok(
         !text.includes(claim),
         `${page} still claims "${claim}" — that multiple was computed from the stale prices and must be derived too`,
@@ -259,9 +291,20 @@ test('P158: the drifted comparison pricing cells are gone from the product', () 
   for (const page of COMPARE_PAGES) {
     const text = stripTags(readPage(page));
     for (const stale of STALE_COMPARE_CELLS) {
+      // ⚠️ refresh 防护（与基准页同一条纪律）
+      if (staleIsCurrent(stale, prices(COMPARE_VALUES))) continue;
       assert.ok(
         !text.includes(stale),
         `${page} still shows the stale pricing cell "${stale}" — all four cells were wrong before P158`,
+      );
+    }
+    for (const claim of STALE_RATIO_CLAIMS) {
+      // ⚠️ 对比页正文里也有倍数说法（「Nx cheaper」「Nx pricing differential」）
+      //   ⇒ 断言必须**落在这个页面**上，否则等于没断言（过期串压根不会出现在基准页）。
+      if (staleIsCurrent(claim, ratios(COMPARE_VALUES))) continue;
+      assert.ok(
+        !text.includes(claim),
+        `${page} still claims "${claim}" — that multiple was computed from the stale prices and must be derived too`,
       );
     }
   }
@@ -288,6 +331,9 @@ test('P158: the drifted guide prices are gone from the product', () => {
     const lang = page.startsWith('/en/') ? 'en' : 'zh';
     const text = stripTags(readPage(page));
     for (const stale of GUIDE_EXPECTATIONS[lang].stale) {
+      // ⚠️ refresh 防护：guide 行的括注单价是 live 模板形态
+      //   （「{{liveIn:…}} in」）⇒ 一次合法刷新就能让它变回旧值 ⇒ 同样要防护。
+      if (staleIsCurrent(stale, prices(GUIDE_VALUES))) continue;
       assert.ok(
         !text.includes(stale),
         `${page} still shows the stale price "${stale}" — the guide body must be rendered from the live dataset`,

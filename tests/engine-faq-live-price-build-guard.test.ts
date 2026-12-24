@@ -36,7 +36,7 @@ import { spawnSync } from 'node:child_process';
 
 import PRICING from '../src/data/ai-pricing.json';
 import { POPULAR_MODEL_KEYS, COMPARISON_FLAGSHIP_KEYS } from '../src/data/ai-pricing-popular';
-import { derivedExpected } from './helpers/derived-price-expectations.ts';
+import { derivedExpected, staleIsCurrent } from './helpers/derived-price-expectations.ts';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -81,7 +81,14 @@ const PAGE_TOKENS: Record<string, string[]> = {
   ],
 };
 
-/** 过期串（旧手写价）—— 旧文案形态，实现产生不出来 ⇒ 刷新也撞不上 */
+/**
+ * 过期串（旧手写价）—— 断言它们不再出现在页面里。
+ *
+ * ⚠️ 必须带 refresh 防护（批次 6b）：这些串是**旧手写形态**（"$0.80/$4" 无空格），
+ *   实现渲染出来是 "$0.80 / $4.00"（有空格）⇒ 形态对不上 ⇒ 今天撞不上；
+ *   但**只要旧价回来**（合法的刷新），数字就对上了 ⇒ 必须跳过这条断言，
+ *   否则 bot 的合法刷新把 CI 弄红 ⇒ bot PR 卡死 ⇒ 定价数据停更。
+ */
 const PAGE_STALE: Record<string, string[]> = {
   'solopreneur-claude-api-cost-calculator': ['$0.80/$4', '$15/$75'],
   'solopreneur-gemini-api-cost-calculator': ['$0.075/$0.30'],
@@ -205,6 +212,8 @@ test('P160: 页面上的价格 == 数据集实时值，且 P160 修掉的过期�
         }
       }
       for (const stale of exp.stale) {
+        // ⚠️ refresh 防护：过期值若又变回数据集的现值（合法刷新）⇒ 不该再判它过期
+        if (staleIsCurrent(stale, exp.live)) continue;
         if (html.includes(stale)) {
           violations.push(`${lang}/${slug}: 页面仍显示过期价格 "${stale}"`);
         }

@@ -14,9 +14,12 @@
 //      —— 这正是 bot 每周会做的事（**合法**变更，不是缺陷注入）
 //   ③ 重建 dist（页面上的价格要跟着变，否则 build 守卫看不到变化）
 //   ④ **新守卫**（期望值派生）⇒ 必须仍然全绿  ← 本批要证明的那件事
-//   ⑤ **旧守卫**（期望值写死，取自 git HEAD）⇒ 必须报红  ← 负对照：
+//   ⑤ **旧守卫**（期望值写死，取自 git 的批次 6 父提交）⇒ 必须报红  ← 负对照：
 //      证明「写死期望值」这条形态**确实**会被合法刷新撞死（不是假想）
-//   ⑥ 还原：数据集逐字节还原（sha256 校验）+ 临时文件删掉 + dist 重建回原状
+//   ⑥ **让一条过期串变回数据集现值**（gemini-2.5-flash 回到 0.075/0.30）
+//      ⇒ 产物里重新出现 '$0.075 / $0.30' 与 '40x cheaper'（这两条都被断言
+//      「必须消失」）⇒ 若没有 refresh 防护，这里必红 ⇒ 证明防护是**承重**的
+//   ⑦ 还原：数据集逐字节还原（sha256 校验）+ 临时文件删掉 + dist 重建回原状
 //
 // 跑法（必须从**仓库根**跑）：
 //   node tests/scripts/p168b6-guard-refresh-simulation.mjs
@@ -62,6 +65,22 @@ const MUTATIONS = [
   },
 ];
 
+/**
+ * 让**过期串变回现值**的那次变更（阶段 ⑥）。
+ *
+ * gemini-2.5-flash 回到 0.075/0.30 ⇒ 基准页重新出现：
+ *   · 价格 '$0.075 / $0.30'（守卫断言它必须消失）
+ *   · 倍数 '40x cheaper'（3.00 / 0.075 = 40；守卫也断言它必须消失）
+ * ⇒ 没有 refresh 防护的话，这两个断言必然报红 ⇒ 这一步证明防护是**承重**的。
+ */
+const STALE_CURRENT_MUTATIONS = [
+  {
+    label: 'google/gemini-2.5-flash 0.3/2.5 → 0.075/0.3（让过期串变回现值）',
+    from: '"gemini-2.5-flash": {\n          "input": 0.3,\n          "output": 2.5,',
+    to: '"gemini-2.5-flash": {\n          "input": 0.075,\n          "output": 0.3,',
+  },
+];
+
 const problems = [];
 const tempFiles = [];
 
@@ -94,13 +113,47 @@ function rebuildDist() {
   return r.status === 0;
 }
 
-/** 取 git HEAD 里的旧守卫（期望值写死的那一版）⇒ 负对照 */
+/** 把一组变更应用到数据集文本上（锚点必须**唯一命中**，否则抛错） */
+function applyMutations(text, mutations) {
+  let out = text;
+  for (const m of mutations) {
+    const hits = out.split(m.from).length - 1;
+    if (hits !== 1) throw new Error(`锚点不唯一（命中 ${hits} 次）：${m.label}`);
+    out = out.replace(m.from, m.to);
+    console.log(`  ↻ ${m.label}`);
+  }
+  return out;
+}
+
+/** 基准页（en）的正文 —— 用来确认「过期串真的回到页面上了」 */
+function readBenchmarkPage() {
+  const file = resolve(ROOT, 'dist', 'en', 'ai-cost-tools', 'llm-api-cost-optimization-benchmark', 'index.html');
+  if (!existsSync(file)) return '';
+  return readFileSync(file, 'utf-8')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-z]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * 负对照用的**旧守卫**（期望值写死的那一版）—— 从 git 的**指定提交**取。
+ *
+ * ⚠️ 为什么钉提交而不是用 HEAD：本台子自己进仓库 ⇒ 提交之后 HEAD 就是「已派生」的
+ *   那一版 ⇒ 用 HEAD 会把**新守卫**当成旧守卫跑 ⇒ 负对照永远绿 ⇒ 台子自举失效。
+ *   ⇒ 钉在「本批改之前」的提交上（批次 6 的父提交）。
+ */
+const PRE_BATCH_SHA = 'de1a0f0';
+
 function writeOldGuards() {
   for (const rel of NEW_GUARDS) {
     const base = rel.split('/').pop().replace('.test.ts', '');
     const out = resolve(ROOT, 'tests', `p168b6-old-${base}.ts`);
-    const r = spawnSync('git', ['show', `HEAD:${rel}`], { cwd: ROOT, encoding: 'utf8' });
-    if (r.status !== 0) throw new Error(`git show HEAD:${rel} 失败`);
+    const r = spawnSync('git', ['show', `${PRE_BATCH_SHA}:${rel}`], { cwd: ROOT, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git show ${PRE_BATCH_SHA}:${rel} 失败`);
     writeFileSync(out, r.stdout, 'utf8');
     tempFiles.push(out);
   }
@@ -133,13 +186,7 @@ try {
   reportGuards('① 基线（未刷新）· 新守卫应全绿', NEW_GUARDS, true);
 
   // ② 模拟一次合法刷新
-  let mutated = original.toString('utf8');
-  for (const m of MUTATIONS) {
-    const hits = mutated.split(m.from).length - 1;
-    if (hits !== 1) throw new Error(`锚点不唯一（命中 ${hits} 次）：${m.label}`);
-    mutated = mutated.replace(m.from, m.to);
-    console.log(`  ↻ ${m.label}`);
-  }
+  const mutated = applyMutations(original.toString('utf8'), MUTATIONS);
   writeFileSync(DATASET, mutated, 'utf8');
 
   // ③ 重建 dist
@@ -157,8 +204,26 @@ try {
     tempFiles.map((p) => p.slice(ROOT.length + 1).replace(/\\/g, '/')),
     false,
   );
+
+  // ⑥ 让过期串变回数据集现值 ⇒ 证明 refresh 防护是承重的
+  console.log('\n== ⑥ 让过期串变回现值（证明 refresh 防护是承重的）==');
+  const staleBack = applyMutations(mutated, STALE_CURRENT_MUTATIONS);
+  writeFileSync(DATASET, staleBack, 'utf8');
+  if (!rebuildDist()) {
+    problems.push('astro build 失败（过期串回潮阶段）');
+  } else {
+    const html = readBenchmarkPage();
+    for (const needle of ['$0.075 / $0.30', '40x cheaper']) {
+      if (html.includes(needle)) {
+        console.log(`  ✔ 产物里确实出现了过期串 "${needle}"`);
+      } else {
+        problems.push(`产物里没有 "${needle}" ⇒ 这一步证明不了防护是承重的`);
+      }
+    }
+    reportGuards('⑥ 过期串变回现值 · 新守卫（带 refresh 防护）应仍全绿', NEW_GUARDS, true);
+  }
 } finally {
-  // ⑥ 还原
+  // ⑦ 还原
   writeFileSync(DATASET, original, 'utf8');
   for (const p of tempFiles) {
     if (existsSync(p)) rmSync(p);
@@ -166,7 +231,7 @@ try {
   if (sha(DATASET) !== originalSha) {
     problems.push('数据集还原后 sha256 与刷新前不一致 ⇒ 仓库没还原干净');
   }
-  console.log('\n== ⑥ 还原 ==');
+  console.log('\n== ⑦ 还原 ==');
   console.log(`  ${sha(DATASET) === originalSha ? '✔' : '✘'} 数据集 sha256 ${sha(DATASET) === originalSha ? '一致' : '不一致'}`);
   console.log('  ↻ 重建 dist 回原状');
   if (!rebuildDist()) problems.push('还原后的 astro build 失败');
@@ -177,4 +242,4 @@ if (problems.length) {
   for (const p of problems) console.log('  - ' + p);
   process.exit(1);
 }
-console.log('\n✅ 刷新模拟通过：合法刷新后新守卫全绿、旧守卫（写死期望值）精确报红');
+console.log('\n✅ 刷新模拟通过：合法刷新后新守卫全绿、旧守卫（写死期望值）精确报红、过期串回潮时防护承重');
