@@ -30,6 +30,7 @@
 // Build dependency: 需要 dist/（脚本自己重建）· 源守卫不需要。
 
 import { readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -195,6 +196,26 @@ function reportGuards(label, rels, expectGreen) {
   }
 }
 
+/**
+ * 写数据集 —— **带重试**。
+ *
+ * ⚠️ 为什么需要：Windows 上 `astro build` 的子进程可能短暂持有 `ai-pricing.json`
+ *   ⇒ `writeFileSync` 抛 UNKNOWN / EPERM ⇒ **还原步骤失败 = 仓库停在「模拟过的价格」上**
+ *   ⇒ 台子自己的不变量（「跑完仓库与跑之前完全一样」）就破了
+ *   （实测 2026-12-28 那一轮就栽在这里：还原崩了，数据集留在 `gpt-5 = 1.3` 的模拟价上）。
+ */
+async function writeDataset(content) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await writeFile(DATASET, content, 'utf8');
+      return;
+    } catch (err) {
+      if (attempt >= 10) throw err;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+}
+
 const original = readFileSync(DATASET);
 const originalSha = sha(DATASET);
 
@@ -204,7 +225,7 @@ try {
 
   // ② 模拟一次合法刷新
   const mutated = applyMutations(original.toString('utf8'), MUTATIONS);
-  writeFileSync(DATASET, mutated, 'utf8');
+  await writeDataset(mutated);
 
   // ③ 重建 dist
   console.log('\n== ③ 重建 dist（页面上的价格要跟着变）==');
@@ -225,7 +246,7 @@ try {
   // ⑥ 让过期串变回数据集现值 ⇒ 证明 refresh 防护是承重的
   console.log('\n== ⑥ 让过期串变回现值（证明 refresh 防护是承重的）==');
   const staleBack = applyMutations(mutated, STALE_CURRENT_MUTATIONS);
-  writeFileSync(DATASET, staleBack, 'utf8');
+  await writeDataset(staleBack);
   if (!rebuildDist()) {
     problems.push('astro build 失败（过期串回潮阶段）');
   } else {
@@ -241,7 +262,7 @@ try {
   }
 } finally {
   // ⑦ 还原
-  writeFileSync(DATASET, original, 'utf8');
+  await writeDataset(original);
   for (const p of tempFiles) {
     if (existsSync(p)) rmSync(p);
   }

@@ -250,6 +250,129 @@ const SEGMENT_PRICES: Record<string, Array<[string, string]>> = Object.fromEntri
   ]),
 );
 
+/**
+ * 走读场景 token —— **payload 钉死**（评审 I-1）。
+ *
+ * ⚠️ 为什么 payload 可以钉死（价格却绝不能钉）：payload 是**编辑决策**
+ *   （走读讲的是「每次 1,000 输入 + 500 输出」「每天 500 次 × 30 天」这种用量场景），
+ *   不是数据集价格 ⇒ 数据集刷新**不该**动它 ⇒ 钉住 payload = 钉住「走读讲的是哪个场景」，
+ *   而渲染出来的**值**仍然走派生 ⇒ 价格漂移照样被抓住。
+ *
+ * ⚠️ 为什么必须钉（评审实测出来的洞，不是假想）：把
+ *   `{{liveMonthlyAt:anthropic/claude-sonnet-4-6|15000}}` 改成 `|500`，
+ *   渲染出的月成本会随之变小 —— 而**所有价格断言都还成立**（价格仍是派生值）
+ *   ⇒ **场景被偷偷换掉，旧守卫全绿**。
+ *
+ * ⚠️ 这里钉的是**多重集**（出现次数也算数）而不是集合：对比页的 Gemini / OpenAI
+ *   月成本 token 各出现 2 次、GPU 页的 `liveGpuMonthly` 出现 2 次 ⇒ 用集合会漏掉
+ *   「少写了一处走读」这种情况。
+ */
+const SCENARIO_TOKENS_EN: Record<string, string[]> = {
+  'src/content/tools/solopreneur-ai-api-cost-comparison.md': [
+    '{{liveMonthlyAt:anthropic/claude-haiku-3|3000}}',
+    '{{liveMonthlyAt:deepseek/deepseek-v4.1-flash-1017|3000}}',
+    '{{liveMonthlyAt:google/gemini-1.5-flash|3000}}',
+    '{{liveMonthlyAt:google/gemini-1.5-flash|3000}}',
+    '{{liveMonthlyAt:openai/gpt-5-mini|3000}}',
+    '{{liveMonthlyAt:openai/gpt-5-mini|3000}}',
+  ],
+  'src/content/tools/solopreneur-deepseek-api-cost-calculator.md': [
+    '{{liveCostIn:deepseek/deepseek-v4-flash|1000}}',
+    '{{liveCostIn:deepseek/deepseek-v4-flash|400}}',
+    '{{liveCostIn:deepseek/deepseek-v4-flash|600}}',
+    '{{liveCostOut:deepseek/deepseek-v4-flash|500}}',
+    '{{liveMonthlyAt:deepseek/deepseek-v4-flash|15000}}',
+    '{{liveMonthlyAt:openai/gpt-5-mini|15000}}',
+  ],
+  'src/content/tools/solopreneur-gemini-api-cost-calculator.md': [
+    '{{liveCostIn:google/gemini-3-flash|1000}}',
+    '{{liveCostIn:google/gemini-3-flash|200}}',
+    '{{liveCostIn:google/gemini-3-flash|800}}',
+    '{{liveCostOut:google/gemini-3-flash|500}}',
+    '{{liveMonthlyAt:google/gemini-3-flash|30000}}',
+  ],
+  'src/content/tools/solopreneur-claude-api-cost-calculator.md': [
+    '{{liveCostIn:anthropic/claude-sonnet-4-6|1000}}',
+    '{{liveCostIn:anthropic/claude-sonnet-4-6|400}}',
+    '{{liveCostIn:anthropic/claude-sonnet-4-6|600}}',
+    '{{liveCostOut:anthropic/claude-sonnet-4-6|500}}',
+    '{{liveMonthlyAt:anthropic/claude-sonnet-4-6|15000}}',
+  ],
+  'src/content/tools/solopreneur-openai-token-calculator.md': [
+    '{{liveCostIn:openai/gpt-5|1000}}',
+    '{{liveCostOut:openai/gpt-5|500}}',
+    '{{liveMonthlyAt:openai/gpt-5-mini|3000}}',
+    '{{liveMonthlyAt:openai/gpt-5|3000}}',
+  ],
+  'src/content/tools/solopreneur-gpu-cloud-cost-calculator.md': [
+    '{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}}',
+    '{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}}',
+  ],
+  'src/content/tools/solopreneur-ai-image-cost-calculator.md': [
+    '{{liveImageMonthly:dalle-3|1000}}',
+    '{{liveImageMonthly:dalle-4|1000}}',
+    '{{liveImageMonthly:ideogram-3|1000}}',
+    '{{liveImageMonthly:stable-diffusion-4|1000}}',
+  ],
+  'src/content/tools/solopreneur-ai-training-cost-estimator.md': [
+    '{{liveTrainingGpuCost:H100-80GB|8.4|2}}',
+  ],
+};
+/** zh 与 en 是同一套场景（en/zh 的走读必须讲同一个用量场景） */
+const SCENARIO_TOKENS: Record<string, string[]> = Object.fromEntries(
+  Object.entries(SCENARIO_TOKENS_EN).flatMap(([rel, list]) => [
+    [rel, list],
+    [rel.replace(/\.md$/, '.zh.md'), list],
+  ]),
+);
+
+/** 带场景 payload 的 token 形态（payload = 型号 + 用量参数） */
+const SCENARIO_TOKEN_RE =
+  /\{\{live(?:TrainingGpuCost|ImageMonthly|MonthlyAt|CostIn|CostOut|GpuMonthlyBlend|GpuMonthly):[^}]*\}\}/g;
+
+/**
+ * 分段的「范围声明」判据（供应商家数 / GPU 型号数）—— 期望值**全部从数据集现值派生**。
+ *
+ * ⚠️ 为什么不能只钉一个数字：正文写「7 家供应商」而数据集里只有 6 家 ⇒ 页面在**声称**
+ *   一个比事实大的范围（这正是 Claude「7 个模型」实为 13 的同款形态）。
+ *   ⇒ 两条判据一起上：① 手写的数量声明 == 数据集现值 ② 正文引用到的 key 集合 ==
+ *   数据集里的 key 集合 ⇒ **「声称覆盖 N 个」必须等于「真的覆盖 N 个」**。
+ */
+const SEGMENT_SCOPE: Array<{
+  rel: string;
+  /** 手写的数量声明（捕获组 = 那个数字） */
+  claim: RegExp;
+  /** 正文里逐个引用到的 key（live token 的 payload） */
+  keyRe: RegExp;
+  /** 该分段在数据集里的 key 集合 */
+  datasetKeys: string[];
+}> = [
+  {
+    rel: 'src/content/tools/solopreneur-ai-image-cost-calculator.md',
+    claim: /across (\d+)\s+providers/,
+    keyRe: /\{\{liveImage[A-Za-z]*:([^}|]+)/g,
+    datasetKeys: Object.keys(DATASET.image.providers),
+  },
+  {
+    rel: 'src/content/tools/solopreneur-ai-image-cost-calculator.zh.md',
+    claim: /对比 (\d+) 家供应商/,
+    keyRe: /\{\{liveImage[A-Za-z]*:([^}|]+)/g,
+    datasetKeys: Object.keys(DATASET.image.providers),
+  },
+  {
+    rel: 'src/content/tools/solopreneur-ai-training-cost-estimator.md',
+    claim: /and (\d+) GPU types/,
+    keyRe: /\{\{liveTraining[A-Za-z]*:([^}|]+)/g,
+    datasetKeys: Object.keys(DATASET.training.gpuTypes),
+  },
+  {
+    rel: 'src/content/tools/solopreneur-ai-training-cost-estimator.zh.md',
+    claim: /和 (\d+) 种 GPU/,
+    keyRe: /\{\{liveTraining[A-Za-z]*:([^}|]+)/g,
+    datasetKeys: Object.keys(DATASET.training.gpuTypes),
+  },
+];
+
 function readSrc(rel: string): string {
   return readFileSync(resolve(root, rel), 'utf8');
 }
@@ -428,6 +551,39 @@ test('工具正文的 en / zh 用的是同一套 token 种类（改了一边没�
       { onlyEn, onlyZh },
       { onlyEn: [], onlyZh: [] },
       `${en} 与 ${zh} 必须用同一套 token 种类 —— 一边改了另一边没改会被抓住`,
+    );
+  }
+});
+
+test('走读场景 token 的 payload 钉死（场景被偷换必须报红）', () => {
+  for (const [rel, expected] of Object.entries(SCENARIO_TOKENS)) {
+    const found = [...readSrc(rel).matchAll(SCENARIO_TOKEN_RE)].map((m) => m[0]).sort();
+    assert.deepEqual(
+      found,
+      [...expected].sort(),
+      `${rel}: 走读场景 token 与钉死清单不一致 —— 场景（用量参数）是编辑决策，改它必须
+      同时改这份清单，否则「月成本」会静默变成另一个用量场景下的数字。
+实际：${found.join(' ')}
+期望：${expected.join(' ')}`,
+    );
+  }
+});
+
+test('供应商 / GPU 型号的「范围声明」== 数据集现值（数量与枚举都要对得上）', () => {
+  for (const { rel, claim, keyRe, datasetKeys } of SEGMENT_SCOPE) {
+    const src = readSrc(rel);
+    const m = src.match(claim);
+    assert.ok(m, `${rel}: 找不到数量声明（${claim}）—— 范围声明必须留着，守卫才守得住`);
+    assert.equal(
+      Number(m[1]),
+      datasetKeys.length,
+      `${rel}: 数量声明写的是 ${m[1]}，数据集里是 ${datasetKeys.length} 个 —— 声称的范围必须等于事实`,
+    );
+    const referenced = [...new Set([...src.matchAll(keyRe)].map((x) => x[1]!))].sort();
+    assert.deepEqual(
+      referenced,
+      [...datasetKeys].sort(),
+      `${rel}: 正文引用到的 key 与数据集对不上 —— 「覆盖 N 个」必须等于「真的覆盖 N 个」`,
     );
   }
 });

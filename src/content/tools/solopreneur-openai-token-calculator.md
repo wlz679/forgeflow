@@ -77,4 +77,4 @@ tokens per request, running 100 requests/day on GPT-5:
 3. `CostPerReq` = the input cost from step 1 plus the output cost from step 2
 4. `MonthlyCost` = **{{liveMonthlyAt:openai/gpt-5|3000}}/mo** (100 reqs/day × 30 days) — 12× that per year
 5. `Batch pricing` = {{liveBatchIn:openai/gpt-5}} / {{liveBatchOut:openai/gpt-5}} per 1M tokens (50% off, async)
-6. `Switching to GPT-5 Mini` = {{live:openai/gpt-5-mini}} → **{{liveMonthlyAt:openai/gpt-5-mini|3000}}/mo** — {{liveShareMix:openai/gpt-5-mini|openai/gpt-5}} of GPT-5's cost (about one-fifth) for routine queries
+6. `Switching to GPT-5 Mini` = {{live:openai/gpt-5-mini}} → **{{liveMonthlyAt:openai/gpt-5-mini|3000}}/mo** — {{liveShareMix:openai/gpt-5-mini|openai/gpt-5}} of GPT-5's cost for routine queries

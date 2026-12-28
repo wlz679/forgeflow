@@ -119,6 +119,14 @@ const SCENARIOS = [
     from: '{{livePopularModelCount:anthropic}}',
     to: '13',
   },
+  {
+    id: 'M10',
+    name: '偷换走读场景的 payload（15,000 次/月 ⇒ 500 次/月）⇒ 期望报红（场景钉死）',
+    guard: 'tests/tool-prose-live-price-guard.test.ts',
+    file: 'src/content/tools/solopreneur-claude-api-cost-calculator.md',
+    from: '{{liveMonthlyAt:anthropic/claude-sonnet-4-6|15000}}',
+    to: '{{liveMonthlyAt:anthropic/claude-sonnet-4-6|500}}',
+  },
 ];
 
 const problems = [];

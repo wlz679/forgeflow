@@ -74,4 +74,4 @@ reserved 1-year tier, with 500 GB SSD storage:
 3. `Monthly GPU cost` = 96 × {{liveGpuReserved:lambdalabs|A100}} × 30 = **{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}}/mo**
 4. `Storage` = **500 GB × {{liveGpuStoragePerGB}}/GB**
 5. `Egress` = **50 GB × {{liveGpuEgressPerGB}}/GB**
-6. `Total monthly` = **{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}} + 500 GB × {{liveGpuStoragePerGB}}/GB + 50 GB × {{liveGpuEgressPerGB}}/GB** — equivalent to the 3-year amortized cost of owning an equivalent A100 cluster
+6. `Total monthly` = **{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}} + 500 GB × {{liveGpuStoragePerGB}}/GB + 50 GB × {{liveGpuEgressPerGB}}/GB** — compare it against the 3-year amortized cost of owning the same A100 fleet before you sign a cluster contract

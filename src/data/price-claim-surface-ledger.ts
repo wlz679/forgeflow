@@ -121,7 +121,7 @@ export const PRICE_CLAIM_SURFACES: PriceClaimSurface[] = [
     file: 'src/content/tools/solopreneur-gpu-cloud-cost-calculator.md',
     locator: '{{live',
     guardedBy: ['tests/tool-prose-live-price-guard.test.ts'],
-    note: 'GPU 云成本工具正文（P161 已 token 化厂商价；本批补上存储 / 出网单价与派生总价）',
+    note: 'GPU 云成本工具正文（P161 已 token 化厂商价；本批补上存储 / 出网单价；合计数按判据③从正文消失，正文只发布部件）',
   },
   {
     id: 'tool-prose:gpu-cloud-cost-calculator:zh',

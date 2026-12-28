@@ -74,4 +74,4 @@ Prompt Caching 把缓存命中的输入 token 砍掉一半费用，但只缓存�
 3. `单次请求成本` = 第 1 条的输入成本 + 第 2 条的输出成本
 4. `月成本` = **{{liveMonthlyAt:openai/gpt-5|3000}}/月**（每天 100 次 × 30 天）——年成本是月成本的 12 倍
 5. `批量定价` = {{liveBatchIn:openai/gpt-5}} / {{liveBatchOut:openai/gpt-5}} 每百万 token（异步，5 折）
-6. `切换到 GPT-5 Mini` = {{live:openai/gpt-5-mini}} → **{{liveMonthlyAt:openai/gpt-5-mini|3000}}/月**——GPT-5 成本的 {{liveShareMix:openai/gpt-5-mini|openai/gpt-5}}（约五分之一），常规查询更划算
+6. `切换到 GPT-5 Mini` = {{live:openai/gpt-5-mini}} → **{{liveMonthlyAt:openai/gpt-5-mini|3000}}/月**——GPT-5 成本的 {{liveShareMix:openai/gpt-5-mini|openai/gpt-5}}，常规查询更划算

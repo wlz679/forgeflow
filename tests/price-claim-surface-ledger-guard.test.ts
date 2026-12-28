@@ -103,7 +103,7 @@ const EXPECTED_SURFACE_IDS = [
   'engine-static-example:comparison',
 ];
 
-test('台账必须登记这 35 个入口，一个都不能少（入口级漏登记检查）', () => {
+test('台账必须登记这 45 个入口，一个都不能少（入口级漏登记检查）', () => {
   const registered = new Set(PRICE_CLAIM_SURFACES.map((s) => s.id));
   const missing = EXPECTED_SURFACE_IDS.filter((id) => !registered.has(id));
   assert.deepEqual(
@@ -172,6 +172,18 @@ test('反向：全仓扫出的价格入口必须都在台账里登记', () => {
     'src/content/tools/solopreneur-deepseek-api-cost-calculator.zh.md',
     'src/content/tools/solopreneur-gemini-api-cost-calculator.md',
     'src/content/tools/solopreneur-gemini-api-cost-calculator.zh.md',
+    // —— P168 批次 7：余下 5 个工具 / 10 个文件也进了扫描清单 ——
+    // （此前清单只列批次 5 的 6 个 ⇒ 这 10 个文件漏登记也照样绿）
+    'src/content/tools/solopreneur-claude-api-cost-calculator.md',
+    'src/content/tools/solopreneur-claude-api-cost-calculator.zh.md',
+    'src/content/tools/solopreneur-openai-token-calculator.md',
+    'src/content/tools/solopreneur-openai-token-calculator.zh.md',
+    'src/content/tools/solopreneur-gpu-cloud-cost-calculator.md',
+    'src/content/tools/solopreneur-gpu-cloud-cost-calculator.zh.md',
+    'src/content/tools/solopreneur-ai-image-cost-calculator.md',
+    'src/content/tools/solopreneur-ai-image-cost-calculator.zh.md',
+    'src/content/tools/solopreneur-ai-training-cost-estimator.md',
+    'src/content/tools/solopreneur-ai-training-cost-estimator.zh.md',
   ];
   for (const f of priceFiles) {
     const src = readFileSync(resolve(root, f), 'utf-8');

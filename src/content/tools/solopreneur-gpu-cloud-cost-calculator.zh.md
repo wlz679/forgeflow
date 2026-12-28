@@ -67,4 +67,4 @@ on-demand 或 reserved。区域定价各异——欧盟、亚太、美国主权�
 3. `月度 GPU 费` = 96 × {{liveGpuReserved:lambdalabs|A100}} × 30 = **{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}}/月**
 4. `存储` = **500 GB × {{liveGpuStoragePerGB}}/GB**
 5. `Egress` = **50 GB × {{liveGpuEgressPerGB}}/GB**
-6. `月度总成本` = **{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}} + 500 GB × {{liveGpuStoragePerGB}}/GB + 50 GB × {{liveGpuEgressPerGB}}/GB**——相当于自购同等 A100 集群的 3 年摊销成本
+6. `月度总成本` = **{{liveGpuMonthly:lambdalabs|A100|reserved|4|24}} + 500 GB × {{liveGpuStoragePerGB}}/GB + 50 GB × {{liveGpuEgressPerGB}}/GB**——签集群合同前，把它和自购同等 A100 集群的 3 年摊销成本放在一起比

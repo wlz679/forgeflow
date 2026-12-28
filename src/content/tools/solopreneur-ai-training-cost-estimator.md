@@ -43,17 +43,18 @@ StorageCost            = CloudStorageGB × {{liveTrainingStorage}} × TrainingMo
 TotalCost              = GpuCost + StorageCost + DataProcessCost
 ```
 
-| Model Size | Type        | GPU Hours (24h × 3 epochs, 8× A100) | Cost Formula (GPU-hours × GPUs × rate) |
-| ---------- | ----------- | ----------------------------------- | ---------------------------------------- |
-| 7B         | LoRA        | 25.2                                | 25.2 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
-| 13B        | LoRA        | 50.4                                | 50.4 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
-| 70B        | Full FT     | 1,152                               | 1,152 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
-| 180B       | Full FT     | 4,608                               | 4,608 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
-| 405B       | Full FT     | 92,160 (128× H200, 720h)            | 720 h × 128 × {{liveTrainingGpuRate:H200-141GB}} |
+| Model Size | Type    | GPU Hours per GPU (all epochs) | GPUs      | Cost Formula (hours × GPUs × rate) |
+| ---------- | ------- | ------------------------------ | --------- | ----------------------------------- |
+| 7B         | LoRA    | 25.2                           | 8× A100   | 25.2 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
+| 13B        | LoRA    | 50.4                           | 8× A100   | 50.4 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
+| 70B        | Full FT | 1,152                          | 8× A100   | 1,152 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
+| 180B       | Full FT | 4,608                          | 8× A100   | 4,608 × 8 × {{liveTrainingGpuRate:A100-80GB}} |
+| 405B       | Full FT | 720                            | 128× H200 | 720 × 128 × {{liveTrainingGpuRate:H200-141GB}} |
 
-Each row's total is what the calculator returns — the table gives the
-formula (GPU-hours × GPU count × that model's hourly rate), not a fixed
-price, so every number follows the live pricing dataset.
+The cost formula is the calculator's own: GPU hours per GPU × GPU count
+× that model's hourly rate. Totals are left to the calculator — it prices
+the run you configure, while this table shows the arithmetic, so every
+number follows the live pricing dataset.
 
 Spot / reserved instances can cut GPU cost by 40-60%. The pessimistic
 range adds 50% overhead; the optimistic range assumes full
