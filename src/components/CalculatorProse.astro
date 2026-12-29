@@ -31,6 +31,7 @@ import type { CollectionEntry } from 'astro:content';
 // P161: 工具页 prose 正文里的价格是从 src/data/ai-pricing.json 派生的 token
 // （{{liveGpuRate:...}} 等）—— 渲染前必须解析，否则 token 会原样印到页面上。
 import { resolveLiveTokens } from '../lib/live-price';
+import { t, getLang } from '../i18n';
 
 export interface Props {
   entry: CollectionEntry<'tools'>;
@@ -38,6 +39,10 @@ export interface Props {
 }
 
 const { entry, section } = Astro.props;
+// P168 批次 8：badge 原来直接输出英文 section key（intro / methodology / …）
+//   ⇒ 100 页 × 2 语的重复，且在 zh 页上是**中英混排**（实测 43×「methodology 我们使用的」）
+//   ⇒ 改成本地化标签（locale key: prose.section.*）。
+const lang = getLang(Astro);
 
 interface SectionHeading {
   match: string;        // regex pattern: substring of H2 text to find
@@ -107,6 +112,15 @@ const SECTION_VARIANTS: Record<Props['section'], string[]> = {
 
 const cfg = SECTION_HEADINGS[section];
 const variants = SECTION_VARIANTS[section];
+// P168 批次 8：badge 与 aria-label 共用同一个本地化标签（aria-label 会覆盖可见文本
+//   成为无障碍名 ⇒ 两者必须一致，否则读屏用户听到的与看到的不是同一个东西）。
+//
+// ⚠️⚠️ **为什么这段说明写在 frontmatter 而不是模板里** —— Astro 的模板注释会**进 HTML**：
+//   ① `<!-- ... -->` 原样输出（中文注释每个 section 一遍 ⇒ 每页凭空多 KB 级 ⇒ page-size 守卫顶爆）；
+//   ② `{/* ... */}` **也**输出，而且注释里一旦出现字面 `*/` 就会**提前闭合**
+//      ⇒ 剩下的半截被当作**正文**渲染出来（实测 zh 页每页多 ~1.1 KB ⇒ 同样顶爆）。
+//   ⇒ **模板里一个字都不写**；要说就写在这里（frontmatter 的 `//` 注释绝不进产物）。
+const sectionLabel = t(`prose.section.${section}`, lang);
 
 /**
  * Extract the body of one H2 section from raw markdown.
@@ -281,14 +295,14 @@ const sectionBody = resolveLiveTokens(extractSection(entry.body ?? '', variants)
 const sectionHtml = simpleMarkdownToHtml(sectionBody);
 ---
 
-<section class={cfg.containerClass} aria-label={section}>
+<section class={cfg.containerClass} aria-label={sectionLabel} data-prose-section={section}>
   <div class:list={['inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold mb-3', cfg.markerBg]}>
     <span aria-hidden="true">{cfg.markerText}</span>
-    <span class="uppercase tracking-wider text-gray-700">{section}</span>
+    <span class="uppercase tracking-wider text-gray-700">{sectionLabel}</span>
   </div>
   {sectionHtml
     ? <div class={cfg.bodyClass} set:html={sectionHtml} />
-    : <p class="text-xs text-gray-500 italic">No prose yet for this section.</p>
+    : <p class="text-xs text-gray-500 italic">{t('prose.section.empty', lang)}</p>
   }
 </section>
 

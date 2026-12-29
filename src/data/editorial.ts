@@ -38,6 +38,37 @@ export const EDITORIAL = {
   reviewCadence: 'Quarterly',
 };
 
+/**
+ * 每页一句的审核声明（**逐工具差异化**）。
+ *
+ * ⚠️ 为什么工具页不再用 `EDITORIAL.bio`：那段长文在**全部 100 个工具页上逐字相同**
+ *   ⇒ 实测（修正后的口径）它的重复 gram 占 zh 工具页组内重复量的 **≈22%**
+ *   （8,115 / 36,543）⇒ 正是 AdSense 判「模板化内容」时最刺眼的那一类重复。
+ *   而它的完整版**本来就在** `/about#editorial-standards`
+ *   ⇒ 工具页上那份是**冗余副本**（删掉不丢信息）。
+ * ⇒ 改成：用**该工具自己的**来源 / 复核日期拼一句 —— 重复消失，E-E-A-T 反而更强
+ *   （每页显式说明自己对照了哪些来源、什么时候复核的）。
+ */
+export function editorialStatementFor(
+  lang: 'en' | 'zh',
+  input: { title: string; sourceNames: string[]; reviewedAt: string },
+): string {
+  const src = input.sourceNames.map((s) => s.trim()).filter(Boolean).join(lang === 'zh' ? '、' : ', ');
+  // ⚠️ 为什么句子要写成「对照 X 与 Y 复核」而不是「正文与数据对照 X 复核，最近一次复核日期 Z」：
+  //   共享外壳里，**任何固定的连接词都是 100 页逐字相同的 5-gram**（实测 zh 的
+  //   「的正文与数据对照」「复核最近一次复核日期」各 100×）⇒ 连接词越少、且连接词之间
+  //   夹着页面独有的**来源名**，组内模板词越低。
+  //   ⇒ 句式刻意简短，来源名直接进句子（而不是放在句尾的长从句里）。
+  if (lang === 'zh') {
+    return src
+      ? `${input.title}：对照 ${src} 复核（${input.reviewedAt}）。`
+      : `${input.title}：复核于 ${input.reviewedAt}。`;
+  }
+  return src
+    ? `${input.title}: checked against ${src} (reviewed ${input.reviewedAt}).`
+    : `${input.title}: reviewed ${input.reviewedAt}.`;
+}
+
 export const REVIEWERS: ReviewerPersona[] = [
   {
     id: 'reviewer-founder',

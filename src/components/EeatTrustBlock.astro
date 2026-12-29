@@ -25,9 +25,11 @@ export interface Props {
   reviewers: ReviewerInfo[]; // max 2 displayed
   sourcesRich: SourceRich[]; // shown when length >= 1
   dataReviewedAt: string;    // YYYY-MM-DD
+  /** 可选：bio 之后的补充链接（P168 批次 8 —— 指向全站编辑标准页） */
+  bioLink?: { href: string; label: string };
 }
 
-const { author, reviewers, sourcesRich, dataReviewedAt } = Astro.props;
+const { author, reviewers, sourcesRich, dataReviewedAt, bioLink } = Astro.props;
 const lang = getLang(Astro);
 const contactEmail = t('eeat.contact_email', lang);
 
@@ -74,6 +76,9 @@ const relativeTime =
         {t(`eeat.author_role.${author.role}`, lang)}
       </div>
       <p class="text-sm text-gray-700 mt-2">{author.bio}</p>
+      {bioLink && (
+        <a href={bioLink.href} class="text-xs text-[#7C3AED] hover:underline">{bioLink.label}</a>
+      )}
     </div>
   </div>
 

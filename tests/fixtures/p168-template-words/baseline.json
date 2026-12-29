@@ -1,0 +1,40 @@
+{
+  "measuredAt": "2026-12-28",
+  "method": "口径B = dist/<lang>/<slug>/index.html 的 <main> **整页原文**（按文档顺序，5-gram 只统计页面上真实相邻的词）；口径A = src/content/tools/*.md 正文源；5-gram（中文按字 / 英文按词）；组内模板词 = 出现在 ≥2 个页面里的 5-gram 占全部 5-gram 的份额（与 tests/category-content-uniqueness-guard.test.ts 同款算法）。 ⚠️ 与 2026-12-22 记录的 en 12.27% / zh 16.84% **不可直接对账** —— 那个数用的是有 bug 的口径（闭合标签 </p> 未剥 / HTML 注释未剥 / 属性值里的 > 未处理 / 区域拼接造出虚假相邻），本批已修正并在 CHANGELOG 说明。",
+  "note": "棘轮基线：变好不红（只提示「可重钉」），变差超过 epsilon 即红 ⇒ 拦住模板句回流。改动正文/外壳后必须显式重钉本文件并在 CHANGELOG 记一笔。 每个口径两个数：`perPageMax` = **容忍上限**（红线，超过 +epsilon 即红）；`perPageMeasured` = **重钉时的实测最差值**（判「是否变好」的阈值 ⇒ 现值低于它才提示重钉）。两者之差 = 该口径给的余量（口径 B 约 2pp、口径 A 约 0）。⚠️ **别拿「上限」判「变好」** —— 上限带余量 ⇒ 现值天然低于上限 ⇒ 每次 CI 都误报「建议重钉」（本批已修）。 ⚠️ 12.6% 那条线是**分类页**的数（P155 取证），不是工具页的红线 ⇒ 本文件是工具页自己的尺。",
+  "epsilon": 0.3,
+  "pageCounts": {
+    "en": 100,
+    "zh": 100
+  },
+  "langs": {
+    "en": {
+      "A": {
+        "groupRatio": 3.74,
+        "perPageMax": 17.3,
+        "perPageMeasured": 17.29,
+        "over5": 20
+      },
+      "B": {
+        "groupRatio": 8.63,
+        "perPageMax": 26.2,
+        "perPageMeasured": 24.19,
+        "over5": 96
+      }
+    },
+    "zh": {
+      "A": {
+        "groupRatio": 7.64,
+        "perPageMax": 27.5,
+        "perPageMeasured": 27.53,
+        "over5": 81
+      },
+      "B": {
+        "groupRatio": 13.96,
+        "perPageMax": 34.8,
+        "perPageMeasured": 32.77,
+        "over5": 100
+      }
+    }
+  }
+}

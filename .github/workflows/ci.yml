@@ -84,3 +84,9 @@ jobs:
 
       - name: Build
         run: pnpm build:full
+
+      # P168 批次 8：工具页「组内模板词」棘轮守卫（必须放在 Build **之后** ——
+      # 它量的是 dist/ 里的渲染页，没构建就没有产物可量）。
+      # 变差超过容差即红；变好只提示「可重钉基线」（不挡别人的 PR）。
+      - name: P168 tool-page template words (ratchet)
+        run: node tests/scripts/p168-template-words-check.mjs

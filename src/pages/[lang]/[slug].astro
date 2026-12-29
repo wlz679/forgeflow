@@ -23,7 +23,7 @@ import { relatedTools } from '../../data/internal-links';
 import { tools } from '../../data/tools';
 import { categories } from '../../data/categories';
 import { TOPICS } from '../../data/topics';
-import { EDITORIAL, reviewerForCategory } from '../../data/editorial';
+import { EDITORIAL, reviewerForCategory, editorialStatementFor } from '../../data/editorial';
 import { t, getLang } from '../../i18n';
 import { createSoftwareApplication, createToolFAQPage, createToolBreadcrumbList } from '../../lib/seo-factory';
 import { SITE_URL } from '../../lib/site-config';
@@ -81,6 +81,13 @@ const toolDescription = t(`tools.${slug}.description`, lang);
 const seoTitleKey = `tools.${slug}.seoTitle`;
 const seoTitleRaw = t(seoTitleKey, lang);
 const seoTitle = seoTitleRaw === seoTitleKey || !seoTitleRaw.trim() ? toolTitle : seoTitleRaw;
+// P168 批次 8：短名（去掉「 — 副标题」的后缀）—— HowToUse 标题与 byline 声明用短名，
+//   不用 toolTitle ⇒ ① 不带整段 SEO 后缀（「… — 免费追踪新增、流失与扩展（2026）」）
+//   ② 每页仍是**独有**文本（100 个 shortTitle 互不相同）⇒ 组内模板词不涨。
+//   ⚠️ 缺键时回落长名（t() 缺键返回键名本身 ⇒ 必须判等）。
+const shortTitleKey = `tools.${slug}.shortTitle`;
+const shortTitleRaw = t(shortTitleKey, lang);
+const shortTitle = shortTitleRaw === shortTitleKey || !shortTitleRaw.trim() ? toolTitle : shortTitleRaw;
 // og:title / twitter:title 保留**长名**（分享卡片不截断 ⇒ 长名的检索面更完整）
 const ogTitle = `${toolTitle} — ForgeFlowKit`;
 
@@ -1380,7 +1387,10 @@ const schema = JSON.stringify({
           </>
         )}
 
-        <HowToUse steps={translatedHowToUse} />
+        <HowToUse
+          steps={translatedHowToUse}
+          title={t('how_to_use.title_with_tool', lang, { tool: shortTitle })}
+        />
         <FAQ items={translatedFaq} />
       </div>
 
@@ -1464,13 +1474,31 @@ const schema = JSON.stringify({
             id: toolMeta.authorId,
             name: toolMeta.authorId === 'wlz' ? EDITORIAL.author : toolMeta.authorId,
             role: 'founder',
-            bio: EDITORIAL.bio[lang],
+            // P168 批次 8：逐工具的审核声明（用该工具自己的来源 / 复核日期）
+            //   —— 原来的 EDITORIAL.bio 是 100 页逐字相同的长文
+            //   （修正后口径：占 zh 工具页组内重复量的 ≈22%）
+            //   —— 用 shortTitle（短名）而非 toolTitle（带整段 SEO 后缀）
+            bio: editorialStatementFor(lang, {
+              title: shortTitle,
+              sourceNames: proseFirstSourcesRich.map((s) => s.name),
+              reviewedAt: proseFirstDataReviewedAt,
+            }),
+          }}
+          bioLink={{
+            href: `/${lang}/about/#editorial-standards`,
+            label: t('eeat.editorial_standards_link', lang, { tool: shortTitle }),
           }}
           reviewers={[{
             id: persona.id,
             name: persona.name,
             role: 'expert',
-            expertise: persona.expertise,
+            // P168 批次 8：chip 改成**本页这个分类**（categoryName 已是本地化的）。
+            //   原来的 persona.expertise.slice(0,4) 有两个问题：
+            //   ① 永远是同样的 4 个 ⇒ 100 页逐字相同（zh 组内模板词的一处来源）
+            //   ② 永远是**英文** ⇒ zh 页上是中英混排
+            //   ③ 语义也不对：在 GDPR 罚款页上显示「AI Cost Tools」专长
+            //   ⚠️ persona.expertise 本身不动（about/authors 页按它匹配分类）
+            expertise: [categoryName],
           }]}
           sourcesRich={proseFirstSourcesRich}
           dataReviewedAt={proseFirstDataReviewedAt}
