@@ -14,6 +14,12 @@ export function getStaticPaths() {
 }
 
 const lang = getLang(Astro);
+
+// P140c-T2: Editorial Standards + Our Reviewers + Methodology. Three
+// anchor-linked sections. Each ≥ 400 字 en + ≥ 400 字 zh (Medium depth).
+// Wrapped in <section> to inherit space-y-10 from parent; ids live on
+// the h2 so external cross-links (EeatTrustBlock, prose footer) can
+// target the heading.
 // Drift-proof count: pulled from ToolMeta registry at build time. Mirrors
 // EXPECTED_ENGINE_COUNT in tests/engine-count.ts (P22b invariant).
 const toolsCount = String(tools.length);
@@ -101,11 +107,6 @@ const CATEGORY_DESC_ZH: Record<string, string> = {
         <p class="text-sm">{t('about.roadmap.body', lang, { count: toolsCount })}</p>
       </section>
 
-      <!-- P140c-T2: Editorial Standards + Our Reviewers + Methodology. Three
-           anchor-linked sections. Each ≥ 400 字 en + ≥ 400 字 zh (Medium depth).
-           Wrapped in <section> to inherit space-y-10 from parent; ids live on
-           the h2 so external cross-links (EeatTrustBlock, prose footer) can
-           target the heading. -->
       <section>
         <h2 id="editorial-standards" class="text-xl font-bold text-gray-900 mb-3">
           {lang === 'zh' ? '编辑标准(Editorial Standards)' : 'Editorial Standards'}

@@ -12,6 +12,14 @@ export function getStaticPaths() {
 
 const lang = getLang(Astro);
 const title = t('favorites.title', lang);
+
+// P141-B3-T5c: toolsDataJson is pre-stringified at line 23 (JSON.stringify
+// on toolsData). To prevent `</script>` breakout via malicious tool
+// titles/descriptions (XSS in inline JSON island), escape the literal
+// `</script>` substring to `<\/script>` (JSON-safe escape).
+// JS-hydrated grid: populated by favorites-init.client.ts
+// Filled at runtime
+// Empty state: shown when no favorites saved
 const description = t('favorites.subtitle', lang);
 
 // Tools data map embedded as inline JSON for client-side hydration.
@@ -48,19 +56,12 @@ const favoritesSchema = JSON.stringify({
       <p class="text-sm text-gray-600">{t('favorites.subtitle', lang)}</p>
     </div>
 
-    <!-- P141-B3-T5c: toolsDataJson is pre-stringified at line 23 (JSON.stringify
-         on toolsData). To prevent `</script>` breakout via malicious tool
-         titles/descriptions (XSS in inline JSON island), escape the literal
-         `</script>` substring to `<\/script>` (JSON-safe escape). -->
     <script id="tools-data" type="application/json" set:html={toolsDataJson.replace(/<\/script>/g, '<\\/script>')}></script>
 
     <div data-favorites-container data-mode="full">
-      <!-- JS-hydrated grid: populated by favorites-init.client.ts -->
       <div data-favorites-grid class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <!-- Filled at runtime -->
       </div>
 
-      <!-- Empty state: shown when no favorites saved -->
       <div data-favorites-empty class="text-center py-16" style="display: none;">
         <div class="inline-flex w-20 h-20 rounded-full bg-gray-50 items-center justify-center mb-4">
           <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">

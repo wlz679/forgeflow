@@ -1,6 +1,9 @@
 ---
 import { t } from '../i18n';
 const { lang } = Astro.props;
+
+// P141-B2-T3: status 变化区域 aria-live (empty state vs entry list announcement)
+// Rendered at runtime by history-init.client.ts
 ---
 <div class="max-w-4xl mx-auto px-4 py-8">
   <div class="flex items-center justify-between mb-6">
@@ -19,7 +22,6 @@ const { lang } = Astro.props;
     {t('history.subtitle', lang, { count: 0 })}
   </p>
 
-  <!-- P141-B2-T3: status 变化区域 aria-live (empty state vs entry list announcement) -->
   <div
     data-history-container
     data-mode="full"
@@ -27,6 +29,5 @@ const { lang } = Astro.props;
     aria-live="polite"
     role="status"
   >
-    <!-- Rendered at runtime by history-init.client.ts -->
   </div>
 </div>

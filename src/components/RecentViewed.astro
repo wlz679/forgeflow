@@ -1,8 +1,10 @@
 ---
 import { t } from '../i18n';
 const { lang } = Astro.props;
+
+// P141-B2-T3: status 变化区域 aria-live (visibility + pill list changes)
+// Pills rendered at runtime by recent-init.client.ts
 ---
-<!-- P141-B2-T3: status 变化区域 aria-live (visibility + pill list changes) -->
 <section
   class="max-w-4xl mx-auto px-4 py-8"
   data-recent-container
@@ -16,7 +18,6 @@ const { lang } = Astro.props;
     <span>{t('recent.title', lang)} (<span data-recent-count>0</span>)</span>
   </h2>
   <div class="flex flex-wrap gap-2" data-recent-pills>
-    <!-- Pills rendered at runtime by recent-init.client.ts -->
   </div>
 </section>
 

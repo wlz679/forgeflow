@@ -23,6 +23,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { templateRegion } from './_astro-template-region';
 
 const componentsDir = path.resolve('src/components');
 const read = (p: string) =>
@@ -31,7 +32,11 @@ const allComponents = () =>
   fs.readdirSync(componentsDir).filter((f) => f.endsWith('.astro'));
 
 test('ToolCard: <a> 不嵌套 <button>', () => {
-  const src = read('ToolCard.astro');
+  // ⚠️ 只看**模板区**（frontmatter 不进产物）—— P168 批次 9 把模板注释搬进
+  // frontmatter 之后，这条判据会匹配到注释里「`<a>` 嵌套 `<button>`」的字面量
+  // ⇒ 假红。判据必须落在「浏览器能看到的那部分」上。
+  // 再剥掉 HTML 注释 ⇒ 注释里的字面量也不参与判据。
+  const src = templateRegion(read('ToolCard.astro'));
   // 简单 regex: 不允许 <a ...> ... <button ...> 出现在 <a> 内部
   // Strip HTML comments first — the B2-T1 fix added a markup-explanation
   // comment that contains the literal text "<a> 嵌套 <button>". The

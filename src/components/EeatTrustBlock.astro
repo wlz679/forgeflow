@@ -54,6 +54,15 @@ const relativeTime =
     : lang === 'zh'
     ? `${Math.floor(diffDays / 365)} 年前`
     : `${Math.floor(diffDays / 365)} year${Math.floor(diffDays / 365) === 1 ? '' : 's'} ago`;
+
+// Author card
+// Reviewer card (only when reviewers > 0)
+// Sources link list (shown when sourcesRich >= 1)
+// P141-B3-T5b: external source anchors use rel="noopener noreferrer"
+// + target="_blank" to prevent reverse-tabnabbing and to
+// decouple window.opener access (regression guard).
+// Last reviewed
+// Suggest improvement
 ---
 
 <aside class="mt-12 p-6 bg-gray-50 border border-gray-200 rounded-2xl" aria-label={t('eeat.title', lang)}>
@@ -62,7 +71,6 @@ const relativeTime =
     <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide">{t('eeat.title', lang)}</h3>
   </div>
 
-  <!-- Author card -->
   <div class="flex items-start gap-3 mb-4 pb-4 border-b border-gray-200">
     <div
       class="w-12 h-12 rounded-full bg-gradient-to-br from-[#7C3AED] to-[#6D28D9] flex items-center justify-center text-white font-bold text-lg flex-shrink-0"
@@ -82,7 +90,6 @@ const relativeTime =
     </div>
   </div>
 
-  <!-- Reviewer card (only when reviewers > 0) -->
   {reviewers.length > 0 && (
     <div class="mb-4 pb-4 border-b border-gray-200">
       <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
@@ -120,7 +127,6 @@ const relativeTime =
     </div>
   )}
 
-  <!-- Sources link list (shown when sourcesRich >= 1) -->
   {sourcesRich.length >= 1 && (
     <div class="mb-4 pb-4 border-b border-gray-200">
       <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
@@ -129,9 +135,6 @@ const relativeTime =
       <ul class="space-y-1">
         {sourcesRich.map((s) => (
           <li class="text-sm text-gray-700">
-            <!-- P141-B3-T5b: external source anchors use rel="noopener noreferrer"
-                 + target="_blank" to prevent reverse-tabnabbing and to
-                 decouple window.opener access (regression guard). -->
             <a
               href={s.url}
               rel="noopener noreferrer"
@@ -146,12 +149,10 @@ const relativeTime =
     </div>
   )}
 
-  <!-- Last reviewed -->
   <div class="text-xs text-gray-500 mb-3">
     {t('eeat.last_reviewed', lang)}: <span class="font-medium text-gray-700">{relativeTime}</span> ({dataReviewedAt})
   </div>
 
-  <!-- Suggest improvement -->
   <p class="pt-3 border-t border-gray-200 text-sm text-gray-600">
     📧 <a href={`mailto:${contactEmail}`} class="text-[#7C3AED] hover:underline font-medium">{t('eeat.suggest_improvement', lang)}</a>
     <span class="block mt-1 text-xs text-gray-500">{t('eeat.suggest_body', lang)}</span>

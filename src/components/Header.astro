@@ -30,6 +30,10 @@ const categoriesWithTranslated = categories.map(c => ({
   id: c.id,
   slug: c.slug,
 }));
+
+// Rendered at runtime by history-init.client.ts
+// Rendered at runtime by recent-init.client.ts
+// Rendered at runtime by favorites-init.client.ts
 ---
 
 <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-sm">
@@ -51,7 +55,6 @@ const categoriesWithTranslated = categories.map(c => ({
         <div class="absolute top-full right-0 mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-50 max-h-96 overflow-auto"
              data-history-container
              data-mode="preview">
-          <!-- Rendered at runtime by history-init.client.ts -->
         </div>
       </details>
       <details class="relative group" data-dropdown="recent">
@@ -64,7 +67,6 @@ const categoriesWithTranslated = categories.map(c => ({
         <div class="absolute top-full right-0 mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-50 max-h-96 overflow-auto"
              data-recent-container
              data-mode="preview">
-          <!-- Rendered at runtime by recent-init.client.ts -->
         </div>
       </details>
       <details class="relative group" data-dropdown="favorites">
@@ -75,7 +77,6 @@ const categoriesWithTranslated = categories.map(c => ({
         <div class="absolute top-full right-0 mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-50 max-h-96 overflow-auto"
              data-favorites-container
              data-mode="preview">
-          <!-- Rendered at runtime by favorites-init.client.ts -->
         </div>
       </details>
       <details class="relative group" data-dropdown="categories">

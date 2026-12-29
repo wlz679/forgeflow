@@ -140,6 +140,31 @@ const orgSchema = JSON.stringify({
     },
   ],
 });
+
+// ads.txt discovery. AdSense's site list shows "Ads.txt status: Not found"
+// for this site even though https://forgeflowkit.com/ads.txt serves HTTP 200
+// with the correct AdSense line — measured 2026-10-26, right after the
+// 2026-10-19 09:40 review submission (the dashboard row's own "last
+// updated" timestamp is that submission moment, i.e. the reading is a
+// snapshot from submission time, not a live check).
+//
+// Google's documented remedy for exactly this is the IAB discovery link:
+// a `rel="advertising"` tag in the page head pointing at /ads.txt. It is a
+// head-only, non-visible tag — it adds no visible content, no layout
+// change, and nothing for a reviewer to see. It only tells the crawler
+// where the file is.
+//
+// The file itself is already correct and tracked (public/ads.txt, added
+// 2026-06-26 in e837f4e): `google.com, pub-3420554170441272, DIRECT,
+// f08c47fec0942fa0`, publisher id matching the AdSense script above.
+// P140a-T2: Google AdSense Auto Ads 入口脚本；客户端 slots 由 Auto Ads algorithm 自动插入，无需 <ins class="adsbygoogle"> 标签。
+// GA4 (Google Analytics 4) — measurement ID G-0S8KLS0RV1; IP anonymized, default consent granted
+// P141-B3-T5a: prevent `</script>` breakout in caller-supplied JSON.
+// The `<script type="application/ld+json">` tag itself does NOT execute
+// content (browser parses it as JSON-LD only), so the XSS surface is the
+// HTML parser prematurely closing the tag if a string value contains the
+// literal substring `</script>`. Escaping to `<\/script>` is JSON-spec
+// safe (valid escape sequence) and prevents tag breakout.
 ---
 
 <!doctype html>
@@ -153,24 +178,6 @@ const orgSchema = JSON.stringify({
   <link rel="alternate" hreflang="en" href={`${SITE_URL}/en${Astro.url.pathname.replace(/^\/(en|zh)/, '')}`} />
   <link rel="alternate" hreflang="zh" href={`${SITE_URL}/zh${Astro.url.pathname.replace(/^\/(en|zh)/, '')}`} />
   <link rel="alternate" hreflang="x-default" href={`${SITE_URL}/en${Astro.url.pathname.replace(/^\/(en|zh)/, '')}`} />
-  <!--
-    ads.txt discovery. AdSense's site list shows "Ads.txt status: Not found"
-    for this site even though https://forgeflowkit.com/ads.txt serves HTTP 200
-    with the correct AdSense line — measured 2026-10-26, right after the
-    2026-10-19 09:40 review submission (the dashboard row's own "last
-    updated" timestamp is that submission moment, i.e. the reading is a
-    snapshot from submission time, not a live check).
-
-    Google's documented remedy for exactly this is the IAB discovery link:
-    a `rel="advertising"` tag in the page head pointing at /ads.txt. It is a
-    head-only, non-visible tag — it adds no visible content, no layout
-    change, and nothing for a reviewer to see. It only tells the crawler
-    where the file is.
-
-    The file itself is already correct and tracked (public/ads.txt, added
-    2026-06-26 in e837f4e): `google.com, pub-3420554170441272, DIRECT,
-    f08c47fec0942fa0`, publisher id matching the AdSense script above.
-  -->
   <link rel="advertising" href="/ads.txt" />
   <meta property="og:title" content={ogTitle ?? title} />
   <meta property="og:description" content={description} />
@@ -184,10 +191,8 @@ const orgSchema = JSON.stringify({
   <meta name="robots" content={robots} />
   <link rel="sitemap" href="/sitemap-index.xml" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <!-- P140a-T2: Google AdSense Auto Ads 入口脚本；客户端 slots 由 Auto Ads algorithm 自动插入，无需 <ins class="adsbygoogle"> 标签。 -->
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3420554170441272" crossorigin="anonymous"></script>
   <script defer data-domain="forgeflowkit.com" src="https://plausible.io/js/script.js"></script>
-  <!-- GA4 (Google Analytics 4) — measurement ID G-0S8KLS0RV1; IP anonymized, default consent granted -->
   <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-0S8KLS0RV1"></script>
   <script is:inline>
     window.dataLayer = window.dataLayer || [];
@@ -218,14 +223,6 @@ const orgSchema = JSON.stringify({
   <script is:inline set:html={`window.__tools_slugs__ = ${toolsSlugsJson};`}></script>
   <script type="application/ld+json" set:html={siteSchema} />
   {pageType === 'home' && <script type="application/ld+json" set:html={orgSchema} />}
-  {/*
-    P141-B3-T5a: prevent `</script>` breakout in caller-supplied JSON.
-    The `<script type="application/ld+json">` tag itself does NOT execute
-    content (browser parses it as JSON-LD only), so the XSS surface is the
-    HTML parser prematurely closing the tag if a string value contains the
-    literal substring `</script>`. Escaping to `<\/script>` is JSON-spec
-    safe (valid escape sequence) and prevents tag breakout.
-  */}
   {schema && <script type="application/ld+json" set:html={schema.replace(/<\/script>/g, '<\\/script>')} />}
 </head>
 <body class="min-h-screen flex flex-col bg-white text-gray-900">
