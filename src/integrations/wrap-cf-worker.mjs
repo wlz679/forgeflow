@@ -2,12 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// P168 批次 10 —— 把 URL 规范化放进 **Cloudflare Worker 入口**。
+// P168 批次 10/11 —— 把重定向规则放进 **Cloudflare Worker 入口**。
 //
 // 为什么必须是这一层（实测 2026-12-29，依据见 src/lib/url-normalization.mjs 顶部）
 // ---------------------------------------------------------------------
 // · 437 个预渲染页在 SSR manifest 里没有 routeData ⇒ CF adapter 直接用
 //   `env.ASSETS` 把它们 200 掉 ⇒ **Astro 中间件根本不执行**。
+// · 旧结构路径（批次 11）更不是预渲染页 ⇒ `app.match` 返回 null ⇒ `env.ASSETS`
+//   直接 404 ⇒ 中间件同样不会执行 ⇒ 旧结构 301 也只能落在这一层。
 // · `public/_redirects` 也不行：CF Pages 只支持「路径 → 路径」规则，
 //   且本站 `dist/_routes.json` 的 include 是 `["/*"]` ⇒ 所有请求都走 Pages Function。
 // · CF Dashboard 的规则能配，但**没法被 CI 验证**（静默失败风险）⇒ 只能当加速层。
@@ -15,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RULES_SRC = path.join(REPO_ROOT, 'src', 'lib', 'url-normalization.mjs');
+const LEGACY_SRC = path.join(REPO_ROOT, 'src', 'lib', 'legacy-redirects.mjs');
 
 /**
  * 新的 Worker 入口（**生成物**）。
@@ -22,9 +25,10 @@ const RULES_SRC = path.join(REPO_ROOT, 'src', 'lib', 'url-normalization.mjs');
  * ⚠️ 只规范化 GET/HEAD：POST（/api/feedback）被 301 后客户端通常改 GET
  *   ⇒ 请求体丢失 ⇒ 反馈表单静默失败。
  */
-const WRAPPER = `// P168 批次 10 —— URL 规范化入口（**生成物，勿手改**）。
+const WRAPPER = `// P168 批次 10/11 —— Worker 入口重定向（**生成物，勿手改**）。
 // 由 src/integrations/wrap-cf-worker.mjs 在 astro:build:done 生成。
-// 规则真相源：src/lib/url-normalization.mjs（逐字节复制到同目录的 url-normalization.mjs）。
+// 规则真相源：src/lib/url-normalization.mjs（决策出口）+ src/lib/legacy-redirects.mjs
+// （旧结构路径表），两者都逐字节复制到同目录。
 import astroApp from './astro-entry.mjs';
 import { resolveRedirectTarget } from './url-normalization.mjs';
 
@@ -69,10 +73,12 @@ export const wrapCfWorkerIntegration = {
       fs.writeFileSync(path.join(workerDir, 'astro-entry.mjs'), original, 'utf8');
       // ② 规则逐字节复制进 dist（Worker 运行时只吃 ESM，且不能引用仓库外的路径）
       fs.copyFileSync(RULES_SRC, path.join(workerDir, 'url-normalization.mjs'));
-      // ③ 新入口
+      // ③ 旧结构路径表（批次 11）—— url-normalization.mjs 以 './legacy-redirects.mjs' 相对引用它
+      fs.copyFileSync(LEGACY_SRC, path.join(workerDir, 'legacy-redirects.mjs'));
+      // ④ 新入口
       fs.writeFileSync(entry, WRAPPER, 'utf8');
 
-      console.log('[p168-cf-worker] wrapped dist/_worker.js/index.js (host + slash normalization)');
+      console.log('[p168-cf-worker] wrapped dist/_worker.js/index.js (host + slash normalization + legacy structure redirects)');
     },
   },
 };
