@@ -1,20 +1,25 @@
 #!/usr/bin/env node
-// P168 批次 9 —— URL 规范化守卫（源码级，不依赖 build）。
+// P168 批次 10 —— URL 规范化守卫（源码级，不依赖 build）。
 //
-// 它守四件事：
-//   1. 规则本身：www→apex、缺斜杠→补斜杠；且**不碰** /api/* 与带扩展名的路径
-//      （反馈接口是 POST；robots.txt / sitemap-index.xml 缺斜杠就不该被改写）。
+// 它守五件事：
+//   1. 规则本身：www→apex 只认 `www.forgeflowkit.com` 一个主机；缺斜杠→补斜杠；
+//      且**不碰** /api/*（POST 收不到请求体）、带扩展名的路径、/blog/*
+//      （后者交给 P155 的中间件规则，避免两跳 301）。
 //   2. **不成环**：规范化后的目标本身不能再被规范化 ⇒ 否则会 301 到自己。
-//   3. **覆盖到位**：注册表里每个活着的工具页 / 分类页，其「无尾部斜杠形式」都必须
+//   3. **一跳到位**：www + 无斜杠 同时命中时只跳一次（两跳 = 重定向链，权重会掉）。
+//   4. **覆盖到位**：注册表里每个活着的工具页 / 分类页，其「无尾部斜杠形式」都必须
 //      被规范化 ⇒ 漏一条就是 GSC 那 355 条「备用网页」的成因（同一页两个入口）。
-//      （主题页走的是同一套路径形状 ⇒ 同样被覆盖；这里断言的是工具页与分类页。）
-//   4. **接线**：中间件必须真的调用这两个解析器 ⇒ 否则规则会退化成死代码。
+//   5. **接线在正确的层**：规范化必须落在 **Worker 入口**，不是 Astro 中间件 ——
+//      预渲染页不经过中间件（实测 2026-12-29），放在中间件里就是死代码。
 //
-// 实测依据见 src/lib/url-normalization.ts 顶部。
+// 效果级断言（真的把 dist/_worker.js 当 Worker 跑）在
+// tests/url-normalization-effect-guard.test.ts（build-dep）。
+//
+// 实测依据见 src/lib/url-normalization.mjs 顶部。
 
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { tools } from '../src/data/tools';
@@ -22,12 +27,13 @@ import { categories } from '../src/data/categories';
 import {
   resolveHostRedirect,
   resolveSlashRedirect,
+  resolveRedirectTarget,
   CANONICAL_ORIGIN,
-} from '../src/lib/url-normalization';
+} from '../src/lib/url-normalization.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 
-test('P168 批次 9：host 规范化只认 www.forgeflowkit.com 一个主机', () => {
+test('P168 批次 10：host 规范化只认 www.forgeflowkit.com 一个主机', () => {
   assert.equal(resolveHostRedirect('www.forgeflowkit.com'), CANONICAL_ORIGIN);
   // 已经是规范主机 ⇒ 不动
   assert.equal(resolveHostRedirect('forgeflowkit.com'), null);
@@ -39,7 +45,7 @@ test('P168 批次 9：host 规范化只认 www.forgeflowkit.com 一个主机', (
   assert.equal(resolveHostRedirect('WWW.ForgeFlowKit.com'), CANONICAL_ORIGIN);
 });
 
-test('P168 批次 9：斜杠规范化只动站内内容路径', () => {
+test('P168 批次 10：斜杠规范化只动站内内容路径', () => {
   assert.equal(resolveSlashRedirect('/en/solopreneur-mrr-calculator'), '/en/solopreneur-mrr-calculator/');
   assert.equal(resolveSlashRedirect('/zh/solopreneur-mrr-calculator'), '/zh/solopreneur-mrr-calculator/');
   assert.equal(resolveSlashRedirect('/en'), '/en/');
@@ -53,9 +59,12 @@ test('P168 批次 9：斜杠规范化只动站内内容路径', () => {
   assert.equal(resolveSlashRedirect('/sitemap-index.xml'), null);
   // 非内容路径（根 / 由 CF 单独处理）
   assert.equal(resolveSlashRedirect('/'), null);
+  // /blog/* 归 P155 的中间件规则（P155 目标是一跳到位，不要两跳）
+  assert.equal(resolveSlashRedirect('/en/blog'), null);
+  assert.equal(resolveSlashRedirect('/en/blog/best-solopreneur-mrr-calculator'), null);
 });
 
-test('P168 批次 9：规范化不成环（目标本身不会再被规范化）', () => {
+test('P168 批次 10：规范化不成环（目标本身不会再被规范化）', () => {
   const samples = [
     '/en/solopreneur-mrr-calculator',
     '/zh/solopreneur-burn-rate-calculator',
@@ -69,7 +78,34 @@ test('P168 批次 9：规范化不成环（目标本身不会再被规范化）'
   }
 });
 
-test('P168 批次 9：注册表里每个活页面都有「无斜杠形式」被收口', () => {
+test('P168 批次 10：host 与斜杠合并成**一跳**（不许重定向链）', () => {
+  // www + 无斜杠 同时命中 ⇒ 一次跳到最终 URL
+  assert.equal(
+    resolveRedirectTarget(new URL('https://www.forgeflowkit.com/en/foo')),
+    'https://forgeflowkit.com/en/foo/',
+  );
+  // query 原样带走
+  assert.equal(
+    resolveRedirectTarget(new URL('https://www.forgeflowkit.com/en/foo?ref=hn')),
+    'https://forgeflowkit.com/en/foo/?ref=hn',
+  );
+  // 只有 host 命中
+  assert.equal(
+    resolveRedirectTarget(new URL('https://www.forgeflowkit.com/en/foo/')),
+    'https://forgeflowkit.com/en/foo/',
+  );
+  // 只有斜杠命中
+  assert.equal(
+    resolveRedirectTarget(new URL('https://forgeflowkit.com/en/foo')),
+    'https://forgeflowkit.com/en/foo/',
+  );
+  // 已经规范 ⇒ 不重定向
+  assert.equal(resolveRedirectTarget(new URL('https://forgeflowkit.com/en/foo/')), null);
+  // /blog/* 不由这一层处理（中间件规则接手）
+  assert.equal(resolveRedirectTarget(new URL('https://forgeflowkit.com/en/blog/best-x')), null);
+});
+
+test('P168 批次 10：注册表里每个活页面都有「无斜杠形式」被收口', () => {
   const livePaths: string[] = [];
   for (const lang of ['en', 'zh']) {
     for (const t of tools) livePaths.push(`/${lang}/${t.slug}/`);
@@ -87,12 +123,31 @@ test('P168 批次 9：注册表里每个活页面都有「无斜杠形式」被�
   }
 });
 
-test('P168 批次 9：中间件真的接上了这两个解析器（防死代码）', () => {
+test('P168 批次 10：规范化接在 **Worker 入口**，不在 Astro 中间件', () => {
+  // ① astro.config.mjs 必须注册包装集成
+  const config = readFileSync(resolve(root, 'astro.config.mjs'), 'utf8');
+  assert.match(config, /wrapCfWorkerIntegration/, 'astro.config.mjs 未注册 wrap-cf-worker 集成');
+  assert.match(config, /src\/integrations\/wrap-cf-worker\.mjs/, 'wrap-cf-worker 集成没被 import');
+
+  // ② 集成本体：改名 + 复制规则 + 写 wrapper；锚点找不到必须抛错
+  const integration = readFileSync(resolve(root, 'src', 'integrations', 'wrap-cf-worker.mjs'), 'utf8');
+  assert.match(integration, /astro-entry\.mjs/, '集成没有把 Astro 入口改名');
+  assert.match(integration, /url-normalization\.mjs/, '集成没有把规则复制进 dist');
+  assert.match(integration, /createExports\(/, '集成没有校验锚点');
+  assert.match(integration, /throw new Error\(/, '锚点找不到必须抛错（不许静默跳过）');
+  // 只规范化 GET/HEAD：POST 被 301 后请求体会丢
+  assert.match(integration, /GET/, 'wrapper 没有限定 GET');
+  assert.match(integration, /HEAD/, 'wrapper 没有限定 HEAD');
+
+  // ③ 中间件里**不得**再有 host / slash 规则（预渲染页上它们是死代码）
   const mw = readFileSync(resolve(root, 'src', 'middleware.ts'), 'utf8');
-  assert.match(mw, /resolveHostRedirect/, '中间件未调用 resolveHostRedirect');
-  assert.match(mw, /resolveSlashRedirect/, '中间件未调用 resolveSlashRedirect');
+  assert.doesNotMatch(mw, /resolveHostRedirect/, '中间件还留着 host 规则（与 Worker 入口重复）');
+  assert.doesNotMatch(mw, /resolveSlashRedirect/, '中间件还留着斜杠规则（与 Worker 入口重复）');
   assert.match(mw, /resolveBlogRedirect/, '中间件丢了 P155 的 /blog/* 规则');
-  // 三条规则都必须是 301（永久）
   const redirects = mw.match(/context\.redirect\([^)]*,\s*301\)/g) ?? [];
-  assert.ok(redirects.length >= 3, `301 分支数异常（${redirects.length}）`);
+  assert.equal(redirects.length, 1, `中间件应只剩 1 条 301 规则（实得 ${redirects.length}）`);
+
+  // ④ TS 版已被删除（Worker 运行时只吃 ESM，留着两份实现迟早漂）
+  assert.equal(existsSync(resolve(root, 'src', 'lib', 'url-normalization.ts')), false, 'TS 版 url-normalization.ts 未删除');
+  assert.ok(existsSync(resolve(root, 'src', 'lib', 'url-normalization.mjs')), 'ESM 版 url-normalization.mjs 缺失');
 });

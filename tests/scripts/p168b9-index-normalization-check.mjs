@@ -14,6 +14,11 @@
 // ⚠️ 需要先 `pnpm build`（活页面清单取自 dist/）。
 // ⚠️ 本文件不是 test（文件名不带 .test.ts）⇒ 不进 walkTestSuites 的套件计数。
 //
+// ⚠️ **批次 10（2026-12-29）**：规则已从 Astro 中间件搬到 **CF Worker 入口**
+//   （src/lib/url-normalization.mjs + src/integrations/wrap-cf-worker.mjs）——
+//   批次 9 把规则写在中间件里，而**预渲染页根本不经过中间件** ⇒ 那两条规则从未执行。
+//   ⇒ 本脚本的判定口径不变（变体不得返回 200），但**排错要看新的两处**。
+//
 // 跑法（从仓库根）：
 //   pnpm build
 //   node tests/scripts/p168b9-index-normalization-check.mjs
@@ -101,7 +106,7 @@ if (alive.length) {
   console.log(`\n❌ 还有 ${alive.length} 个「同一个页面的第二个入口」返回 200：`);
   for (const a of alive.slice(0, 40)) console.log('  ' + a);
   if (alive.length > 40) console.log(`  … 还有 ${alive.length - 40} 条`);
-  console.log('\n⇒ 部署未生效，或规则有洞（先查 src/middleware.ts 与 src/lib/url-normalization.ts）');
+  console.log('\n⇒ 部署未生效，或规则有洞（先查 src/lib/url-normalization.mjs 与 src/integrations/wrap-cf-worker.mjs —— 批次 10 起规则在 **Worker 入口**，不在中间件了）');
   process.exit(1);
 }
 

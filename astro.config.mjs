@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 // P149: Last-Modified meta tag injection. See src/integrations/last-modified.mjs
 import { getMtimeForHtmlPath } from './src/integrations/last-modified.mjs';
+// P168 批次 10: URL 规范化放进 Cloudflare Worker 入口 —— 预渲染页不经过 Astro 中间件。
+import { wrapCfWorkerIntegration } from './src/integrations/wrap-cf-worker.mjs';
 import fsSync from 'node:fs';
 import pathMod from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -183,6 +185,7 @@ export default defineConfig({
       },
     }),
     lastModifiedIntegration,
+    wrapCfWorkerIntegration,
   ],
   vite: { plugins: [tailwindcss()] },
 });

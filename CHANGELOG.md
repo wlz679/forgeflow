@@ -2,7 +2,8 @@
 
 > **ForgeFlowKit release timeline** — 所有 notable changes 都记录在这里。
 > **Format**: 改编自 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)，按 P-series milestone 分段（而非按日期），因为单日可能涵盖多个 P-series commits 而单个 P-series 跨多日。
-> **最后更新:** 2026-12-28 (P168 **批次 7 收口 · 独立评审意见落地** —— ⭐⭐ **「守卫绿了」不等于「守卫有牙」：评审实测出的三个洞，每一个都能让守卫在缺陷面前照样全绿；而「评审说的根因」也可能是错的，要自己复算。** 批次 7 主体已提交（`1beb5d9`）后做了一次**独立代码评审**（read-only verifier）⇒ 结论 **无 Critical** · 3 条 Important · 5 条 Minor ⇒ 本轮**逐条修完**（正文 6 个文件 + 守卫 2 个 + 台账 1 个 + 台子 1 个 + 文档 2 个）。⭐⭐ **I-1 走读场景 payload 钉死（本轮最大的洞）** —— 批次 7 的所有价格断言只管「**值**是不是派生」，**没人管「场景」**：把 `{{liveMonthlyAt:anthropic/claude-sonnet-4-6|15000}}` 改成 `|500` ⇒ 渲染出的月成本随之变小 ⇒ **所有价格断言仍然成立** ⇒ 守卫全绿 ⇒ 月成本被偷换成另一个用量场景下的数字。⇒ 新增判据：**七类场景 token 的 payload 钉死**（`liveCostIn` / `liveCostOut` / `liveMonthlyAt` / `liveImageMonthly` / `liveTrainingGpuCost` / `liveGpuMonthly` / `liveGpuMonthlyBlend`）⇒ 期望值是**多重集**（对比页的 Gemini/OpenAI 月成本 token 各 2 次、GPU 页 `liveGpuMonthly` 2 次 ⇒ 用集合会漏掉「少写了一处走读」）⇒ ⚠ **payload 是编辑决策、可以钉**（数据集会刷新、场景不会），与「价格绝不许钉」不冲突。⭐ **I-3 台账守卫的反向扫描清单补齐 10 个文件**（此前只列批次 5 的 6 个 ⇒ 批次 7 这 10 个文件**漏登记也照样绿**）。⭐ **M-4「范围声明」也要有守卫** —— 「7 家供应商」/「5 种 GPU」是**手写数量**，此前无人看守 ⇒ 新增两条判据：① 数量声明 == 数据集现值 ② **正文引用到的 key 集合 == 数据集的 key 集合**（⇒「声称覆盖 N 个」=「真的覆盖 N 个」，Claude「7 个模型」实为 13 的同款形态）；期望值**全部从数据集现值派生**。⭐⭐ **「评审说的根因」也可能是错的 —— 要自己复算**：R4 把 `{{liveName:anthropic/*}}` 渲染成 "Claude Sonnet 46" 记在 `src/lib/live-price.ts` 头上 —— **实测根因不在那里**（实现只做 `String(model.name ?? key)` 照抄），而是**数据集的 `name` 字段本身缺小数点**（上游源的命名规范化把 '.' 吃掉了：'Claude Opus 48' / 'Claude 3Opus'）⇒ 本地改会被周更 bot 覆盖 ⇒ **登记为上游数据欠账**（批次 7 的 Claude 正文因此保留**手写型号名**、不引用 `{{liveName:anthropic/*}}`）。⭐ **M-2 / M-3 两条内容层修正**：openai 的「约五分之一」这种倍率硬写删掉（只留派生百分比）；gpu 结尾那句没有数字支撑的「等价于自购集群」改成比较建议。⚠ **登记为欠账（本轮不做）**：① `MANAGED` / `priceFiles` / `EXPECTED_SURFACE_IDS` 三张**硬编码清单**应由内容集合派生（`src/data/tools/`（`index.ts` 汇总各分类的 tools 集合，每个条目带 `slug`）已有可派生的清单）—— 更大的重构 ② P161 GPU 守卫的**写死期望值**派生化 ③ `{{liveName:anthropic/*}}` 的显示名（上游数据问题）④ ai-training 正文的「5 个模型规模」是**引擎预设数**（不在定价数据集里）⇒ 暂无数据源可派生 ⑤ **工具集合里的描述**（`src/data/tools/ai-cost.ts`）也有同款手写数量（「7 AI image providers」 / 「5 GPU types」 / 「6 cloud providers」）且**无人看守** ⇒ 属于另一个面（工具卡片 / meta），本轮不做。⚠ **本轮不动**：`src/engines/**` 的语义、Roadmap/Phase。维度 3 scan: 基于信号 ① **数据集形状**（图片 7 家 / 训练 5 种 GPU ⇒ 新增的数量判据直接按这两个现值派生）② **数据集 `name` 字段**（anthropic 显示名缺小数点 ⇒ 判定 R4 是上游问题而非本地实现问题）③ **上游刷新机制**（bot 只刷 `data.llm` ⇒ 图片 / 训练段的手写数量不会因周更而漂 ⇒ 这两条数量断言**不会**变成 CI 定时弹弹）④ **评审证据**（三条 Important 都有可复现的注入路径 ⇒ 洞是真的）。
+> **最后更新:** 2026-12-29 (P168 **批次 10 · 把 URL 规范化搬到真正生效的那一层（CF Worker 入口）** —— ⭐⭐⭐ **批次 9 的两条 301 一次都没跑过，而它的守卫是绿的** —— 部署后线上实测 `www` 与「无尾斜杠」两个变体**仍返回 200** ⇒ 根因 = **Astro 中间件对预渲染页根本不执行**（实测 `@astrojs/cloudflare` v10.4.2 的 `createExports.fetch` 拿不到 routeData 就直接 `env.ASSETS.fetch` 把页面 200 掉 ⇒ **437 个预渲染页一个都碰不到中间件**；对照实测 `/{lang}/blog/*` 是 on-demand ⇒ 中间件执行 ⇒ P155 规则一直有效）⇒ 落点改为 **CF Worker 入口**（四个候选里唯一既覆盖全部页面、又能被 CI 断言「效果」的位置）+ 规则实现改**纯 ESM 唯一真相源**（要逐字节复制进 `dist/_worker.js/` ⇒ Worker 运行时只吃 ESM）+ 守卫从「测接线」改成「测效果」（build-dep 守卫把构建产物当 Worker 跑 ⇒ 断言 www / 无尾斜杠的预渲染页**真的 301**）+ **两个变异当场证明守卫有牙**；**维度 3 scan**：平台规则（CF `_redirects` 只治静态响应）/ 关键库版本（⚠️ Astro 5 起 `output:'hybrid'` 已移除 ⇒ 升级前必须重做落点判断）/ 搜索判据（GSC 通行做法 = 301 到规范 URL）)
+> **上次更新:** 2026-12-28 (P168 **批次 7 收口 · 独立评审意见落地** —— ⭐⭐ **「守卫绿了」不等于「守卫有牙」：评审实测出的三个洞，每一个都能让守卫在缺陷面前照样全绿；而「评审说的根因」也可能是错的，要自己复算。** 批次 7 主体已提交（`1beb5d9`）后做了一次**独立代码评审**（read-only verifier）⇒ 结论 **无 Critical** · 3 条 Important · 5 条 Minor ⇒ 本轮**逐条修完**（正文 6 个文件 + 守卫 2 个 + 台账 1 个 + 台子 1 个 + 文档 2 个）。⭐⭐ **I-1 走读场景 payload 钉死（本轮最大的洞）** —— 批次 7 的所有价格断言只管「**值**是不是派生」，**没人管「场景」**：把 `{{liveMonthlyAt:anthropic/claude-sonnet-4-6|15000}}` 改成 `|500` ⇒ 渲染出的月成本随之变小 ⇒ **所有价格断言仍然成立** ⇒ 守卫全绿 ⇒ 月成本被偷换成另一个用量场景下的数字。⇒ 新增判据：**七类场景 token 的 payload 钉死**（`liveCostIn` / `liveCostOut` / `liveMonthlyAt` / `liveImageMonthly` / `liveTrainingGpuCost` / `liveGpuMonthly` / `liveGpuMonthlyBlend`）⇒ 期望值是**多重集**（对比页的 Gemini/OpenAI 月成本 token 各 2 次、GPU 页 `liveGpuMonthly` 2 次 ⇒ 用集合会漏掉「少写了一处走读」）⇒ ⚠ **payload 是编辑决策、可以钉**（数据集会刷新、场景不会），与「价格绝不许钉」不冲突。⭐ **I-3 台账守卫的反向扫描清单补齐 10 个文件**（此前只列批次 5 的 6 个 ⇒ 批次 7 这 10 个文件**漏登记也照样绿**）。⭐ **M-4「范围声明」也要有守卫** —— 「7 家供应商」/「5 种 GPU」是**手写数量**，此前无人看守 ⇒ 新增两条判据：① 数量声明 == 数据集现值 ② **正文引用到的 key 集合 == 数据集的 key 集合**（⇒「声称覆盖 N 个」=「真的覆盖 N 个」，Claude「7 个模型」实为 13 的同款形态）；期望值**全部从数据集现值派生**。⭐⭐ **「评审说的根因」也可能是错的 —— 要自己复算**：R4 把 `{{liveName:anthropic/*}}` 渲染成 "Claude Sonnet 46" 记在 `src/lib/live-price.ts` 头上 —— **实测根因不在那里**（实现只做 `String(model.name ?? key)` 照抄），而是**数据集的 `name` 字段本身缺小数点**（上游源的命名规范化把 '.' 吃掉了：'Claude Opus 48' / 'Claude 3Opus'）⇒ 本地改会被周更 bot 覆盖 ⇒ **登记为上游数据欠账**（批次 7 的 Claude 正文因此保留**手写型号名**、不引用 `{{liveName:anthropic/*}}`）。⭐ **M-2 / M-3 两条内容层修正**：openai 的「约五分之一」这种倍率硬写删掉（只留派生百分比）；gpu 结尾那句没有数字支撑的「等价于自购集群」改成比较建议。⚠ **登记为欠账（本轮不做）**：① `MANAGED` / `priceFiles` / `EXPECTED_SURFACE_IDS` 三张**硬编码清单**应由内容集合派生（`src/data/tools/`（`index.ts` 汇总各分类的 tools 集合，每个条目带 `slug`）已有可派生的清单）—— 更大的重构 ② P161 GPU 守卫的**写死期望值**派生化 ③ `{{liveName:anthropic/*}}` 的显示名（上游数据问题）④ ai-training 正文的「5 个模型规模」是**引擎预设数**（不在定价数据集里）⇒ 暂无数据源可派生 ⑤ **工具集合里的描述**（`src/data/tools/ai-cost.ts`）也有同款手写数量（「7 AI image providers」 / 「5 GPU types」 / 「6 cloud providers」）且**无人看守** ⇒ 属于另一个面（工具卡片 / meta），本轮不做。⚠ **本轮不动**：`src/engines/**` 的语义、Roadmap/Phase。维度 3 scan: 基于信号 ① **数据集形状**（图片 7 家 / 训练 5 种 GPU ⇒ 新增的数量判据直接按这两个现值派生）② **数据集 `name` 字段**（anthropic 显示名缺小数点 ⇒ 判定 R4 是上游问题而非本地实现问题）③ **上游刷新机制**（bot 只刷 `data.llm` ⇒ 图片 / 训练段的手写数量不会因周更而漂 ⇒ 这两条数量断言**不会**变成 CI 定时弹弹）④ **评审证据**（三条 Important 都有可复现的注入路径 ⇒ 洞是真的）。
 > **验收（实测）**: tsc exit 0 · 构建 **438** 页（injected=438 skipped=0 failed=0）· 产物级抽查：**16 个页面（8 工具 × en/zh）`{{live` 残留 0**，渲染值与数据集现值逐项吻合（Claude `$3.00`/`$15.00`/`$157.50`/`$1.50`/`$7.50`；训练 `$42.00`/`$0.10`/`$1.50`/`$3.50`；图片 `$0.003`/`$120.00`/`SD 4 (API)`；GPU `$0.10`/`$0.08`/`$2,851.20`）· tool-prose 守卫 **11/11**（**新增 2 条**：场景 payload 钉死 / 范围声明）· 台账守卫 **7/7**（45 条入口双向对账 + 反向扫描清单补齐 10 个文件）· P161 GPU 守卫 **16/16** · 文档新鲜度守卫 **7/7** · AGENTS/CHANGELOG 不变量守卫 **2/2** · 派生器 vs 实现交叉核对 **46** 个 token **零分歧** · 逐文件体检 **10 个文件 exit 0** · 全量套件 **304 套件 / 11 批 / `# fail 0` × 11**（11 批断言合计 **2,028**）· ⭐ **变异台子 10/10 精确报红**（新增 **M10 = 偷换走读场景 payload**（`|15000` → `|500`）⇒ 精确报红 fail=1；每个场景还原后 sha256 **逐字节一致**）· ⭐⭐ **刷新模拟 7 阶段（①–⑦）全过** —— ① 基线 **8 个派生守卫全绿** → ③ 重建 dist → ④ 合法刷新后仍全绿 → ⑤ 负对照 **5 个旧守卫全部报红** → ⑥ 过期串变回现值后仍全绿（防护承重）→ ⑦ 数据集 sha256 **逐字节还原**。⚠ **本轮修掉的台子自身缺陷**：刷新模拟的「还原数据集」那一步在 Windows 上会撞上 `astro build` 子进程的文件锁（`writeFileSync` 抛 UNKNOWN）⇒ **台子崩在还原上 = 仓库停在「模拟过的价格」上**（实测：`gpt-5` 输入价停在 `$1.30` 的模拟值）⇒ 写数据集改成**带重试**（10 次 × 300ms）⇒ 台子的不变量（「跑完仓库与跑之前完全一样」）重新成立。
 > **上次更新:** 2026-12-24 (P168 **批次 7 · 5 个工具正文 token 化（结清批次 5 登记的欠账）** —— ⭐⭐ **「台账登记了欠账」不等于「欠账会有人还」** —— 批次 5 把 5 个 AI 成本工具 / 10 个文件的「手写单价」登记为欠账（**明说本批不声称覆盖它们**），本批**一次做完**：user 2026-12-24 问卷三题**全 A**（① 判据 = 严格按批次 5 在 deepseek 那篇已定的先例，**不新增 token 种类、不开白名单** ② ai-training 规模表成本列 = **改写成公式、口径统一** ③ 范围 = **一次做完 5 个工具 / 10 个文件**）⇒ **实测 169 处手写单价 → 0**（claude 13+13 / openai 14+15 / gpu 11+11 / ai-image 28+28 / ai-training 18+18）⇒ 台账 `tool-prose` 层 **6 → 16** 条（台账共 **35 → 45** 条）⇒ **AI 成本工具的正文这一面，机器第一次全覆盖**。⭐ **三类数字的判据（照抄批次 5 已上线的 Gemini / DeepSeek 正文形态）**：① 数据集直接拥有 ⇒ 现成 token（`$3.00` 每 1M 输入价 / `$0.10/GB` / `$0.08` 每张图 / `$3.50/hr`）② 单项可直接算 ⇒ 能算的 token（`liveCostIn` / `liveCostOut` / `liveImageMonthly` / `liveMonthlyAt` …）⇒ **具体数字全部保留** ③ **复合算式 / 倍率声明** ⇒ 改写成「live 部件的算式」或文字描述 ⇒ **算出来的那个数从正文消失**。⚠️ **为什么 ③ 不新增 token 家族**：要能算 ③，实现里就得烧进第二套编辑场景常量（缓存命中 800/1200 token、15000 次/月、8×A100 …）⇒ **判据与实现同源**的风险又回来了；批次 5 的先例已证明「公式 + live 部件」既不失真也不漂。⭐⭐ **顺带查出并修掉 5 处事实错误（都不在批次 5 的登记里）**：① **Claude 正文写「7 个模型」实为 13**（策展集实测）② **OpenAI 正文写「14 个模型」实为 18** ⇒ 两处都改成 `{{livePopularModelCount:*}}`，**且把型号枚举补齐到现役全量**（否则页面会「声称 13 个却只列 7 个」—— **范围声明必须等于事实**）③ **ai-training 规模表混口径**：7B / 13B 是裸值（25.2 × 8 × $1.50 = $302 ≈ ~$300 ✓）而 70B / 180B 比裸值高 **25%**（1,152 × 8 × $1.50 = $13,824，表里写 ~$17K ⇒ 恰好 ×1.25）⇒ 用户拍板改成公式后混口径自然消失 ④ **ai-image 的「10× cheaper」是错的**（$0.12 vs $0.003 实际 **40×**）⇒ 改成事实陈述（`{{liveImageCheapest:stable-diffusion-4}}` 是本表最便宜的一档）⑤ **OpenAI zh 版写着「微调按 $25/百万输入 token 计费」**，而数据集**没有**微调训练价字段、也没有对应 token ⇒ **删掉金额**改成定性表述（顺带修掉一句超出本工具覆盖范围的事实声明）。⭐⭐ **`{{liveMonthlyAt:...}}` 的场景是固定的 1,000 输入 + 500 输出** ⇒ **走读场景必须对齐**，否则月成本与走读自相矛盾 ⇒ Claude 走读由 2,000/1,000 **改成 1,000/500**（缓存拆分同步改为未命中 400 / 命中 600），与已上线的 Gemini / DeepSeek 走读**同形**；⚠️ `{{liveBatchIn:anthropic/claude-sonnet-4-5}}` **抛错**（该型号没有批价）⇒ Claude 一律用正文点名的 `claude-sonnet-4-6`，守卫的 `EXPECTED_MODELS` 同步改钉。⭐ **被本批改动弄坏的守卫必须一起修（P161 GPU 守卫 3 条红）** —— ① **白名单腐烂 10 条**（`$0.10` / `$0.08` / `$50` / `$4` / `$2,905.20/mo` + zh 同款）⇒ **删掉白名单而不是把句子找回来** ⇒ ⭐ 删掉之后**判据变严**：正文再手写这些数字直接红 ② 走读合计数断言（`en.includes('$2,905.20/mo')`）⇒ 合计数按判据③已从正文消失 ⇒ 改成核对「三个部件的**渲染值**相加 == 独立重算的总额」—— **覆盖没有丢，只是判据跟上了新的正文形态** ③ 两个新 token（`liveGpuStoragePerGB` / `liveGpuEgressPerGB`）没进钉死清单 ⇒ 补进去（期望值**从数据集现值派生**，不写死）。⭐ **验收工具入库存档**（`tests/scripts/p168b7-tool-prose-check.ts`）—— 逐文件体检（剩余手写单价 + **行号** / live token 数与种类 / 未解析 token / en-zh 种类一致性）⇒ 验收数字**可复算**，不是「作者说过」。⚠️ **登记为欠账（本批不动）** —— P161 的 GPU 守卫**仍有大量写死期望值**（`$2.49` / `$7,171.20` 等）；⚠️ 但 `scripts/sync-pricing.mjs` **只写 `data.llm`** ⇒ `gpu` / `image` / `training` 段是**人工策展**、不会被周更 bot 刷 ⇒ **它不是周更定时炸弹**（与 LLM 段那三个已派生的守卫不同款）⇒ 仍登记，待人工改动那三段时一次性派生。⚠️ **本批不动**：`src/engines/**` 的语义、Roadmap/Phase。维度 3 scan: 基于信号 ① **数据集新鲜度**（`lastUpdated = 2026-12-21` · bot 已恢复周更 · 42 天停更不复现）② **数据集形状**（LLM 4 家 / 274 型号 · 图片 7 家 · 训练 5 种 GPU · GPU 云 6 家 ⇒ 策展集与正文提到的型号没有脱节 ⇒ 本批的 token 映射不会一落地就过期）③ **上游刷新机制**（bot 只刷 `data.llm` ⇒ LLM 单价最需要派生；图片 / 训练 / GPU 段是人工策展、变化频率低）④ **法规 / 搜索算法 / 关键库 / 竞品**（本批只动正文与守卫，不碰结构与渲染 ⇒ 无需调整方向的信号）。
 > **验收（实测）**: tsc exit 0 · 构建 **438** 页（injected=438 skipped=0 failed=0）· 产物级抽查：**10 个页面（5 工具 × en/zh）`{{live` 残留 0**，渲染值与数据集现值逐项吻合（Claude `$3.00` / `$15.00` / `$157.50` / `$1.50` / `$7.50`；训练 `$42.00` / `$0.10` / `$1.50` / `$3.50`；图片 `$0.003` / `$120.00` / `SD 4 (API)`）· tool-prose 守卫 **9/9**（**16** 个文件）· 台账守卫 **7/7**（**45** 条入口双向对账）· P161 GPU 守卫 **16/16** · 派生器 vs 实现交叉核对 **46** 个 token **零分歧** · 逐文件体检 **10 个文件 exit 0**（live token 数：claude **12** / openai **11** / gpu **57** / ai-image **27** / ai-training **16**，en = zh）· 全量套件 **304 套件 / 11 批 / `# fail 0` × 11**（11 批断言合计 **2,026**）· ⭐ **变异台子 9/9 精确报红**（M1–M5 是批次 5 的既有场景 + **M6–M9 是本批新增**：ai-image 单张价 / ai-training 时薪 / openai 数量声明 / 只改 claude 的 zh 一侧 ⇒ 全部报红，每个场景还原后 sha256 **逐字节一致**）· ⭐⭐ **刷新模拟 7 阶段（①–⑦）全过 —— 本批守卫也拿到了「刷完还绿」的证据**：台子新增 `BATCH7_GUARDS`（tool-prose / 台账 / GPU 守卫）⇒ ① 基线 **8 个派生守卫全绿** → ② 模拟一次合法刷新（gpt-5 输入价 / claude-haiku-4-5 输入价 / dalle-3 单张价 —— bot 每周会做的变更）→ ③ 重建 dist → ④ **刷新后 8 个仍全绿** → ⑤ **负对照：5 个旧守卫（期望值写死）全部报红** → ⑥ 让过期串变回现值（产物里重新出现 `$0.075 / $0.30` 与 `40x cheaper`）⇒ **8 个仍全绿**（证明 refresh 防护承重）→ ⑦ 数据集 sha256 **逐字节还原**。⚠️ **本批顺带修掉的既有守卫红灯**（P161 GPU 守卫 3 条 —— 改 GPU 正文必然弄坏它）⇒ 白名单腐烂 10 条**删除**（判据变严）/ 合计数断言改成「三个部件的**渲染值**相加 == 独立重算的总额」/ 两个新 token 进钉死清单 ⇒ 实测 **16/16**。⚠️ **顺带被文档新鲜度守卫抓到的漏登记**：新计划文档必须登记进 `docs/superpowers/plans/INDEX.md`（含 Section 9 计数 54→55、目录文件总数 125→126）⇒ 登记后 **7/7**。
@@ -332,6 +333,73 @@
 - **线上验收脚本当场有牙**：2026-12-29 未部署时跑 `node tests/scripts/p168b9-index-normalization-check.mjs --limit 4` ⇒ 4 个变体**全部返回 200** ⇒ 脚本确实抓得到「第二入口还活着」
 - ⚠️ **被本批改动弄坏的守卫必须一起修（判据跟着形态走）** —— 把模板注释搬进 frontmatter 之后，`tests/a11y-scattered.test.ts` 的 `/<a[^>]*>[^<]*<button/` 判据**匹配到了 frontmatter 注释里「`<a>` 嵌套 `<button>`」的字面量** ⇒ 精确报红。⇒ 修法 = **判据只看模板区**（frontmatter 不进产物 ⇒ 浏览器看不到）⇒ 抽出共享实现 `tests/_astro-template-region.ts`（一份实现、两处调用：a11y 守卫 + 模板注释守卫）⇒ **不是**去改注释的字面量（那是把判据的错误藏起来）。
 
+### [P168] — 批次 10 · 把 URL 规范化搬到真正生效的那一层（CF Worker 入口）（AdSense 复审就绪度 · 第 3 条）（2026-12-29）
+
+**Scope**: `[integrations]` `[lib]` `[middleware]` `[tests]` `[docs]`
+
+> **一句话**：⭐⭐⭐ **批次 9 的两条 301 一次都没跑过，而它的守卫是绿的 —— 「规则写对了」不等于「规则会执行」。**
+
+#### 取证：批次 9 的规则为什么一次都没执行
+
+`dist/_worker.js/chunks/astrojs_cloudflare_*.mjs` 的 `createExports.fetch`（@astrojs/cloudflare v10.4.2）：
+
+```js
+const routeData = app.match(request);
+if (!routeData) {
+  const asset = await env.ASSETS.fetch(request.url.replace(/index\.html$/, '').replace(/\.html$/, ''));
+  if (asset.status !== 404) return asset;   // ← 预渲染页在这里就被 200 掉了
+}
+const response = await app.render(request, { routeData, locals });  // ← 中间件只在这条路上
+```
+
+`output: 'hybrid'` 下 **437 个预渲染页在 SSR manifest 里没有 routeData** ⇒ `env.ASSETS` 直接把它们 200 掉 ⇒ **Astro 中间件一次都不会被调用**。
+
+⭐ **本地 mock `env.ASSETS` 直接跑 `dist/_worker.js/index.js` 的对照实测**：
+
+| 请求 | 结果 | 说明 |
+| --- | --- | --- |
+| `https://www.forgeflowkit.com/en/solopreneur-mrr-calculator/` | **200**（走 ASSETS） | 中间件**没执行** ⇒ host 规则是死代码 |
+| `https://forgeflowkit.com/en/solopreneur-mrr-calculator` | **200**（走 ASSETS） | 同上 ⇒ 斜杠规则是死代码 |
+| `https://forgeflowkit.com/zh/blog/best-solopreneur-mrr-calculator/` | **301** → `/zh/solopreneur-mrr-calculator/` | on-demand 路由 ⇒ 中间件**执行了** ⇒ P155 规则一直有效 |
+
+⚠️ **批次 9 的结论要更正一半** —— 批次 9 写「301 必须落在应用层（与 P155 的 `/blog/*` 同一处）」⇒ **结论对、落点错**：应用层有很多层，**只有 Worker 入口看得见预渲染页** ⇒ 同一处（P155 的中间件）恰恰是**唯一不行**的地方。
+
+#### 落点：四个候选，只有 Worker 入口可验证
+
+| 候选 | 判定 | 依据 |
+| --- | --- | --- |
+| Astro 中间件 | ❌ | 预渲染页不经过（本批根因） |
+| `public/_redirects` | ❌ | CF Pages 只支持「路径 → 路径」；`dist/_routes.json` 的 `include` 是 `["/*"]` ⇒ 所有请求都走 Pages Function ⇒ `_redirects` 对 Function 处理的请求不生效 |
+| CF Dashboard 规则 | ⚠️ | 能配，但 **CI 验不了** ⇒ 静默失败风险 ⇒ 降级为**可选加速层** |
+| **CF Worker 入口** | ✅ | **唯一**既覆盖全部页面、又能被 CI 断言「效果」的位置 |
+
+#### 做了什么
+
+- **`src/lib/url-normalization.mjs`（新 · 唯一真相源 · 纯 ESM）** —— `resolveHostRedirect` / `resolveSlashRedirect` / `resolveRedirectTarget`。⭐ **为什么是 `.mjs`**：这份文件要**逐字节复制**进 `dist/_worker.js/`（Worker 运行时只吃 ESM）⇒ 源码本身就得是 Worker 可直接执行的 ESM ⇒ 留一份 TS 版迟早漂 ⇒ **TS 版 `src/lib/url-normalization.ts` 已删除**。
+  - ⭐ **host + 斜杠合并成「一跳」** —— `https://www.forgeflowkit.com/en/foo` 一次跳到 `https://forgeflowkit.com/en/foo/`（两跳 = 重定向链 ⇒ 权重会掉）；**query 原样带走**。
+  - ⭐ **斜杠规则排除 `/{lang}/blog/*`** —— 交给 P155 的中间件规则一手处理（`blog` 是 on-demand 路由 ⇒ 中间件确实执行）⇒ **一跳到位**。
+  - ⛔ **不碰** `/api/*`（`/api/feedback` 是 POST；被 301 后客户端通常改 GET ⇒ **请求体丢失 ⇒ 反馈表单静默失败**）· 带扩展名的路径（`/robots.txt` / `/sitemap-index.xml`）· 已有尾斜杠的路径（防自指成环）。
+- **`src/integrations/wrap-cf-worker.mjs`（新 · Astro integration）** —— `astro:build:done` 里：把 Astro 入口改名 `astro-entry.mjs` + **逐字节复制**规则进 `dist/_worker.js/url-normalization.mjs` + 写新的 `index.js` wrapper（先规范化、再 `astroApp.fetch`）。⭐ **锚点（`createExports(`）找不到就抛错** —— 静默跳过 = 规范化悄悄失效 = 又一次假绿。⭐ **只规范化 GET/HEAD**。
+- **`src/middleware.ts`（改）** —— 删掉 host / 斜杠两条死规则，**只留 P155 的 `/blog/*`**（它仍是 on-demand 路由 ⇒ 一直有效）。
+- **`tests/url-normalization-guard.test.ts`（改 · source-only · 6 条断言）** —— 规则语义 · 不成环 · **一跳** · 注册表里每个活页面的无斜杠形式都被收口 · **落点**（astro.config 注册了集成 / 集成有锚点抛错 / **中间件里不得再有 host/slash 规则** / TS 版已删）。
+- **`tests/url-normalization-effect-guard.test.ts`（新 · build-dep · 6 条断言）** —— ⭐⭐ **把构建产物 `dist/_worker.js/index.js` 当 Worker 跑**（mock `env.ASSETS`）⇒ 断言**效果**而不是接线：入口确实是 wrapper · **dist 里的规则副本与 src 真相源逐字节一致** · **www / 无斜杠的预渲染页真的 301**（批次 9 的线上实测是 200）· 规范 URL 仍然 200 · `/blog/*` 仍然一跳 · POST 与带扩展名路径不被规范化。
+
+#### 验收（实测）
+
+- `tsc --noEmit` exit 0
+- **构建**：`pnpm build` ⇒ **438 页**（`injected=438 skipped=0 failed=0`）+ `[p168-cf-worker] wrapped dist/_worker.js/index.js` ⇒ 产物里 `index.js` = wrapper（**772 B**）/ `astro-entry.mjs` = Astro 原入口（**5,146 B**）/ `url-normalization.mjs` = 规则副本（**4,793 B**）
+- **守卫**：source-only **6/6** · 效果级 **6/6**
+- ⭐⭐ **守卫当场有牙（两个变异各精确红 1 条）**：**变异 A**（把 `resolveSlashRedirect` 改成恒 `null` = 规则失效）⇒ **只红效果级第 3 条**（无斜杠不再 301）；**变异 B**（只改 dist 里的规则副本 = 与 src 漂移）⇒ **只红第 1 条**（逐字节一致）⇒ 两条断言互相隔离、都不是摆设；还原后逐字节一致。
+- **全量套件 307 套件全绿**（**307** = build-dep **69** + source-only **238**）：批次 1–9（1–270 号）+ 补跑 271–307（**196 断言 / # fail 0** / exit 0）⇒ ⚠️ 一次跑完会撞后台任务 **1 小时上限** ⇒ 分两段跑（不是测试失败，是执行时长上限）
+- **变异台子入库可复算**：`tests/scripts/p168b10-url-normalization-mutation.mjs` ⇒ 实跑输出 = `[baseline] pass=6 fail=0` · `[mutant-A] fail=1 :: 无斜杠的预渲染页真的 301，且 www+无斜杠只跳一次` · `[mutant-B] fail=1 :: dist 里的 Worker 入口确实是 wrapper + 规则副本逐字节一致` · 还原后 src 与 dist 的 **sha256 逐字节一致** ⇒ 「两个变异各精确红 1 条」这个数字**可复算**（⚠️ 台子会临时改写 src/dist 里的规则文件 ⇒ 跑的时候别同时跑全量套件）
+
+#### 欠账（本批不动）
+
+- **25 条旧结构路径** / **23 条垃圾外链**（同批次 9）· **CF Dashboard 的 www→apex 规则**（Worker 入口已覆盖 ⇒ 仍是**可选加速层**）
+- ⚠️ **升级 Astro 5 之前必须重做本批落点判断** —— 站外证据：**Astro 5 起 `output: 'hybrid'` 已被移除**（本仓库仍在 4.16.19 ⇒ 当下无影响）⇒ hybrid 消失后预渲染路由的 manifest 形态会变 ⇒ 中间件是否仍不执行要重新实测（维度 3 scan 的信号 Y）
+- ⚠️ **已知代价**：不存在的 `/en/xxx` 也会被 301 到 `/en/xxx/` 再 404 ⇒ `shortcut: 无存在性检查`；若将来 GSC 出现大量「重定向到 404」，再改成按目标存在性放行。
+- **AdSense 复审提交** —— 等本批上线 + Google 重新抓取（2–4 周滞后）后收录率回稳再提。
+- `src/engines/**` 的语义、Roadmap/Phase ⇒ 不动。
 ### [P168] — 批次 3 · B3-7：zh 页结果卡片英文化 —— 引擎吐「语义码 + 值」，zh 侧查 locale 拼装（试点 10 个工具）（2026-11-13）
 
 **Scope**: `[engines]` `[i18n]` `[lib]` `[scripts]` `[components]` `[tests]` `[docs]`
