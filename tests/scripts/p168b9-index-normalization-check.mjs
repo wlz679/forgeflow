@@ -68,13 +68,23 @@ for (const p of paths) {
 }
 const targets = variants.slice(0, LIMIT);
 
+/**
+ * HEAD ⇒ 状态码。
+ *
+ * ⚠️ **status = 0 表示请求本身失败了**（网络/超时），不是「站点返回了 0」。
+ *   实测：872 个变体并发压测时会偶发几次连接失败 ⇒ 若把 0 当「200 之外的第二入口」
+ *   就会误报；重试一次后仍失败才记 0。
+ */
 async function head(url) {
-  try {
-    const r = await fetch(url, { method: 'HEAD', redirect: 'manual' });
-    return r.status;
-  } catch {
-    return 0;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(url, { method: 'HEAD', redirect: 'manual' });
+      return r.status;
+    } catch {
+      if (attempt === 0) await new Promise((res) => setTimeout(res, 500));
+    }
   }
+  return 0;
 }
 
 const counts = new Map();
@@ -99,7 +109,7 @@ await Promise.all(Array.from({ length: CONCURRENCY }, (_, i) => worker(i)));
 
 console.log('\n状态码分布：');
 for (const [status, n] of [...counts.entries()].sort((a, b) => b[1] - a[1])) {
-  console.log(`  ${status === 0 ? 'ERR' : status}  ${n}`);
+  console.log(`  ${status === 0 ? 'ERR（网络失败 · 重试后仍连不上 · 非站点返回）' : status}  ${n}`);
 }
 
 if (alive.length) {

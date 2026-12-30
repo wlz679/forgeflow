@@ -56,14 +56,25 @@ function livePaths() {
 
 const live = livePaths();
 
-/** HEAD ⇒ { status, location }（不跟随重定向） */
+/**
+ * HEAD ⇒ { status, location }（不跟随重定向）。
+ *
+ * ⚠️ **status = 0 表示请求本身失败了**（网络/超时），不是「站点返回了 0」——
+ *   实测：144 个变体并发压测时会偶发一次连接失败 ⇒ 若把 0 当「非 200」就报红，
+ *   而那个页面单独访问是 200（实测每次报红的**都是不同**页面 ⇒ 是抖动不是缺陷）。
+ *   ⇒ 这里对 0 **重试一次**；仍失败 ⇒ 记为「网络失败」并单独统计，
+ *     **不与「站点真的返回非 200」混为一谈**（混在一起 ⇒ 报告读起来像站点坏了）。
+ */
 async function head(url) {
-  try {
-    const r = await fetch(url, { method: 'HEAD', redirect: 'manual' });
-    return { status: r.status, location: r.headers.get('location') };
-  } catch {
-    return { status: 0, location: null };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(url, { method: 'HEAD', redirect: 'manual' });
+      return { status: r.status, location: r.headers.get('location') };
+    } catch {
+      if (attempt === 0) await new Promise((res) => setTimeout(res, 500));
+    }
   }
+  return { status: 0, location: null };
 }
 
 const problems = [];
@@ -101,9 +112,11 @@ await Promise.all(Array.from({ length: CONCURRENCY }, (_, i) => worker(i)));
 // 目标页必须真的活着（301 指向 404 比 404 更糟）
 const targets = [...new Set(LEGACY_REDIRECTS.map((r) => r.to))];
 const deadTargets = [];
+const netFailedTargets = [];
 for (const t of targets) {
   const { status } = await head(ORIGIN + t);
-  if (status !== 200) deadTargets.push(`${t} → ${status}`);
+  if (status === 0) netFailedTargets.push(t);
+  else if (status !== 200) deadTargets.push(`${t} → ${status}`);
 }
 const targetNotInDist = targets.filter((t) => !live.has(t));
 
@@ -114,9 +127,12 @@ for (const [status, n] of [...counts.entries()].sort((a, b) => b[1] - a[1])) {
 console.log(`\n目标页：${targets.length} 个 · 线上非 200 的 ${deadTargets.length} 个 · dist 里不存在的 ${targetNotInDist.length} 个`);
 for (const d of deadTargets) console.log('  ❌ ' + d);
 for (const d of targetNotInDist) console.log('  ❌ dist 缺 ' + d);
+if (netFailedTargets.length) {
+  console.log(`  ⚠️ 网络失败（重试后仍连不上，非站点返回）：${netFailedTargets.length} 个 → ${netFailedTargets.join(', ')}`);
+}
 
 if (problems.length || deadTargets.length || targetNotInDist.length) {
-  console.log(`\n❌ 有 ${problems.length} 个变体不对：`);
+  console.log(`\n❌ 变体不对 ${problems.length} 个 / 目标页非 200 ${deadTargets.length} 个 / dist 缺 ${targetNotInDist.length} 个：`);
   for (const p of problems.slice(0, 40)) console.log('  ' + p);
   if (problems.length > 40) console.log(`  … 还有 ${problems.length - 40} 条`);
   console.log('\n⇒ 部署未生效，或规则有洞（先查 src/lib/legacy-redirects.mjs 与 src/integrations/wrap-cf-worker.mjs —— 规则在 **Worker 入口**，不在中间件）');
