@@ -2,8 +2,8 @@
 // P168 批次 11 —— 旧结构路径 301 守卫（源码级，不依赖 build）。
 //
 // 它守六件事：
-//   1. 表的 from 集合 **恰好等于** GSC 清单里的旧结构路径集合（不多不少）——
-//      少一条 = 漏收一条 Google 实测 404；多一条 = 凭空重定向。
+//   1. 表的 from 集合 **恰好等于**「GSC 实测到的 slug 集合 × {en, zh}」（不多不少）——
+//      少一条 = 漏收一条旧结构路径；多一条 = 凭空重定向。
 //   2. 每条 to **逐条按注册表复算**（TOPICS + categories）—— 抄错一个字母就红。
 //   3. 每条 to 指向注册表里**真实存在**的页面（tier 1 ⇒ -guide；comparison ⇒ -compare）。
 //      ⚠️ 301 指向 404 比 404 更糟（把权重交给另一个 404）⇒ 必须存在。
@@ -91,6 +91,37 @@ function fixtureLegacyPaths(): Set<string> {
   return out;
 }
 
+/**
+ * 表的**期望**集合 = GSC 实测到的 slug 集合 × {en, zh}。
+ *
+ * ⚠️ 为什么不是「恰好等于 GSC 那 25 条」（实测更正 2026-12-30）：
+ *   旧结构在**两种语言下都存在** —— 清单里 knowledge-base-coverage 就同时报了
+ *   en 与 zh 两条 404 ⇒ 旧站是双语并行的 ⇒ Google 只是**恰好**报出了其中一部分。
+ *   只收 25 条 ⇒ 留下 23 条同 slug 的另一语言仍是硬 404（实测线上全 404，
+ *   而对应目标页全 200）⇒ **范围声明不等于事实**。
+ *   ⇒ 期望集合 = 每个实测 slug 的 en/zh 两种形式（48 条）。
+ */
+function expectedLegacyPaths(): Set<string> {
+  const measured = fixtureLegacyPaths();
+  const slugs = new Set<string>();
+  for (const p of measured) {
+    const m = /^\/(en|zh)\/[a-z-]+\/([a-z0-9-]+)\/$/.exec(p);
+    assert.ok(m, `${p} 不是旧结构路径形状`);
+    slugs.add(m[2]!);
+  }
+  const out = new Set<string>();
+  for (const slug of slugs) {
+    const topic = topicById.get(slug);
+    assert.ok(topic, `TOPICS 里没有 topic id=${slug}`);
+    const cs = catSlugById.get(topic.letterId);
+    assert.ok(cs, `topic ${slug} 的 letterId=${topic.letterId} 在 categories 里没有对应分类`);
+    for (const lang of ['en', 'zh']) {
+      out.add(`/${lang}/${cs}/${slug}/`);
+    }
+  }
+  return out;
+}
+
 /** 载入旧结构表（模块还不存在时抛错 ⇒ 守卫红）。 */
 async function loadLegacyModule(): Promise<{
   LEGACY_REDIRECTS: ReadonlyArray<{ from: string; to: string }>;
@@ -103,15 +134,17 @@ async function loadLegacyModule(): Promise<{
   return mod;
 }
 
-test('P168 批次 11：表的 from 集合恰好等于 GSC 清单里的旧结构路径集合', async () => {
+test('P168 批次 11：表的 from 集合 = GSC 实测 slug 集合 × {en, zh}', async () => {
   const { LEGACY_REDIRECTS } = await loadLegacyModule();
-  const expected = fixtureLegacyPaths();
+  const measured = fixtureLegacyPaths();
+  const expected = expectedLegacyPaths();
   const actual = new Set(LEGACY_REDIRECTS.map((r) => r.from));
-  assert.equal(expected.size, 25, `清单里的旧结构路径数不是 25（实得 ${expected.size}）⇒ 清单变了，需要重新推导并更新本表`);
+  assert.equal(measured.size, 25, `清单里的旧结构路径数不是 25（实得 ${measured.size}）⇒ 清单变了，需要重新推导并更新本表`);
+  assert.equal(expected.size, 48, `期望集合应为 48 条（实得 ${expected.size}）⇒ 实测 slug 数变了`);
   assert.deepEqual(
     [...actual].sort(),
     [...expected].sort(),
-    '表与清单对不上（多了 / 少了 / 拼错）',
+    '表与期望集合对不上（多了 / 少了 / 拼错）',
   );
 });
 

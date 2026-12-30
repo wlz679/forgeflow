@@ -1,9 +1,9 @@
-# P168 批次 11 · 收掉 25 条旧结构路径（404 → 301）
+# P168 批次 11 · 收掉 48 条旧结构路径（404 → 301）
 
 > **日期**: 2026-12-30 · **状态**: 实施中 · **里程碑**: AdSense 复审就绪度 · 第 3 条（索引率）
 > **前置**: [`2026-12-29-p168b10-worker-url-normalization.md`](./2026-12-29-p168b10-worker-url-normalization.md)
 
-**Goal**: 把 Google 实测抓取到并拿到 404 的 25 条「旧结构」路径改成 301，指向语义最接近且**确实存在**的现存页面。
+**Goal**: 把旧结构路径（`/{lang}/{分类}/{旧slug}/`）改成 301，指向语义最接近且**确实存在**的现存页面。**范围 = 48 条**（24 slug × en/zh），不止 GSC 恰好列出的 25 条（见 §1.3）。
 
 **Architecture**: 落点复用批次 10 已验证的 **CF Worker 入口**（不是 Astro 中间件）。新增一份纯 ESM 的旧结构表（唯一真相源），逐字节复制进 `dist/_worker.js/`；重定向决策仍由 `resolveRedirectTarget(url)` 统一出口 ⇒ **wrapper 本身零改动**。
 
@@ -33,48 +33,80 @@
 
 ⇒ **25 条旧结构路径全部落在 notFound 桶** ⇒ Google 抓到它们并拿到 404 ⇒ 是真 404，不是「另一个入口」。
 
+### 1.3 ⭐⭐ 范围更正：25 → 48（独立代码评审扫出来的）
+
+GSC 清单只报了 **25** 条，但**旧结构在两种语言下都存在**：清单里 `knowledge-base-coverage` 就**同时**报了 en 与 zh 两条 404 ⇒ 旧站是双语并行的 ⇒ Google 只是**恰好**报出了其中一部分。
+
+⇒ 只收 25 条 ⇒ 留下 **23 条**同 slug 的另一语言仍是硬 404（**实测**：线上全 404，而对应目标页全 200）⇒ **范围声明不等于事实**（违反 AGENTS.md 宪法）。
+
+⇒ 完整集合 = **24 个 slug × 2 语言 = 48 条**（24 个 slug **全部来自 GSC 实测**，没有一个 slug 是凭空加的）⇒ 守卫按「GSC 实测 slug 集合 × {en, zh}」复算。
+
+⚠️ **不做的事**：另外 25 个 topic（TOPICS 共 49 个，GSC 只实测到 24 个）**不进表** —— 没有证据表明它们的旧 URL 存在过 ⇒ 不凭空重定向。
+
 ### 1.2 ⭐ 一条要更正的定位
 
-这 25 条**在本仓库 git 历史里从未作为路由存在过**：1489 个提交、页面结构自 2026-05-31 的 Astro scaffold 起就是 `/{lang}/{slug}.astro` + 分类页 + 主题页，**从来没有过无后缀的三段式路由**；站内也搜不到任何指向旧结构的内链（`src/` 全量 grep 零命中）。
+这 25 条**在本仓库 git 历史里从未作为路由存在过**（24 个 slug · 两种语言）：1489 个提交、页面结构自 2026-05-31 的 Astro scaffold 起就是 `/{lang}/{slug}.astro` + 分类页 + 主题页，**从来没有过无后缀的三段式路由**；站内也搜不到任何指向旧结构的内链（`src/` 全量 grep 零命中）。
 
 ⇒ 它们是**外部链接**指向的、我们从未提供过的路径。⇒ 价值定位 = **「把 25 个硬 404 变成 301 + 回收外链权重」**，不是「抢救我们自己的历史权重」。比批次 9 登记的欠账定位低一档，但成本也低。
 
-## 2. 映射：25/25 确定（零 git 考古）
+## 2. 映射：48/48 确定（零 git 考古）
 
 旧 slug 空间就是 `src/data/topics.ts` 的 **topic id 空间**。实测（`node --import tsx` 跑注册表对齐）：
 
-- **25/25** 旧 slug 在 `TOPICS` 里找到同名 topic；
-- **25/25** 旧路径的分类段与该 topic 的 `letterId` 对应的 `categories[].slug` **逐条吻合**（两处独立信息对上 ⇒ 不是巧合）；
-- **25/25** 目标页在 `dist/` 里**确实存在**（预渲染产物）⇒ 不会出现「301 指向 404」（那比 404 更糟：把权重交给另一个 404）。
+- **24/24** 旧 slug 在 `TOPICS` 里找到同名 topic（GSC 实测的 25 条路径只覆盖 24 个 slug —— `knowledge-base-coverage` 被报了两种语言）；
+- **24/24** 旧路径的分类段与该 topic 的 `letterId` 对应的 `categories[].slug` **逐条吻合**（两处独立信息对上 ⇒ 不是巧合）；
+- **48/48** 目标页在 `dist/` 里**确实存在**（预渲染产物）⇒ 不会出现「301 指向 404」（那比 404 更糟：把权重交给另一个 404）。
 
-| 旧路径（Google 实测 404） | 目标（现存页面） |
+| 旧路径（404） | 目标（现存页面） |
 | --- | --- |
-| `/en/customer-support/support-cost-optimization/` | `/en/customer-support/support-cost-optimization-guide/` |
-| `/en/knowledge/article-freshness-optimization/` | `/en/knowledge/article-freshness-optimization-guide/` |
-| `/en/knowledge/knowledge-base-coverage/` | `/en/knowledge/knowledge-base-coverage-guide/` |
-| `/en/product-analytics/funnel-conversion-optimization/` | `/en/product-analytics/funnel-conversion-optimization-guide/` |
-| `/zh/ai-cost-tools/ai-image-cost-optimization/` | `/zh/ai-cost-tools/ai-image-cost-optimization-guide/` |
-| `/zh/ai-cost-tools/gpu-cloud-cost-optimization/` | `/zh/ai-cost-tools/gpu-cloud-cost-optimization-guide/` |
-| `/zh/ai-cost-tools/llm-api-cost-optimization/` | `/zh/ai-cost-tools/llm-api-cost-optimization-guide/` |
-| `/zh/ai-cost-tools/llm-provider-comparison/` | `/zh/ai-cost-tools/llm-provider-comparison-compare/` |
-| `/zh/customer-support/first-response-time-optimization/` | `/zh/customer-support/first-response-time-optimization-guide/` |
-| `/zh/customer-support/resolution-time-optimization/` | `/zh/customer-support/resolution-time-optimization-guide/` |
-| `/zh/hiring-team/employee-cost-planning/` | `/zh/hiring-team/employee-cost-planning-guide/` |
-| `/zh/hiring-team/fully-loaded-employee-cost-optimization/` | `/zh/hiring-team/fully-loaded-employee-cost-optimization-guide/` |
-| `/zh/knowledge/knowledge-base-coverage/` | `/zh/knowledge/knowledge-base-coverage-guide/` |
-| `/zh/legal-compliance/consent-revenue-optimization/` | `/zh/legal-compliance/consent-revenue-optimization-guide/` |
-| `/zh/legal-compliance/dsar-cost-optimization/` | `/zh/legal-compliance/dsar-cost-optimization-guide/` |
-| `/zh/legal-compliance/gdpr-compliance-strategy/` | `/zh/legal-compliance/gdpr-compliance-strategy-guide/` |
-| `/zh/operations-inventory/carrying-cost-optimization/` | `/zh/operations-inventory/carrying-cost-optimization-guide/` |
-| `/zh/operations-inventory/inventory-turnover-optimization/` | `/zh/operations-inventory/inventory-turnover-optimization-guide/` |
-| `/zh/operations-inventory/reorder-point-optimization/` | `/zh/operations-inventory/reorder-point-optimization-guide/` |
-| `/zh/retention/customer-health-score-optimization/` | `/zh/retention/customer-health-score-optimization-guide/` |
-| `/zh/retention/grr-optimization/` | `/zh/retention/grr-optimization-guide/` |
-| `/zh/retention/net-revenue-retention/` | `/zh/retention/net-revenue-retention-guide/` |
-| `/zh/retention/nrr-vs-grr/` | `/zh/retention/nrr-vs-grr-compare/` |
-| `/zh/saas-metrics/mrr-growth-strategies/` | `/zh/saas-metrics/mrr-growth-strategies-guide/` |
-| `/zh/saas-metrics/arr-multiple-valuation/` | `/zh/saas-metrics/arr-multiple-valuation-guide/` |
-
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
+| `/${lang}/${cat}/${slug}/` | `/${lang}/${cat}/${target}/` |
 推导规则（守卫会逐条复算）：`to = /{lang}/{categories[topic.letterId].slug}/{topic.id}-{tier === 'comparison' ? 'compare' : 'guide'}/`。
 
 ## 3. 落点：必须是 Worker 入口
@@ -91,7 +123,7 @@
 
 新增 `src/lib/legacy-redirects.mjs`：
 
-- `LEGACY_REDIRECTS` —— 25 条 `{ from, to }`（静态数据，Worker 运行时只吃 ESM ⇒ 不能在运行时 import TS 注册表）；
+- `LEGACY_REDIRECTS` —— 48 条 `{ from, to }`（静态数据，Worker 运行时只吃 ESM ⇒ 不能在运行时 import TS 注册表）；
 - `resolveLegacyRedirect(pathname)` —— 按 `from`（去掉尾斜杠后）查表，命中返回 `to`，否则 null。
 
 ### 4.2 规则（决策出口不变）
@@ -112,8 +144,8 @@
 
 | 守卫 | 类型 | 守什么 |
 | --- | --- | --- |
-| `tests/legacy-redirects-guard.test.ts` | 源码级 | ① 表的 25 条 `from` **恰好等于** GSC 清单里的旧结构路径集合（不多不少）② 每条 `to` **逐条按注册表复算**（`TOPICS` + `categories`）③ `to` 在注册表里**确实存在**（topic 页）④ `from` 不是任何活页面（不把活页重定向走）⑤ `to` 不会再被本批规则二次重定向（不成链）⑥ 表落在正确的层（复制进 dist + 接线在 `resolveRedirectTarget`） |
-| `tests/legacy-redirects-effect-guard.test.ts` | build-dep | 把 `dist/_worker.js/index.js` 当 Worker 跑（mock `env.ASSETS`）：① 25 条旧路径**真的 301** 且 Location 正确 ② 无尾斜杠 / www 变体**一跳**到位 ③ 目标页仍 200 ④ POST 不被 301 ⑤ dist 里的表副本与 src **逐字节一致** |
+| `tests/legacy-redirects-guard.test.ts` | 源码级 | ① 表的 48 条 `from` **恰好等于**「GSC 实测 slug 集合 × {en, zh}」（不多不少）② 每条 `to` **逐条按注册表复算**（`TOPICS` + `categories`）③ `to` 在注册表里**确实存在**（topic 页）④ `from` 不是任何活页面（不把活页重定向走）⑤ `to` 不会再被本批规则二次重定向（不成链）⑥ 表落在正确的层（复制进 dist + 接线在 `resolveRedirectTarget`） |
+| `tests/legacy-redirects-effect-guard.test.ts` | build-dep | 把 `dist/_worker.js/index.js` 当 Worker 跑（mock `env.ASSETS`）：① 全部 48 条旧路径**真的 301** 且 Location 正确 ② 无尾斜杠 / www 变体**一跳**到位 ③ 目标页仍 200 ④ POST 不被 301 ⑤ dist 里的表副本与 src **逐字节一致** |
 
 ⚠️ **表不是「写死的期望值」**：它是**数据**，但每条都被上面 ①②③ 用注册表**重新推导并比对** ⇒ 抄错一个字母就红。
 
@@ -123,13 +155,13 @@
 - 全量套件（新增 2 个套件 ⇒ 计数 307 → 309）0 失败
 - `pnpm build` ⇒ `dist/_worker.js/` 里 wrapper + 两份规则副本
 - **变异台子入库** `tests/scripts/p168b11-legacy-redirects-mutation.mjs`：两个变异各精确红 1 条且互相隔离；还原后 src/dist sha256 一致
-- 线上验收：25 条旧路径返回 301、目标页 200（部署后跑）
+- 线上验收：48 条旧路径 × 3 变体 = 144 个全部 301 且一跳到位、48 个目标页全部 200（部署后跑）
 
 ## 7. 维度 3 scan
 
 - **平台规则**：CF `_redirects` / `_headers` 只治静态资源响应（旧结论复核，仍不适用；何况旧路径是动态 404，更不可能靠它）。
 - **关键库版本**：⚠️ Astro 5 起 `output:'hybrid'` 已移除（本仓库仍 4.16.19 ⇒ 当下无影响，**升级前必须重做落点判断**）—— 欠账不变。
-- **搜索判据**：GSC 通行做法 = 301 到规范 URL ⇒ 本批做法一致；已抓取但未收录的 URL **不应** 301（那会掩盖真实问题）⇒ 只对实测 404 的 25 条动手。
+- **搜索判据**：GSC 通行做法 = 301 到规范 URL ⇒ 本批做法一致；已抓取但未收录的 URL **不应** 301（那会掩盖真实问题）⇒ 只对**实测 slug** 的两种语言动手（48 条）；另 25 个未实测到的 topic 不进表。
 - **新信号**：站内零坏内链（`src/` 全量 grep 零命中）⇒ 旧结构纯站外来源，不需要配套改内链。
 
 ## 8. 不做 / 欠账

@@ -6,7 +6,7 @@
 //
 // 它守五件事：
 //   1. dist 里的 Worker 入口确实是 wrapper，且旧结构表副本与 src **逐字节一致**。
-//   2. **25 条旧路径真的 301**，且 Location = 按注册表**独立复算**出来的目标
+//   2. **全部 48 条旧路径真的 301**，且 Location = 按注册表**独立复算**出来的目标
 //      （不读表里的 to ⇒ 表写错了也会红）。
 //   3. 无尾斜杠 / www 变体**一跳**到位（不能两跳）。
 //   4. 目标页仍 200（wrapper 没把正常路径打坏）。
@@ -131,10 +131,10 @@ test('P168 批次 11：dist 里的 Worker 入口确实是 wrapper + 旧结构表
   );
 });
 
-test('P168 批次 11：25 条旧路径真的 301，且目标是按注册表复算出来的那一个', async () => {
+test('P168 批次 11：全部旧路径真的 301，且目标是按注册表复算出来的那一个', async () => {
   const worker = await loadWorker();
   const rows = await loadLegacyRows();
-  assert.equal(rows.length, 25, `旧结构表应有 25 条（实得 ${rows.length}）`);
+  assert.equal(rows.length, 48, `旧结构表应有 48 条（24 slug × 2 语言；实得 ${rows.length}）`);
   for (const { from } of rows) {
     const hits: string[] = [];
     const res = await worker.fetch(

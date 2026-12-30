@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // P168 批次 11 —— 旧结构路径 301 的**线上验收脚本**（入库存档，可复算）。
 //
-// 它验的是「部署之后，那 25 条 Google 实测 404 的旧结构路径是否已经变成一跳到位的 301」：
+// 它验的是「部署之后，全部 48 条旧结构路径（24 slug × en/zh）是否已经变成一跳到位的 301」：
 //   对表里每一条 ——
 //     ① 标准形式        https://forgeflowkit.com/{lang}/{分类}/{旧slug}/
 //     ② 无尾斜杠形式    https://forgeflowkit.com/{lang}/{分类}/{旧slug}
@@ -123,5 +123,5 @@ if (problems.length || deadTargets.length || targetNotInDist.length) {
   process.exit(1);
 }
 
-console.log('\n✅ 25 条旧结构路径 × 3 个变体全部 301 且一跳到位 · 目标页全部 200');
+console.log(`\n✅ ${LEGACY_REDIRECTS.length} 条旧结构路径 × 3 个变体全部 301 且一跳到位 · 目标页全部 200`);
 process.exit(0);

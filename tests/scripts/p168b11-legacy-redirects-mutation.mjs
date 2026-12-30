@@ -50,16 +50,28 @@ function runGuard(guardFile) {
   return { fails, pass, code: r.status };
 }
 
-/** 比对「红了的测试名集合」是否正好等于期望集合。 */
-function expectFails(label, actual, expected) {
+/**
+ * 比对「红了的测试名集合」是否正好等于期望集合。
+ *
+ * ⚠️ 期望用**名字里的关键词**而不是整条测试名 —— 测试名会随文案调整而变
+ *   （实测：把「25 条旧路径真的 301」改成「全部旧路径真的 301」就把台子打红了
+ *   ⇒ 锚在关键词上才不会因为改文案而失效）。
+ *   关键词要是**互斥的**（否则「唯一命中」就失去意义）⇒ 每条都带自己的判别词。
+ */
+function expectFails(label, actual, expectedKeywords) {
   const a = [...actual].sort();
-  const e = [...expected].sort();
-  const ok = a.length === e.length && a.every((x, i) => x === e[i]);
+  const hits = expectedKeywords.map((kw) => a.filter((n) => n.includes(kw)));
+  const bad = hits.filter((h) => h.length !== 1);
   console.log(`[${label}] fail=${a.length} :: ${a.join(' | ')}`);
-  if (!ok) {
-    problems.push(`${label} 应红 ${e.length} 条（${e.join(' | ')}），实得 ${a.length} 条（${a.join(' | ')}）`);
+  if (a.length !== expectedKeywords.length || bad.length) {
+    problems.push(
+      `${label} 应精确红 ${expectedKeywords.length} 条（各命中一条：${expectedKeywords.join(' / ')}），` +
+        `实得 ${a.length} 条（${a.join(' | ')}）` +
+        (bad.length ? `；关键词未唯一命中：${bad.map((b, i) => expectedKeywords[i]).join(' / ')}` : ''),
+    );
+    return false;
   }
-  return ok;
+  return true;
 }
 
 if (!existsSync(LEGACY_DIST)) {
@@ -90,7 +102,7 @@ try {
   // ---- 变异 A：dist 副本漂移（只改 dist）⇒ 只红「逐字节一致」那条 ----
   writeFileSync(LEGACY_DIST, distOriginal + '\n// MUTANT-A\n', 'utf8');
   const a = runGuard(EFFECT_GUARD);
-  expectFails('mutant-A', a.fails, ['P168 批次 11：dist 里的 Worker 入口确实是 wrapper + 旧结构表副本逐字节一致']);
+  expectFails('mutant-A', a.fails, ['旧结构表副本逐字节一致']);
   restore();
 
   // ---- 变异 B：旧结构规则整体失效（src + dist 同步）⇒ 红「真 301」与「一跳」两条 ----
@@ -103,24 +115,23 @@ try {
     writeFileSync(LEGACY_SRC, mutatedB, 'utf8');
     copyFileSync(LEGACY_SRC, LEGACY_DIST);
     const b = runGuard(EFFECT_GUARD);
-    expectFails('mutant-B', b.fails, [
-      'P168 批次 11：25 条旧路径真的 301，且目标是按注册表复算出来的那一个',
-      'P168 批次 11：无尾斜杠 / www 变体都一跳到位（不能两跳）',
-    ]);
+    expectFails('mutant-B', b.fails, ['真的 301', '一跳到位']);
   }
   restore();
 
   // ---- 变异 C：一条 to 指错（src + dist 同步）⇒ 源码守卫只红「按注册表复算」那条 ----
-  const mutatedC = srcOriginal.replace(
-    "{ from: '/zh/saas-metrics/arr-multiple-valuation/', to: '/zh/saas-metrics/arr-multiple-valuation-guide/' }",
-    "{ from: '/zh/saas-metrics/arr-multiple-valuation/', to: '/zh/saas-metrics/mrr-growth-strategies-guide/' }",
-  );
-  if (mutatedC === srcOriginal) problems.push('变异 C 未命中锚点（arr-multiple-valuation 那条变了？）');
+  // ⚠️ 锚点必须打在**当前表里真实存在**的那一行（表会变 ⇒ 锚点会过期 ⇒ 打空 = 没测到）。
+  const anchorRow = srcOriginal.match(/^  \{ from: '[^']+', to: '[^']+' \},$/m)?.[0];
+  if (!anchorRow) problems.push('变异 C 找不到锚点（表的行形状变了？）');
+  const mutatedC = anchorRow
+    ? srcOriginal.replace(anchorRow, anchorRow.replace(/to: '[^']+'/, "to: '/zh/saas-metrics/mrr-growth-strategies-guide/'"))
+    : srcOriginal;
+  if (mutatedC === srcOriginal) problems.push('变异 C 未命中锚点（表的行形状变了？）');
   else {
     writeFileSync(LEGACY_SRC, mutatedC, 'utf8');
     copyFileSync(LEGACY_SRC, LEGACY_DIST);
     const c = runGuard(SOURCE_GUARD);
-    expectFails('mutant-C', c.fails, ['P168 批次 11：每条 to 都能按注册表复算出来（旧 slug 空间 = topic id 空间）']);
+    expectFails('mutant-C', c.fails, ['按注册表复算出来']);
   }
   restore();
 } finally {
