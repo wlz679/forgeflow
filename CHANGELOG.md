@@ -327,7 +327,7 @@
 - 新守卫 `tests/url-normalization-guard.test.ts` **5/5** · `tests/template-comment-output-guard.test.ts` **2/2**（源码级 + 产物级）
 - **桶归类可复算**：622 条清单作为 fixture 入库（`tests/fixtures/p168-gsc/index-url-lists-2026-12-25.json`）+ 归类工具 `tests/scripts/p168b9-index-bucket-classify.mjs` ⇒ **liveDup 355 / blog 219 / 旧结构 25 / 垃圾外链 23**，合计 **622 == 622**；liveDup 在 GSC 桶里的分布 = 备用网页 **297** + 已抓取-未编入 **58**
 - **产物级**：438 页 · **零 `<!--`** · 最大非根页 **201,833 B**（上限 204,800 B ⇒ **余量 2,967 B**；批次 8 时 204,344 B / 456 B ⇒ **每页回收 2,511 B**）
-- **线上**（部署后）：`node tests/scripts/p168b9-index-normalization-check.mjs` ⇒ 变体全部不再是 200
+- ⚠️ **线上**（部署后）：`node tests/scripts/p168b9-index-normalization-check.mjs` ⇒ **实测变体仍全部是 200** —— 批次 9 把规则写在了 **Astro 中间件**，而**预渲染页根本不经过中间件**（实测：`@astrojs/cloudflare` v10.4.2 的 `createExports.fetch` 拿不到 routeData 就直接 `env.ASSETS.fetch` 把页面 200 掉 ⇒ 437 个预渲染页一个都碰不到中间件）⇒ 两条 301 **一次都没执行** ⇒ ⚠️ **本条声明已被批次 10 实测证伪并更正**（批次 10 把规则搬到 **CF Worker 入口** 后，同一脚本实测 **872 个变体全部 301**）
 - 全量套件 **11 批 / 2,035 断言 / 306 套件**（build-dep **68** + source-only **238**）/ `# fail 0` × 11
 - **渲染结果对照验证**（worktree 里同一 git 状态、只换 `src/` 的两次构建）：**可见文字一个字不变**（实测对照构建：同一 git 状态、只换 src 的两次构建 ⇒ **437/437 页剥注释+剥标签后逐字节相同**；唯一差异是每删一条注释 Astro 在原位留一个空格 ⇒ **空白位置**变化，不是内容变化 ⇒ HTML 语义等价）
 - **线上验收脚本当场有牙**：2026-12-29 未部署时跑 `node tests/scripts/p168b9-index-normalization-check.mjs --limit 4` ⇒ 4 个变体**全部返回 200** ⇒ 脚本确实抓得到「第二入口还活着」
@@ -390,6 +390,7 @@ const response = await app.render(request, { routeData, locals });  // ← 中�
 - **构建**：`pnpm build` ⇒ **438 页**（`injected=438 skipped=0 failed=0`）+ `[p168-cf-worker] wrapped dist/_worker.js/index.js` ⇒ 产物里 `index.js` = wrapper（**772 B**）/ `astro-entry.mjs` = Astro 原入口（**5,146 B**）/ `url-normalization.mjs` = 规则副本（**4,793 B**）
 - **守卫**：source-only **6/6** · 效果级 **6/6**
 - ⭐⭐ **守卫当场有牙（两个变异各精确红 1 条）**：**变异 A**（把 `resolveSlashRedirect` 改成恒 `null` = 规则失效）⇒ **只红效果级第 3 条**（无斜杠不再 301）；**变异 B**（只改 dist 里的规则副本 = 与 src 漂移）⇒ **只红第 1 条**（逐字节一致）⇒ 两条断言互相隔离、都不是摆设；还原后逐字节一致。
+- ✅ **线上实测（CF Pages 自动部署后 · 2026-12-30）**：跑 `node tests/scripts/p168b9-index-normalization-check.mjs` ⇒ **872 个变体（437 个活页面 × 「无尾斜杠」+「www」两种）状态码分布 = 301 × 872，0 个 200** ⇒ **同一个页面只剩一个可访问入口**（批次 9 跑同一个脚本是「全部返回 200」）⇒ GSC 那 355 条 liveDup 的成因已被收掉
 - **全量套件 307 套件全绿**（**307** = build-dep **69** + source-only **238**）：批次 1–9（1–270 号）+ 补跑 271–307（**196 断言 / # fail 0** / exit 0）⇒ ⚠️ 一次跑完会撞后台任务 **1 小时上限** ⇒ 分两段跑（不是测试失败，是执行时长上限）
 - **变异台子入库可复算**：`tests/scripts/p168b10-url-normalization-mutation.mjs` ⇒ 实跑输出 = `[baseline] pass=6 fail=0` · `[mutant-A] fail=1 :: 无斜杠的预渲染页真的 301，且 www+无斜杠只跳一次` · `[mutant-B] fail=1 :: dist 里的 Worker 入口确实是 wrapper + 规则副本逐字节一致` · 还原后 src 与 dist 的 **sha256 逐字节一致** ⇒ 「两个变异各精确红 1 条」这个数字**可复算**（⚠️ 台子会临时改写 src/dist 里的规则文件 ⇒ 跑的时候别同时跑全量套件）
 
