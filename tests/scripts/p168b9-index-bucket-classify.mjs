@@ -182,6 +182,50 @@ if (existsSync(COVERAGE_CSV)) {
   }
 }
 
+// ⑤ 那 53 个「被 Google 抓取过却未收录」的活页，在两个 GSC 窗口里的展示量分布
+//   基线窗口 = tests/fixtures/p168-gsc/baseline-export/perf-pages.csv
+//   上线后窗口 = tests/fixtures/p168-gsc/postlaunch-export-2026-12-17/网页.csv（2026-11-19 → 12-14）
+function readImpressions(file) {
+  if (!existsSync(file)) return null;
+  const raw = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+  const rows = raw.split(/\r?\n/).filter((l) => l.trim());
+  if (!rows.length) return null;
+  const delim = rows[0].includes(';') ? ';' : ',';
+  const head = rows[0].split(delim).map((h) => h.trim());
+  const urlIdx = head.findIndex((h) => /网页|网址|url/i.test(h));
+  const impIdx = head.findIndex((h) => /展示|impression/i.test(h));
+  if (urlIdx < 0 || impIdx < 0) return null;
+  const map = new Map();
+  for (const r of rows.slice(1)) {
+    const cells = r.split(delim);
+    const cell = (cells[urlIdx] ?? '').trim();
+    if (!cell) continue;
+    const abs = /^https?:\/\//i.test(cell) ? cell : 'https://forgeflowkit.com' + (cell.startsWith('/') ? cell : '/' + cell);
+    const p = normalize(abs);
+    const n = Number((cells[impIdx] ?? '0').replace(/[^0-9]/g, ''));
+    if (p && Number.isFinite(n)) map.set(p, (map.get(p) || 0) + n);
+  }
+  return map;
+}
+const baseImp = readImpressions(resolve(root, 'tests', 'fixtures', 'p168-gsc', 'baseline-export', 'perf-pages.csv'));
+const postImp = readImpressions(resolve(root, 'tests', 'fixtures', 'p168-gsc', 'postlaunch-export-2026-12-17', '网页.csv'));
+if (baseImp && postImp) {
+  let both = 0, baseOnly = 0, postOnly = 0, never = 0;
+  const neverList = [];
+  for (const p of cniLiveUrls) {
+    const b = (baseImp.get(p) || 0) > 0;
+    const q = (postImp.get(p) || 0) > 0;
+    if (b && q) both++;
+    else if (b) baseOnly++;
+    else if (q) postOnly++;
+    else { never++; neverList.push(p); }
+  }
+  console.log('那 ' + cniLiveUrls.length + ' 个「被抓取却未收录」的活页在两个 GSC 窗口的展示量：两窗口都有 ' + both + ' · 只在基线 ' + baseOnly + ' · 只在上线后 ' + postOnly + ' · 从未有过 ' + never + ' ⇒ 曾有展示量 ' + (both + baseOnly + postOnly) + ' / ' + cniLiveUrls.length);
+  console.log('  从未有过展示量的页 = ' + neverList.join(', '));
+} else {
+  console.log('⚠️ 找不到两个窗口的展示量 fixture ⇒ 跳过展示量分布');
+}
+
 if (sum !== total) {
   console.error('✗ 桶计数之和不等于总数：' + sum + ' ≠ ' + total);
   process.exit(1);
