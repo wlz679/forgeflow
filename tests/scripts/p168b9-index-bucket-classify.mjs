@@ -180,11 +180,16 @@ if (existsSync(COVERAGE_CSV)) {
     console.error('✗ 覆盖率分解之和 ' + sum743 + ' ≠ 743');
     process.exit(1);
   }
+} else {
+  console.error('✗ 找不到覆盖率导出 fixture ⇒ 743 的分解复算不出来');
+  process.exit(1);
 }
 
 // ⑤ 那 53 个「被 Google 抓取过却未收录」的活页，在两个 GSC 窗口里的展示量分布
 //   基线窗口 = tests/fixtures/p168-gsc/baseline-export/perf-pages.csv
 //   上线后窗口 = tests/fixtures/p168-gsc/postlaunch-export-2026-12-17/网页.csv（2026-11-19 → 12-14）
+// ⚠️ shortcut: CSV 按逗号/分号裸切（不解析引号内分隔符）—— 现在这两个 fixture 没有引号内分隔符
+//   ⇒ 何时该升级：GSC 导出换成会带引号字段的那版
 function readImpressions(file) {
   if (!existsSync(file)) return null;
   const raw = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
@@ -223,7 +228,8 @@ if (baseImp && postImp) {
   console.log('那 ' + cniLiveUrls.length + ' 个「被抓取却未收录」的活页在两个 GSC 窗口的展示量：两窗口都有 ' + both + ' · 只在基线 ' + baseOnly + ' · 只在上线后 ' + postOnly + ' · 从未有过 ' + never + ' ⇒ 曾有展示量 ' + (both + baseOnly + postOnly) + ' / ' + cniLiveUrls.length);
   console.log('  从未有过展示量的页 = ' + neverList.join(', '));
 } else {
-  console.log('⚠️ 找不到两个窗口的展示量 fixture ⇒ 跳过展示量分布');
+  console.error('✗ 找不到（或解析不了）两个窗口的展示量 fixture ⇒ 45/53 这个数复算不出来');
+  process.exit(1);
 }
 
 if (sum !== total) {
