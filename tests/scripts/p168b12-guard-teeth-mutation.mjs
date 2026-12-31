@@ -16,6 +16,12 @@
 //     ⇒ mock 真的 404 ⇒ 效果级「目标页在产物里真的存在」红。
 //   · 还原后两个文件必须逐字节一致（sha256）⇒ 台子不留脏仓库。
 //
+// 批次 13 加了两个**打在路由源码上**的变异（旧写法在这两个场景下照样绿）：
+//   · 变异 F：路由的 tier 条件变成合取（t.tier === 1 && t.letterId === 'O'）
+//     ⇒ 只取「等值部分」的解析会把活页集合**高估** ⇒ 守卫必须红。
+//   · 变异 G：路由的分类映射改坏（c.id === topic.letterId.toLowerCase()）
+//     ⇒ 分类维度仍与期望值同源 ⇒ 守卫必须红。
+//
 // 用法（从仓库根跑）：`node tests/scripts/p168b12-guard-teeth-mutation.mjs`
 // ⚠️ 它会**临时改写** src/data/topics.ts 并挪动 dist 里的文件
 //   ⇒ 跑的时候别同时跑全量套件（也别同时跑 p168b11 那台子）。
@@ -42,6 +48,19 @@ const SOURCE_GUARD = resolve(ROOT, 'tests', 'legacy-redirects-guard.test.ts');
 const TIER_TOPIC_ID = 'reorder-point-optimization';
 /** 变异 E 用的目标页（必须是表里某条 to 的产物页）。 */
 const TARGET_PAGE = 'en/operations-inventory/reorder-point-optimization-guide';
+
+/**
+ * 变异 F / G 用的主题页路由源码（批次 13 加的）。
+ * ⚠️ 这两个变异打在**路由**上，不是打在注册表上 ——
+ *   F：路由的 tier 条件变成合取（t.tier === 1 && t.letterId === 'O'）
+ *   G：路由的分类映射改坏（c.id === topic.letterId.toLowerCase()）
+ *   ⇒ 旧写法（只取等值部分 / 分类段只取自注册表）在这两种情况下**照样绿**。
+ */
+const GUIDE_ROUTE = resolve(ROOT, 'src', 'pages', '[lang]', '[letter]', '[topic]-guide.astro');
+const ROUTE_TIER_FILTER = 'TOPICS.filter((t) => t.tier === 1)';
+const ROUTE_TIER_FILTER_BROKEN = 'TOPICS.filter((t) => t.tier === 1 && t.letterId === \'O\')';
+const ROUTE_CAT_FIND = 'categories.find((c) => c.id === topic.letterId)';
+const ROUTE_CAT_FIND_BROKEN = 'categories.find((c) => c.id === topic.letterId.toLowerCase())';
 
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
@@ -100,10 +119,16 @@ if (!existsSync(targetFile)) {
 
 const topicsOriginal = readFileSync(TOPICS_SRC, 'utf8');
 const topicsSha = sha(TOPICS_SRC);
+const guideOriginal = readFileSync(GUIDE_ROUTE, 'utf8');
+const guideSha = sha(GUIDE_ROUTE);
 const problems = [];
 
 function restoreTopics() {
   writeFileSync(TOPICS_SRC, topicsOriginal, 'utf8');
+}
+
+function restoreGuide() {
+  writeFileSync(GUIDE_ROUTE, guideOriginal, 'utf8');
 }
 
 try {
@@ -134,15 +159,37 @@ try {
   } finally {
     renameSync(moved, targetFile);
   }
+
+  // ---- 变异 F：路由的 tier 条件加合取 ⇒ 活页集合会被高估 ⇒ 源码级守卫必须红 ----
+  if (!guideOriginal.includes(ROUTE_TIER_FILTER)) {
+    problems.push('变异 F 找不到锚点（路由的 tier 过滤写法变了？）');
+  } else {
+    writeFileSync(GUIDE_ROUTE, guideOriginal.split(ROUTE_TIER_FILTER).join(ROUTE_TIER_FILTER_BROKEN), 'utf8');
+    const f = runGuard(SOURCE_GUARD);
+    expectFails('mutant-F', f.fails, ['GSC 实测 slug 集合', '真实存在'], problems);
+  }
+  restoreGuide();
+
+  // ---- 变异 G：路由的分类映射改坏 ⇒ letter 维度仍是同源 ⇒ 源码级守卫必须红 ----
+  if (!guideOriginal.includes(ROUTE_CAT_FIND)) {
+    problems.push('变异 G 找不到锚点（路由的分类映射写法变了？）');
+  } else {
+    writeFileSync(GUIDE_ROUTE, guideOriginal.split(ROUTE_CAT_FIND).join(ROUTE_CAT_FIND_BROKEN), 'utf8');
+    const g = runGuard(SOURCE_GUARD);
+    expectFails('mutant-G', g.fails, ['GSC 实测 slug 集合', '真实存在'], problems);
+  }
+  restoreGuide();
 } finally {
   restoreTopics();
+  restoreGuide();
 }
 
 if (sha(TOPICS_SRC) !== topicsSha) problems.push('还原后 src/data/topics.ts 的 sha256 不一致（台子留了脏仓库）');
+if (sha(GUIDE_ROUTE) !== guideSha) problems.push('还原后主题页路由的 sha256 不一致（台子留了脏仓库）');
 
 if (problems.length) {
   console.error('\n[FAIL]');
   for (const p of problems) console.error('  - ' + p);
   process.exit(1);
 }
-console.log('\n[PASS] 两个变异各自精确红在预期的那条断言上 + 还原后逐字节一致 ⇒ 那两条断言有牙。');
+console.log('\n[PASS] 四个变异各自精确红在预期的断言上 + 还原后逐字节一致 ⇒ 那两条断言有牙。');

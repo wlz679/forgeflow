@@ -21,6 +21,7 @@ import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import ts from 'typescript';
 
 import { tools } from '../src/data/tools';
 import { categories } from '../src/data/categories';
@@ -34,18 +35,21 @@ import {
 const root = resolve(import.meta.dirname, '..');
 
 /**
- * 剥掉注释（块注释 + 整行/行尾 // 注释）。
+ * 剥掉注释（**在 AST 层**，不是正则）。
  *
  * ⚠️ 断言不该被**注释里的字样**满足 —— 旧版用 /GET/、/HEAD/ 直接匹配源码，
  *   而集成文件里恰好有一行中文注释写着「只规范化 GET/HEAD」⇒ 删掉方法判断也照样绿
  *   （独立评审 F4）。同理 middleware 的 301 条数也会被注释凑数。
+ *
+ * ⚠️ 手写正则剥注释会**删掉真代码**（独立评审 M-1）：
+ *   ① `// note /* start` 里的 `/*` 会把后面几行真代码一起吞掉；
+ *   ② 字符串里的 `//` 会把整行截断。
+ *   ⇒ 两者都能让「301 条数」这类**计数断言假绿**。
+ *   ⇒ 改用已装的 typescript 在 AST 层剥（removeComments）。
  */
-function stripComments(src: string): string {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n')
-    .map((line) => (/^\s*\/\//.test(line) ? '' : line.replace(/\s+\/\/.*$/, '')))
-    .join('\n');
+function stripComments(src: string, kind: ts.ScriptKind = ts.ScriptKind.TS): string {
+  const sf = ts.createSourceFile('guard-target', src, ts.ScriptTarget.Latest, true, kind);
+  return ts.createPrinter({ removeComments: true }).printFile(sf);
 }
 
 test('P168 批次 10：host 规范化只认 www.forgeflowkit.com 一个主机', () => {
@@ -153,7 +157,7 @@ test('P168 批次 10：规范化接在 **Worker 入口**，不在 Astro 中间�
   // 只规范化 GET/HEAD：POST 被 301 后请求体会丢
   // ⚠️ 先剥注释：集成文件里有一行中文注释写着「只规范化 GET/HEAD」——
   //   不剥掉的话，删掉真正的方法判断这条断言照样绿（独立评审 F4）。
-  const integrationCode = stripComments(integration);
+  const integrationCode = stripComments(integration, ts.ScriptKind.JS);
   assert.match(integrationCode, /method\s*===\s*'GET'/, 'wrapper 没有限定 GET');
   assert.match(integrationCode, /method\s*===\s*'HEAD'/, 'wrapper 没有限定 HEAD');
 

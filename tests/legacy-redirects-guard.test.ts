@@ -70,14 +70,44 @@ function topicPageSuffix(topic: { tier: number | string }): string {
  * ⇒ 与 topicPageSuffix() 解耦：某个 topic 的 tier 变了（1 → 2），
  *   期望值仍按启发式算，活页集合按路由算 ⇒ 两者不再同步 ⇒ 断言会红。
  */
+
+/**
+ * 路由的 tier 条件必须是**整条** filter 参数 = 单条 tier 等值。
+ *
+ * ⚠️ 独立评审 I-1：只取「等值那部分」会把
+ *   `t.tier === 1 && t.letterId === 'O'` 读成「tier === 1」
+ *   ⇒ 活页集合被**高估**（多出一批路由其实不产出的页）⇒ 断言假绿。
+ * ⇒ 任何对不上的写法都**抛错**（守卫红），不许「尽量解析」。
+ */
+const TIER_FILTER_RE = /TOPICS\.filter\(\s*\(\s*\w+\s*\)\s*=>\s*\w+\.tier\s*===\s*(1|'[^']*')\s*\)/g;
+
+/**
+ * 路由的分类映射必须是 `categories.find((c) => c.id === topic.letterId)`。
+ *
+ * ⚠️ 独立评审 I-2：活页集合里的**分类段**若只取自注册表，路由自己的 letter 映射
+ *   改坏了也照样绿 ⇒ 源级守卫对**分类维度**仍然是同源的。
+ * ⇒ 这里把「路由确实按 topic.letterId 找分类」也钉住。
+ */
+const CAT_FIND_RE = /categories\.find\(\s*\(\s*\w+\s*\)\s*=>\s*\w+\.id\s*===\s*topic\.letterId\s*\)/g;
+
 function topicRoutesFromSource(): Array<{ suffix: string; tier: number | string }> {
   const dir = resolve(root, 'src', 'pages', '[lang]', '[letter]');
   return ['[topic]-guide.astro', '[topic]-benchmark.astro', '[topic]-compare.astro'].map((file) => {
     const src = readFileSync(resolve(dir, file), 'utf8');
-    // ⚠️ 必须**恰好一个** tier 条件：取首个匹配会在路由出现第二个条件时静默解析错。
-    const matches = [...src.matchAll(/\.tier\s*===\s*(1|'[^']+')/g)];
-    assert.equal(matches.length, 1, `${file} 里的 tier 条件应恰好 1 条（实得 ${matches.length}）⇒ 守卫要跟着改`);
-    const raw = matches[0][1];
+
+    // ① tier 条件：整条 filter 必须是单条 tier 等值（合取/析取 ⇒ 抛错）
+    const rawFilters = [...src.matchAll(/TOPICS\.filter\(/g)].length;
+    const tierFilters = [...src.matchAll(TIER_FILTER_RE)];
+    assert.equal(tierFilters.length, 1, `${file} 里的 TOPICS.filter 应恰好 1 条且是「单条 tier 等值」（实得 ${tierFilters.length}）⇒ 守卫要跟着改`);
+    assert.equal(rawFilters, tierFilters.length, `${file} 里有 TOPICS.filter 没被严格模式覆盖（合取/析取/其它条件）⇒ 活页集合会被高估 ⇒ 守卫要跟着改`);
+
+    // ② 分类映射：必须是 c.id === topic.letterId（否则 letter 映射变了守卫照样绿）
+    const rawFinds = [...src.matchAll(/categories\.find\(/g)].length;
+    const catFinds = [...src.matchAll(CAT_FIND_RE)];
+    assert.ok(catFinds.length > 0, `${file} 里没有 categories.find ⇒ 分类映射解析不出来 ⇒ 守卫要跟着改`);
+    assert.equal(catFinds.length, rawFinds, `${file} 里的 categories.find 不全是「c.id === topic.letterId」⇒ letter 映射可能已改 ⇒ 守卫要跟着改`);
+
+    const raw = tierFilters[0]![1]!;
     const tier: number | string = raw.startsWith("'") ? raw.slice(1, -1) : Number(raw);
     return { suffix: file.slice('[topic]'.length, -'.astro'.length), tier };
   });

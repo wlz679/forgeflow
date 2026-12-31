@@ -255,7 +255,11 @@ test('P168 批次 11：POST 不被 301（请求体会丢 ⇒ 反馈表单静默�
     makeEnv([]),
     ctx,
   );
-  assert.notEqual(noSlash.status, 301, 'POST 不能被规范化（方法闸门失效 ⇒ 请求体丢失）');
+  // ⚠️ 本断言只覆盖**我们这一层**（Worker 入口的方法闸门）：mock 照 dist 的真实文件回答，
+  //   无尾斜杠路径命中就回 200；而真实 CF Assets 会不会对无尾斜杠路径**再 301 一次**，
+  //   离线无法确证 ⇒ **平台层不在本守卫范围内**（独立评审 I-3）。
+  //   站内唯一的 POST 端点 /api/feedback 不走资产层 ⇒ 不受该风险影响。
+  assert.notEqual(noSlash.status, 301, 'POST 不能被**我们这一层**规范化（方法闸门失效 ⇒ 请求体丢失）');
 
   // 反馈接口：绑定缺失时它返 500（不是 301）⇒ 请求体没被重定向吞掉。
   const api = await worker.fetch(

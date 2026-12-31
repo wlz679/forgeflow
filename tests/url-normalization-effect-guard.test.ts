@@ -203,7 +203,10 @@ test('P168 批次 10：POST 与带扩展名的路径不被规范化', async () =
     env,
     ctx,
   );
-  assert.notEqual(postNoSlash.status, 301, 'POST 不能被规范化（方法闸门失效 ⇒ 请求体丢失）');
+  // ⚠️ 本断言只覆盖**我们这一层**（Worker 入口的方法闸门）：mock 照 dist 的真实文件回答，
+  //   无尾斜杠路径命中就回 200；真实 CF Assets 会不会再 301 一次，离线无法确证
+  //   ⇒ **平台层不在本守卫范围内**（独立评审 I-3）。
+  assert.notEqual(postNoSlash.status, 301, 'POST 不能被**我们这一层**规范化（方法闸门失效 ⇒ 请求体丢失）');
 
   const txt = await worker.fetch(new Request('https://forgeflowkit.com/robots.txt'), env, ctx);
   assert.notEqual(txt.status, 301, '带扩展名的路径不该被规范化');

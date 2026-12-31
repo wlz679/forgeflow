@@ -121,6 +121,67 @@ console.log('oldStruct 样本 =', samples.oldStruct.join(', '));
 console.log('spam 样本 =', samples.spam.join(', '));
 console.log('');
 
+// ---- P168 批次 13 追加：批次 12/13 的文档里引用的几个数字，必须能从**入库 fixture**复算 ----
+// ① 404 桶（notFound）内部的拆分
+const nfSplit = { blog: 0, oldStruct: 0, spam: 0 };
+for (const [b, u] of all) {
+  if (b !== 'notFound') continue;
+  const p = normalize(u);
+  if (p && isBlog(p)) nfSplit.blog++;
+  else if (p && isOldStruct(p)) nfSplit.oldStruct++;
+  else nfSplit.spam++;
+}
+console.log('404 桶（' + fx.lists.notFound.length + '）内部拆分 = blog ' + nfSplit.blog + ' + 旧结构 ' + nfSplit.oldStruct + ' + 垃圾外链 ' + nfSplit.spam + ' = ' + (nfSplit.blog + nfSplit.oldStruct + nfSplit.spam));
+
+// ② 已抓取-未收录里指向活页的 URL 数 ⇒ 去重成「**不同的页**」（同页的 www/无斜杠只算一次）
+const cniLiveUrls = [
+  ...new Set(
+    all
+      .filter(([b]) => b === 'crawledNotIndexed')
+      .map(([, u]) => normalize(u))
+      .filter((p) => p && live.has(p)),
+  ),
+];
+console.log('已抓取-未收录里指向活页：' + liveByBucket.crawledNotIndexed + ' 条 URL ⇒ 去重成 ' + cniLiveUrls.length + ' 个不同的页');
+
+// ③ 页面级真实收录率**上界** = (活页数 − 被抓取未收录的不同页数) / 活页数
+//   ⚠️ 分母用「构建页数」（dist 里的 .html 总数）= 文档口径；换成 index.html 计数结论相同（都四舍五入到 87.9%）。
+let htmlCount = 0;
+const countHtml = (dir) => {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, e.name);
+    if (e.isDirectory()) { if (e.name !== '_worker.js') countHtml(full); }
+    else if (e.name.endsWith('.html')) htmlCount++;
+  }
+};
+countHtml(DIST);
+const rate = (n) => (((n - cniLiveUrls.length) / n) * 100).toFixed(1);
+console.log('页面级真实收录率上界 = (' + htmlCount + ' − ' + cniLiveUrls.length + ') / ' + htmlCount + ' = ' + rate(htmlCount) + '%   ← 构建页数口径（文档口径）');
+console.log('  （同一算法按 index.html 计数 ' + live.size + ' ⇒ ' + rate(live.size) + '% ⇒ 三种分母结论一致）');
+
+// ④ 未编入 743 的分解 —— 必须用**同一份导出**（覆盖率「严重问题.csv」），不能跨快照相加
+const COVERAGE_CSV = resolve(root, 'tests', 'fixtures', 'p168-gsc', 'postlaunch-export-2026-12-17', 'coverage-2026-12-17', '严重问题.csv');
+if (existsSync(COVERAGE_CSV)) {
+  const rows = readFileSync(COVERAGE_CSV, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  const head = rows[0].split(',').map((h) => h.trim());
+  const countIdx = head.findIndex((h) => /网页/.test(h));
+  const parts = [];
+  let sum743 = 0;
+  for (const r of rows.slice(1)) {
+    const cells = r.split(',');
+    const name = cells[0].trim();
+    const n = Number((cells[countIdx] || '0').replace(/[^0-9]/g, ''));
+    if (!Number.isFinite(n)) continue;
+    parts.push(name + ' ' + n);
+    sum743 += n;
+  }
+  console.log('未编入 743 的分解（2026-12-17 覆盖率导出 · 同一份数据）= ' + parts.join(' + ') + ' = ' + sum743);
+  if (sum743 !== 743) {
+    console.error('✗ 覆盖率分解之和 ' + sum743 + ' ≠ 743');
+    process.exit(1);
+  }
+}
+
 if (sum !== total) {
   console.error('✗ 桶计数之和不等于总数：' + sum + ' ≠ ' + total);
   process.exit(1);
