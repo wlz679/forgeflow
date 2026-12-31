@@ -41,6 +41,9 @@
 // 已知代价（接受）：不存在的 `/en/xxx` 也会被 301 到 `/en/xxx/` 再 404。
 //   与「同一页两个入口」相比这是更小的代价。
 //   shortcut: 无存在性检查；若将来 GSC 出现大量「重定向到 404」，再改成按目标存在性放行。
+// ⚠️ 第二条已知代价（实测 2026-12-30 线上）：**www + /{lang}/blog/* 是两跳**
+//   （Worker 跳 apex ⇒ 中间件再跳目标）⇒ 同性质，登记不改。
+//   shortcut: www + blog 两跳；收口要动 P155 的中间件。
 
 import { resolveLegacyRedirect } from './legacy-redirects.mjs';
 
@@ -51,7 +54,14 @@ export const CANONICAL_ORIGIN = `https://${CANONICAL_HOST}`;
 /** 只有内容语言前缀下的路径才参与「补尾部斜杠」规范化 */
 const CONTENT_PATH_RE = /^\/(en|zh)(\/|$)/;
 
-/** /{lang}/blog/* —— 交给 Astro 中间件的 P155 规则一手处理（避免两跳 301） */
+/**
+ * /{lang}/blog/* —— 交给 Astro 中间件的 P155 规则一手处理（apex 下一跳到位）。
+ *
+ * ⚠️ **www 下的 /blog/* 仍是两跳**（实测 2026-12-30 线上）：
+ *   Worker 先把 www→apex（跳 1）⇒ apex 的 /blog/* 再由中间件的 P155 规则跳到目标（跳 2）。
+ *   收成一跳要改 P155 的中间件（让它直接吐绝对规范 URL）⇒ 属另一个子系统，本批不动。
+ *   shortcut: www + /{lang}/blog/* 两跳；影响面 = GSC 清单里 www 的 blog 变体。
+ */
 const BLOG_PATH_RE = /^\/(en|zh)\/blog(\/|$)/;
 
 /**
@@ -71,7 +81,7 @@ export function resolveHostRedirect(hostname) {
  * 缺尾部斜杠 → 补上（站内内容路径）。
  *
  * ⛔ 不碰这些路径（否则会打坏功能）：
- *   - `/{lang}/blog/*`（P155 的中间件规则处理 ⇒ 一跳到位，不要两跳）
+ *   - `/{lang}/blog/*`（P155 的中间件规则处理 ⇒ apex 下一跳到位；www 下仍是两跳，见 BLOG_PATH_RE）
  *   - 非 `/{en|zh}` 前缀的路径（`/api/feedback` 是 POST，被重定向就收不到请求体）
  *   - 带扩展名的路径（`/robots.txt`、`/sitemap-index.xml` …）
  *   - 已经有尾部斜杠的路径（否则会 301 到自己，成环）

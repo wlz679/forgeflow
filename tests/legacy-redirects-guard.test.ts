@@ -5,7 +5,9 @@
 //   1. 表的 from 集合 **恰好等于**「GSC 实测到的 slug 集合 × {en, zh}」（不多不少）——
 //      少一条 = 漏收一条旧结构路径；多一条 = 凭空重定向。
 //   2. 每条 to **逐条按注册表复算**（TOPICS + categories）—— 抄错一个字母就红。
-//   3. 每条 to 指向注册表里**真实存在**的页面（tier 1 ⇒ -guide；comparison ⇒ -compare）。
+//   3. 每条 to 指向**真实存在**的页面 —— 活页集合由**路由源码**推导
+//      （[topic]-guide.astro 等三个路由各自的 getStaticPaths），
+//      **不**由下面那条后缀启发式推导 ⇒ 两处不同源 ⇒ 这条断言才有牙。
 //      ⚠️ 301 指向 404 比 404 更糟（把权重交给另一个 404）⇒ 必须存在。
 //   4. from 不是任何活页面（不把活页重定向走）。
 //   5. to 不会被二次重定向（不成链）；旧路径**一跳**到位（不带尾斜杠 / www 都一样）。
@@ -47,27 +49,54 @@ const catSlugById = new Map(categories.map((c) => [c.id, c.slug]));
 const topicById = new Map(TOPICS.map((t) => [t.id, t]));
 
 /**
- * 主题页真实存在的后缀。
- * 依据（读源码确认，不靠推断）：三个路由的 getStaticPaths 分别取
- *   -guide.astro     ⇒ TOPICS.filter(t => t.tier === 1)
- *   -benchmark.astro ⇒ TOPICS.filter(t => t.tier === 1)
- *   -compare.astro   ⇒ TOPICS.filter(t => t.tier === 'comparison')
+ * 主题页**期望**的后缀（只用于复算表的 to）。
+ *
+ * ⚠️ 这条启发式**只许用来算期望值**，不得再拿它拼「活页集合」——
+ *   两者同源时，「to 指向真实存在的页面」是恒真式（独立评审 F1）：
+ *   把 topicPageSuffix 改成恒返 '-guide'，期望值与活页集合会**一起**变
+ *   ⇒ 守卫全绿 ⇒ 线上却是 301 指向不存在的 -guide 页（301 → 404 比 404 更糟）。
+ *   ⇒ 活页集合改由**路由源码**推导（见 topicRoutesFromSource）。
  */
 function topicPageSuffix(topic: { tier: number | string }): string {
   return topic.tier === 'comparison' ? '-compare' : '-guide';
 }
 
+/**
+ * 主题页路由：**读路由源码**推导（不靠上面那条启发式）。
+ *
+ * · 后缀来自**文件名**（[topic]-guide.astro ⇒ -guide）
+ * · 哪些 topic 由该路由产出，来自路由自己 getStaticPaths 里的 tier 条件
+ *
+ * ⇒ 与 topicPageSuffix() 解耦：某个 topic 的 tier 变了（1 → 2），
+ *   期望值仍按启发式算，活页集合按路由算 ⇒ 两者不再同步 ⇒ 断言会红。
+ */
+function topicRoutesFromSource(): Array<{ suffix: string; tier: number | string }> {
+  const dir = resolve(root, 'src', 'pages', '[lang]', '[letter]');
+  return ['[topic]-guide.astro', '[topic]-benchmark.astro', '[topic]-compare.astro'].map((file) => {
+    const src = readFileSync(resolve(dir, file), 'utf8');
+    // ⚠️ 必须**恰好一个** tier 条件：取首个匹配会在路由出现第二个条件时静默解析错。
+    const matches = [...src.matchAll(/\.tier\s*===\s*(1|'[^']+')/g)];
+    assert.equal(matches.length, 1, `${file} 里的 tier 条件应恰好 1 条（实得 ${matches.length}）⇒ 守卫要跟着改`);
+    const raw = matches[0][1];
+    const tier: number | string = raw.startsWith("'") ? raw.slice(1, -1) : Number(raw);
+    return { suffix: file.slice('[topic]'.length, -'.astro'.length), tier };
+  });
+}
+
 /** 注册表推导出来的活页面集合（工具页 / 分类页 / 主题页）。 */
 function registryLivePaths(): Set<string> {
   const out = new Set<string>();
+  const routes = topicRoutesFromSource();
   for (const lang of ['en', 'zh']) {
     for (const t of toolList) out.add(`/${lang}/${t.slug}/`);
     for (const c of categories) out.add(`/${lang}/${c.slug}/`);
     for (const topic of TOPICS) {
       const cs = catSlugById.get(topic.letterId);
       if (!cs) continue;
-      out.add(`/${lang}/${cs}/${topic.id}${topicPageSuffix(topic)}/`);
-      if (topic.tier === 1) out.add(`/${lang}/${cs}/${topic.id}-benchmark/`);
+      for (const route of routes) {
+        if (route.tier !== topic.tier) continue;
+        out.add(`/${lang}/${cs}/${topic.id}${route.suffix}/`);
+      }
     }
   }
   return out;

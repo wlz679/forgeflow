@@ -15,7 +15,7 @@
 
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -27,7 +27,8 @@ if (!process.env.RUN_BUILD_TESTS) {
   process.exit(0);
 }
 
-const WORKER_DIR = resolve(root, 'dist', '_worker.js');
+const DIST = resolve(root, 'dist');
+const WORKER_DIR = resolve(DIST, '_worker.js');
 const WORKER_ENTRY = resolve(WORKER_DIR, 'index.js');
 const RULES_SRC = resolve(root, 'src', 'lib', 'url-normalization.mjs');
 
@@ -54,14 +55,33 @@ interface Worker {
   fetch(request: Request, env: unknown, ctx: unknown): Promise<Response>;
 }
 
-/** mock 的 env.ASSETS：记录被取过的 URL，返回 200（模拟静态页命中）。 */
+/**
+ * mock 的 env.ASSETS：**照 dist 的真实文件**回答（有 ⇒ 200，无 ⇒ 404）。
+ *
+ * ⚠️ 旧版对**任意 URL** 都返 200 ⇒ 「规范 URL 仍然 200」只能证明「wrapper 没拦」，
+ *   证明不了「这个页面真的在产物里」（独立评审 F2）。
+ */
 function makeEnv(hits: string[]): MockEnv {
   return {
     ASSETS: {
       async fetch(input: unknown) {
         const url = typeof input === 'string' ? input : String((input as { url: string }).url);
         hits.push(url);
-        return new Response('ASSET', { status: 200, headers: { 'content-type': 'text/plain' } });
+        const rel = decodeURIComponent(new URL(url).pathname).replace(/^\/+/, '');
+        const candidates = [
+          resolve(DIST, rel, 'index.html'),
+          resolve(DIST, `${rel}.html`),
+          resolve(DIST, rel),
+        ];
+        const hit = candidates.find((f) => {
+          try {
+            return statSync(f).isFile();
+          } catch {
+            return false;
+          }
+        });
+        if (!hit) return new Response('Not found', { status: 404 });
+        return new Response('ASSET', { status: 200, headers: { 'content-type': 'text/html' } });
       },
     },
   };
@@ -142,9 +162,13 @@ test('P168 批次 10：规范 URL 仍然 200（wrapper 没打坏正常路径）'
   );
   assert.equal(res.status, 200);
   assert.equal(hits.length, 1, '规范 URL 应该照常走 ASSETS 兜底');
+
+  // 负对照：mock 必须**能** 404（否则上面的 200 证明不了任何事）。
+  const probe = await makeEnv([]).ASSETS.fetch('https://forgeflowkit.com/en/__p168b10-no-such-page__/');
+  assert.equal(probe.status, 404, 'mock 的 ASSETS 对不存在的页面必须 404');
 });
 
-test('P168 批次 10：/blog/* 仍然一跳到位（不能变成两跳 301）', async () => {
+test('P168 批次 10：apex 的 /blog/* 仍然一跳到位（不能变成两跳 301；www 下是两跳，见已知代价）', async () => {
   const worker = await loadWorker();
   const env = makeEnv([]);
   const res = await worker.fetch(
@@ -165,18 +189,21 @@ test('P168 批次 10：/blog/* 仍然一跳到位（不能变成两跳 301）', 
 test('P168 批次 10：POST 与带扩展名的路径不被规范化', async () => {
   const worker = await loadWorker();
   const env = makeEnv([]);
-  let postStatus = 0;
-  try {
-    const res = await worker.fetch(
-      new Request('https://forgeflowkit.com/api/feedback', { method: 'POST', body: '{}' }),
-      env,
-      ctx,
-    );
-    postStatus = res.status;
-  } catch {
-    postStatus = 0;
-  }
-  assert.notEqual(postStatus, 301, 'POST 不能被 301（请求体会丢，反馈表单会静默失败）');
+  // ⚠️ **不许吞异常**：旧版 catch 后 status=0 ⇒ worker 崩了也算通过（独立评审 F5）。
+  const post = await worker.fetch(
+    new Request('https://forgeflowkit.com/api/feedback', { method: 'POST', body: '{}' }),
+    env,
+    ctx,
+  );
+  assert.notEqual(post.status, 301, 'POST 不能被 301（请求体会丢，反馈表单会静默失败）');
+
+  // 更强的一条：POST 一个「GET 会被补斜杠」的路径 ⇒ 若方法闸门失效就会 301。
+  const postNoSlash = await worker.fetch(
+    new Request('https://forgeflowkit.com/en/solopreneur-mrr-calculator', { method: 'POST', body: '{}' }),
+    env,
+    ctx,
+  );
+  assert.notEqual(postNoSlash.status, 301, 'POST 不能被规范化（方法闸门失效 ⇒ 请求体丢失）');
 
   const txt = await worker.fetch(new Request('https://forgeflowkit.com/robots.txt'), env, ctx);
   assert.notEqual(txt.status, 301, '带扩展名的路径不该被规范化');

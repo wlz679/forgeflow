@@ -33,6 +33,21 @@ import {
 
 const root = resolve(import.meta.dirname, '..');
 
+/**
+ * 剥掉注释（块注释 + 整行/行尾 // 注释）。
+ *
+ * ⚠️ 断言不该被**注释里的字样**满足 —— 旧版用 /GET/、/HEAD/ 直接匹配源码，
+ *   而集成文件里恰好有一行中文注释写着「只规范化 GET/HEAD」⇒ 删掉方法判断也照样绿
+ *   （独立评审 F4）。同理 middleware 的 301 条数也会被注释凑数。
+ */
+function stripComments(src: string): string {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('\n')
+    .map((line) => (/^\s*\/\//.test(line) ? '' : line.replace(/\s+\/\/.*$/, '')))
+    .join('\n');
+}
+
 test('P168 批次 10：host 规范化只认 www.forgeflowkit.com 一个主机', () => {
   assert.equal(resolveHostRedirect('www.forgeflowkit.com'), CANONICAL_ORIGIN);
   // 已经是规范主机 ⇒ 不动
@@ -136,15 +151,18 @@ test('P168 批次 10：规范化接在 **Worker 入口**，不在 Astro 中间�
   assert.match(integration, /createExports\(/, '集成没有校验锚点');
   assert.match(integration, /throw new Error\(/, '锚点找不到必须抛错（不许静默跳过）');
   // 只规范化 GET/HEAD：POST 被 301 后请求体会丢
-  assert.match(integration, /GET/, 'wrapper 没有限定 GET');
-  assert.match(integration, /HEAD/, 'wrapper 没有限定 HEAD');
+  // ⚠️ 先剥注释：集成文件里有一行中文注释写着「只规范化 GET/HEAD」——
+  //   不剥掉的话，删掉真正的方法判断这条断言照样绿（独立评审 F4）。
+  const integrationCode = stripComments(integration);
+  assert.match(integrationCode, /method\s*===\s*'GET'/, 'wrapper 没有限定 GET');
+  assert.match(integrationCode, /method\s*===\s*'HEAD'/, 'wrapper 没有限定 HEAD');
 
   // ③ 中间件里**不得**再有 host / slash 规则（预渲染页上它们是死代码）
   const mw = readFileSync(resolve(root, 'src', 'middleware.ts'), 'utf8');
   assert.doesNotMatch(mw, /resolveHostRedirect/, '中间件还留着 host 规则（与 Worker 入口重复）');
   assert.doesNotMatch(mw, /resolveSlashRedirect/, '中间件还留着斜杠规则（与 Worker 入口重复）');
   assert.match(mw, /resolveBlogRedirect/, '中间件丢了 P155 的 /blog/* 规则');
-  const redirects = mw.match(/context\.redirect\([^)]*,\s*301\)/g) ?? [];
+  const redirects = stripComments(mw).match(/context\.redirect\([^)]*,\s*301\)/g) ?? [];
   assert.equal(redirects.length, 1, `中间件应只剩 1 条 301 规则（实得 ${redirects.length}）`);
 
   // ④ TS 版已被删除（Worker 运行时只吃 ESM，留着两份实现迟早漂）
